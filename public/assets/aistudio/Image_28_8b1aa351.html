@@ -1,0 +1,445 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Tree of Life - Market</title>
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;700;800&amp;family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&amp;family=Public+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "surface": "#F4F0E8",
+            "surface-variant": "#FFE9A8",
+            "on-surface": "#1A1A1A",
+            "on-surface-variant": "#4A4A4A",
+            "cream": "#F4F0E8",
+            "ink": "#1A1A1A",
+            "pastel-pink": "#FF9DB5",
+            "pastel-mint": "#A8F0B8",
+            "pastel-lavender": "#C9BFF5",
+            "pastel-peach": "#FFD0B5",
+            "pastel-orange": "#FFA94D",
+            "pastel-butter": "#FFE9A8",
+            "hot-coral": "#FF5A7A"
+          },
+          borderRadius: {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          fontFamily: {
+            "headline": ["Playfair Display", "serif"],
+            "display": ["Playfair Display", "serif"],
+            "body": ["Inter", "sans-serif"],
+            "label": ["Public Sans", "sans-serif"],
+            "mono": ["JetBrains Mono", "monospace"]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    /* Sticker shadow utility aliases for precision */
+    .sticker-shadow {
+      box-shadow: 3px 3px 0px 0px #1A1A1A;
+    }
+    .sticker-shadow-sm {
+      box-shadow: 2px 2px 0px 0px #1A1A1A;
+    }
+    .sticker-shadow-btn {
+      box-shadow: 2px 2px 0px 0px #1A1A1A;
+    }
+    .sticker-shadow-btn:active {
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0px 0px #1A1A1A;
+    }
+
+    /* Infinite Marquee Left to Right */
+    @keyframes marquee-ltr {
+      0% {
+        transform: translateX(-50%);
+      }
+      100% {
+        transform: translateX(0);
+      }
+    }
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      animation: marquee-ltr 18s linear infinite;
+    }
+    .marquee-track:hover,
+    .marquee-track:active {
+      animation-play-state: paused;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .marquee-track {
+        animation: none;
+      }
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-[#EBE7DF] text-ink font-body antialiased selection:bg-pastel-pink selection:text-ink min-h-screen flex justify-center py-0 sm:py-6">
+<!-- Mobile Screen Canvas (390px fixed constraint) -->
+<div class="w-full max-w-[390px] bg-cream border-x sm:border-y border-ink min-h-screen flex flex-col relative pb-24 overflow-x-hidden shadow-[6px_6px_0px_0px_rgba(26,26,26,1)]">
+<!-- Top Navigation Bar (Shared Component Anchor) -->
+<header class="flex justify-between items-center w-full px-4 h-14 max-w-[390px] mx-auto bg-surface dark:bg-surface text-on-surface dark:text-on-surface border-b border-on-surface dark:border-on-surface shadow-[3px_3px_0px_0px_rgba(26,26,26,1)] z-40 sticky top-0">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-ink text-xl">potted_plant</span>
+<span class="font-headline text-lg font-bold tracking-tight text-on-surface dark:text-on-surface">Tree of Life</span>
+</div>
+<button class="bg-pastel-butter text-ink px-2.5 py-1 text-xs font-mono font-bold border border-ink rounded sticker-shadow-sm hover:opacity-90 active:translate-x-[1px] active:translate-y-[1px] duration-100 flex items-center gap-1">
+<span class="">EN / ಕನ್ನಡ</span>
+</button>
+</header>
+<!-- Contextual Title Bar for Market Screen -->
+<div class="px-4 pt-4 pb-2 bg-cream">
+<div class="flex items-baseline justify-between">
+<div>
+<h1 class="font-headline text-2xl font-bold text-ink leading-tight">
+<span class="italic font-normal">Market</span> prices
+          </h1>
+<p class="text-xs text-ink/70 font-mono mt-0.5">ಮಾರುಕಟ್ಟೆ ದರಗಳು · Realtime Mandi Intelligence</p>
+</div>
+<div class="bg-pastel-mint px-2 py-0.5 border border-ink rounded text-[10px] font-mono font-bold sticker-shadow-sm animate-pulse">
+          LIVE APMC
+        </div>
+</div>
+</div>
+<!-- Retro Subheader Marquee Ticker Ribbon (Infinite Scroll Left to Right) -->
+<div class="w-full h-7 bg-[#FFE9A8] border-t border-b border-[#1A1A1A] overflow-hidden flex items-center select-none" title="APMC Live Feed Ticker">
+<div class="marquee-track flex whitespace-nowrap will-change-transform cursor-pointer">
+<!-- Sequence 1 -->
+<div class="flex items-center gap-2 px-2 text-[11px] font-mono font-bold tracking-tight text-[#1A1A1A] uppercase">
+<span class="">✦ APMC LIVE FEED</span>
+<span class="">✦</span>
+<span class="">HAVERI</span>
+<span class="">·</span>
+<span class="">DAVANGERE</span>
+<span class="">·</span>
+<span class="">MUDHOL</span>
+<span class="">✦</span>
+<span class="">KHARIF 2025</span>
+<span class="">✦</span>
+<span class="">ACCURACY TARGET: 98.4%</span>
+</div>
+<!-- Sequence 2 (Duplicate for Seamless Loop) -->
+<div aria-hidden="true" class="flex items-center gap-2 px-2 text-[11px] font-mono font-bold tracking-tight text-[#1A1A1A] uppercase">
+<span class="">✦ APMC LIVE FEED</span>
+<span class="">✦</span>
+<span class="">HAVERI</span>
+<span class="">·</span>
+<span class="">DAVANGERE</span>
+<span class="">·</span>
+<span class="">MUDHOL</span>
+<span class="">✦</span>
+<span class="">KHARIF 2025</span>
+<span class="">✦</span>
+<span class="">ACCURACY TARGET: 98.4%</span>
+</div>
+</div>
+</div>
+<!-- Main Content Container -->
+<main class="p-4 space-y-5 flex-1">
+<!-- 1. MANDI PRICE LIST WINDOW -->
+<section class="bg-white border border-ink rounded-lg sticker-shadow overflow-hidden">
+<!-- Retro OS Window Title Bar -->
+<div class="bg-[#F0EDE6] border-b border-ink px-3 py-2 flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-[#FF5F56] border border-ink"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#FFBD2E] border border-ink"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#27C93F] border border-ink"></span>
+<span class="ml-2 font-mono text-[11px] font-bold tracking-wide uppercase text-ink">MANDI PRICES · TODAY</span>
+</div>
+<span class="font-mono text-[10px] bg-pastel-mint px-1.5 py-0.2 border border-ink rounded font-bold text-ink">[LIVE APMC]</span>
+</div>
+<!-- Crop Price Rows -->
+<div class="divide-y divide-ink">
+<!-- Row 1 -->
+<div class="p-3 hover:bg-pastel-butter/20 transition-colors flex items-center justify-between min-h-[52px] cursor-pointer">
+<div class="space-y-0.5">
+<div class="flex items-center gap-1.5">
+<span class="icon-chip"><span class="material-symbols-outlined">grass</span></span>
+<span class="icon-chip"><span class="material-symbols-outlined">grass</span></span>
+<span class="text-[11px] text-ink/60 font-medium">(ಭತ್ತ - IR64)</span>
+</div>
+<p class="text-[11px] font-mono text-ink/70">Haveri APMC</p>
+</div>
+<div class="text-right flex flex-col items-end">
+<span class="font-mono font-bold text-base text-ink">₹2,180<span class="text-[10px] font-normal text-ink/70">/qtl</span></span>
+<span class="inline-flex items-center text-[10px] font-mono font-bold bg-pastel-mint text-ink px-1.5 py-0.5 border border-ink rounded mt-0.5 sticker-shadow-sm">
+                +₹40 ↑
+              </span>
+</div>
+</div>
+<!-- Row 2 -->
+<div class="p-3 hover:bg-pastel-butter/20 transition-colors flex items-center justify-between min-h-[52px] cursor-pointer">
+<div class="space-y-0.5">
+<div class="flex items-center gap-1.5">
+<span class="icon-chip"><span class="material-symbols-outlined">grass</span></span>
+<span class="icon-chip"><span class="material-symbols-outlined">grass</span></span>
+<span class="text-[11px] text-ink/60 font-medium">(ಸೋನಾ ಮಸೂರಿ)</span>
+</div>
+<p class="text-[11px] font-mono text-ink/70">Davangere APMC</p>
+</div>
+<div class="text-right flex flex-col items-end">
+<span class="font-mono font-bold text-base text-ink">₹2,250<span class="text-[10px] font-normal text-ink/70">/qtl</span></span>
+<span class="inline-flex items-center text-[10px] font-mono font-bold bg-pastel-pink text-ink px-1.5 py-0.5 border border-ink rounded mt-0.5 sticker-shadow-sm">
+                -₹15 ↓
+              </span>
+</div>
+</div>
+<!-- Row 3 -->
+<div class="p-3 hover:bg-pastel-butter/20 transition-colors flex items-center justify-between min-h-[52px] cursor-pointer">
+<div class="space-y-0.5">
+<div class="flex items-center gap-1.5">
+<span class="icon-chip"><span class="material-symbols-outlined">grass</span></span>
+<span class="icon-chip"><span class="material-symbols-outlined">grass</span></span>
+<span class="text-[11px] text-ink/60 font-medium">(ಕಬ್ಬು)</span>
+</div>
+<p class="text-[11px] font-mono text-ink/70">Mudhol</p>
+</div>
+<div class="text-right flex flex-col items-end">
+<span class="font-mono font-bold text-base text-ink">₹3,100<span class="text-[10px] font-normal text-ink/70">/ton</span></span>
+<span class="inline-flex items-center text-[10px] font-mono font-bold bg-pastel-mint text-ink px-1.5 py-0.5 border border-ink rounded mt-0.5 sticker-shadow-sm">
+                +₹50 ↑
+              </span>
+</div>
+</div>
+<!-- Row 4 -->
+<div class="p-3 hover:bg-pastel-butter/20 transition-colors flex items-center justify-between min-h-[52px] cursor-pointer">
+<div class="space-y-0.5">
+<div class="flex items-center gap-1.5">
+<span class="icon-chip"><span class="material-symbols-outlined">grass</span></span>
+<span class="icon-chip"><span class="material-symbols-outlined">grass</span></span>
+<span class="text-[11px] text-ink/60 font-medium">(ಮೆಕ್ಕೆಜೋಳ)</span>
+</div>
+<p class="text-[11px] font-mono text-ink/70">Haveri APMC</p>
+</div>
+<div class="text-right flex flex-col items-end">
+<span class="font-mono font-bold text-base text-ink">₹2,090<span class="text-[10px] font-normal text-ink/70">/qtl</span></span>
+<span class="inline-flex items-center text-[10px] font-mono font-bold bg-[#E6E1D8] text-ink px-1.5 py-0.5 border border-ink rounded mt-0.5">
+                No change →
+              </span>
+</div>
+</div>
+<!-- Row 5 -->
+<div class="p-3 hover:bg-pastel-butter/20 transition-colors flex items-center justify-between min-h-[52px] cursor-pointer">
+<div class="space-y-0.5">
+<div class="flex items-center gap-1.5">
+<span class="icon-chip"><span class="material-symbols-outlined">grass</span></span>
+<span class="icon-chip"><span class="material-symbols-outlined">grass</span></span>
+<span class="text-[11px] text-ink/60 font-medium">(ಕಡಲೆಕಾಯಿ)</span>
+</div>
+<p class="text-[11px] font-mono text-ink/70">Davangere APMC</p>
+</div>
+<div class="text-right flex flex-col items-end">
+<span class="font-mono font-bold text-base text-ink">₹5,400<span class="text-[10px] font-normal text-ink/70">/qtl</span></span>
+<span class="inline-flex items-center text-[10px] font-mono font-bold bg-pastel-mint text-ink px-1.5 py-0.5 border border-ink rounded mt-0.5 sticker-shadow-sm">
+                +₹120 ↑
+              </span>
+</div>
+</div>
+</div>
+<!-- Window Footer Actions -->
+<div class="p-2.5 bg-cream border-t border-ink flex flex-col gap-2">
+<div class="flex items-center justify-between text-[11px] font-mono text-ink/80">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">history</span>
+              Today 10:45 AM · Haveri Yard
+            </span>
+<button class="font-bold underline hover:text-hot-coral flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[13px]">refresh</span> Sync
+            </button>
+</div>
+<!-- Low-literacy Audio Button -->
+<button class="w-full bg-pastel-butter text-ink py-2 px-3 border border-ink rounded font-mono text-xs font-bold flex items-center justify-center gap-2 sticker-shadow-btn">
+<span class="">ಧ್ವನಿ ಕೇಳಿ (Listen in Kannada)</span>
+<span class="icon-chip"><span class="material-symbols-outlined">volume_up</span></span>
+</button>
+</div>
+</section>
+<!-- 2. MSP REFERENCE CARD WINDOW -->
+<section class="bg-pastel-peach border border-ink rounded-lg sticker-shadow overflow-hidden">
+<!-- Window Title Bar -->
+<div class="bg-[#F6BA93] border-b border-ink px-3 py-1.5 flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-[#FF5F56] border border-ink"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#FFBD2E] border border-ink"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#27C93F] border border-ink"></span>
+<span class="ml-2 font-mono text-[11px] font-bold tracking-wide uppercase text-ink">MSP_REFERENCE.DAT</span>
+</div>
+<span class="icon-chip"><span class="material-symbols-outlined">flag</span></span>
+</div>
+<div class="p-3.5 space-y-3">
+<div class="flex items-start justify-between">
+<div>
+<span class="text-[10px] font-mono uppercase bg-pastel-orange px-1.5 py-0.5 border border-ink rounded font-bold">STATUTORY BENCHMARK</span>
+<h2 class="font-body font-bold text-sm text-ink mt-1">Minimum Support Price (MSP) / ಬೆಂಬಲ ಬೆಲೆ</h2>
+</div>
+
+</div>
+<!-- Main Stat -->
+<div class="bg-white/80 p-2.5 border border-ink rounded">
+<p class="text-xs font-mono text-ink/70">KHARIF 2024-25 TARGET RATE</p>
+<p class="font-mono font-extrabold text-xl text-ink tracking-tight mt-0.5">
+              Rice (Common): /qtl
+            </p>
+</div>
+<!-- Prominent Warning Notice -->
+<div class="bg-pastel-butter border border-ink p-2.5 rounded sticker-shadow-sm flex items-start gap-2">
+<div class="w-[28px] h-[28px] border border-[#1A1A1A] rounded bg-pastel-orange shadow-[2px_2px_0px_0px_rgba(26,26,26,1)] flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[18px] text-[#1A1A1A]">warning</span></div>
+<p class="text-xs font-bold text-ink leading-tight">
+              Theoretical floor — not guaranteed in your region (ಖಾತರಿಯಿಲ್ಲದ ಸರ್ಕಾರಿ ದರ)
+            </p>
+</div>
+<!-- Explanatory Context -->
+<p class="text-[11px] text-ink leading-relaxed font-body">
+            Actual procurement depends on FCI/state agency presence in your taluk. Most Haveri/Davangere smallholders sell to APMC at spot price.
+          </p>
+</div>
+</section>
+<!-- 3. BUYER PAYMENT-DELAY HISTORY WINDOW -->
+<section class="bg-white border border-ink rounded-lg sticker-shadow overflow-hidden">
+<!-- Window Title Bar -->
+<div class="bg-[#F0EDE6] border-b border-ink px-3 py-2 flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-[#FF5F56] border border-ink"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#FFBD2E] border border-ink"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#27C93F] border border-ink"></span>
+<span class="ml-2 font-mono text-[11px] font-bold tracking-wide uppercase text-ink">BUYER_HISTORY.LOG</span>
+</div>
+<span class="font-mono text-[10px] bg-pastel-mint px-1.5 py-0.2 border border-ink rounded font-bold text-ink">[VERIFIED]</span>
+</div>
+<div class="p-3 border-b border-ink bg-pastel-lavender/30">
+<p class="text-[11px] text-ink font-body leading-tight">
+            Community payment velocity radar across Davangere, Haveri &amp; Mudhol.
+          </p>
+</div>
+<!-- Buyer Velocity Rows -->
+<div class="divide-y divide-ink">
+<!-- Buyer 1 -->
+<div class="p-3 min-h-[48px] flex items-center justify-between">
+<div class="space-y-1">
+<p class="font-bold text-xs text-ink">Haveri APMC Direct</p>
+<div class="flex items-center gap-2">
+<span class="text-[11px] font-mono text-ink/75">Avg delay: <strong>7 days</strong></span>
+<span class="text-[9px] font-mono font-bold bg-pastel-mint px-1 py-0.5 border border-ink rounded">RELIABLE</span>
+</div>
+</div>
+<div class="text-right">
+<span class="text-xs font-mono font-bold text-ink tracking-widest">★★★★☆</span>
+<p class="text-[10px] font-mono text-ink/60">(4/5)</p>
+</div>
+</div>
+<!-- Buyer 2 -->
+<div class="p-3 min-h-[48px] flex items-center justify-between">
+<div class="space-y-1">
+<p class="font-bold text-xs text-ink">Shree Traders (local)</p>
+<div class="flex items-center gap-2">
+<span class="text-[11px] font-mono text-ink/75">Avg delay: <strong>21 days</strong></span>
+<span class="text-[9px] font-mono font-bold bg-pastel-butter px-1 py-0.5 border border-ink rounded">MODERATE</span>
+</div>
+</div>
+<div class="text-right">
+<span class="text-xs font-mono font-bold text-ink tracking-widest">★★★☆☆</span>
+<p class="text-[10px] font-mono text-ink/60">(3/5)</p>
+</div>
+</div>
+<!-- Buyer 3 -->
+<div class="p-3 min-h-[48px] flex items-center justify-between">
+<div class="space-y-1">
+<p class="font-bold text-xs text-ink">Mudhol Sugar Mill</p>
+<div class="flex items-center gap-2">
+<span class="text-[11px] font-mono text-ink/75">Avg delay: <strong class="text-hot-coral">8 months</strong></span>
+<span class="text-[9px] font-mono font-bold bg-pastel-pink px-1 py-0.5 border border-ink rounded">LONG DELAY</span>
+</div>
+</div>
+<div class="text-right">
+<span class="text-xs font-mono font-bold text-ink tracking-widest">★★☆☆☆</span>
+<p class="text-[10px] font-mono text-ink/60">(2/5)</p>
+</div>
+</div>
+<!-- Buyer 4 -->
+<div class="p-3 min-h-[48px] flex items-center justify-between">
+<div class="space-y-1">
+<p class="font-bold text-xs text-ink">eNAM Online (Direct DBT)</p>
+<div class="flex items-center gap-2">
+<span class="text-[11px] font-mono text-ink/75">Avg delay: <strong>15 days</strong></span>
+<span class="text-[9px] font-mono font-bold bg-pastel-mint px-1 py-0.5 border border-ink rounded">RELIABLE</span>
+</div>
+</div>
+<div class="text-right">
+<span class="text-xs font-mono font-bold text-ink tracking-widest">★★★★★</span>
+<p class="text-[10px] font-mono text-ink/60">(5/5)</p>
+</div>
+</div>
+</div>
+<!-- CTA Action in Window -->
+<div class="p-3 bg-cream border-t border-ink">
+<button class="w-full bg-hot-coral text-ink py-2.5 px-3 border border-ink rounded font-mono font-bold text-xs tracking-tight sticker-shadow-btn flex items-center justify-center gap-1.5 transition-transform">
+<span class="">Report buyer payment delay / ದೂರು ದಾಖಲಿಸಿ</span>
+<span class="icon-chip"><span class="material-symbols-outlined">rate_review</span></span>
+</button>
+</div>
+</section>
+<!-- Retro Graphic Footer Pixel Badge -->
+<div class="bg-hot-coral border border-ink p-3 rounded-lg sticker-shadow text-center space-y-1">
+<p class="font-mono text-[9px] uppercase font-bold tracking-widest text-ink">KARNATAKA AGRI NETWORK</p>
+<p class="font-mono font-black text-sm tracking-tighter text-ink uppercase">✦ TREE OF LIFE ✦</p>
+<p class="text-[10px] font-body text-ink/90">Direct spot prices for Haveri, Davangere, Mudhol mandis.</p>
+</div>
+</main>
+<!-- Bottom Navigation Bar (Shared Component Anchor) -->
+<!-- Destination 4: "Market" is strictly ACTIVE based on Semantic Shell Mandate -->
+<nav class="fixed bottom-0 left-0 right-0 w-full max-w-[390px] mx-auto z-50 flex justify-between items-center px-2 py-1 bg-surface dark:bg-surface border-t border-on-surface dark:border-on-surface shadow-[0px_-2px_0px_0px_rgba(26,26,26,1)]">
+<!-- Tab 1: Home (Inactive) -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full text-on-surface-variant dark:text-on-surface-variant p-1 hover:bg-surface-variant dark:hover:bg-surface-variant active:translate-x-[1px] active:translate-y-[1px] duration-100" href="#">
+<span class="material-symbols-outlined text-xl">home</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Home</span>
+</a>
+<!-- Tab 2: Scan (Inactive) -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full text-on-surface-variant dark:text-on-surface-variant p-1 hover:bg-surface-variant dark:hover:bg-surface-variant active:translate-x-[1px] active:translate-y-[1px] duration-100" href="#">
+<span class="material-symbols-outlined text-xl">document_scanner</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Scan</span>
+</a>
+<!-- Tab 3: Plan (Inactive) -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full text-on-surface-variant dark:text-on-surface-variant p-1 hover:bg-surface-variant dark:hover:bg-surface-variant active:translate-x-[1px] active:translate-y-[1px] duration-100" href="#">
+<span class="material-symbols-outlined text-xl">calendar_today</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Plan</span>
+</a>
+<!-- Tab 4: Market (ACTIVE STATE) -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full bg-surface-variant dark:bg-surface-variant text-on-surface dark:text-on-surface border border-on-surface dark:border-on-surface rounded shadow-[1px_1px_0px_0px_rgba(26,26,26,1)] p-1 active:translate-x-[1px] active:translate-y-[1px] duration-100" href="#">
+<span class="material-symbols-outlined text-xl" style="font-variation-settings: 'FILL' 1;">storefront</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Market</span>
+</a>
+<!-- Tab 5: Alerts (Inactive) -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full text-on-surface-variant dark:text-on-surface-variant p-1 hover:bg-surface-variant dark:hover:bg-surface-variant active:translate-x-[1px] active:translate-y-[1px] duration-100" href="#">
+<span class="material-symbols-outlined text-xl">notifications</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Alerts</span>
+</a>
+</nav>
+</div>
+
+
+</body></html>

@@ -1,0 +1,332 @@
+<!DOCTYPE html><html lang="en" style="width: 390px; height: 1086px; overflow: hidden; position: relative;"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Analysing Progress — Tree of Life</title>
+<!-- Google Fonts: Playfair Display, Inter, JetBrains Mono -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;700;800&amp;family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&amp;display=swap" rel="stylesheet">
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              cream: "#F4F0E8",
+              ink: "#1A1A1A",
+              pink: "#FF9DB5",
+              mint: "#A8F0B8",
+              lavender: "#C9BFF5",
+              peach: "#FFD0B5",
+              orange: "#FFA94D",
+              butter: "#FFE9A8",
+              coral: "#FF5A7A"
+            }
+          },
+          borderRadius: {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          fontFamily: {
+            headline: ["Playfair Display", "serif"],
+            display: ["Playfair Display", "serif"],
+            body: ["Inter", "sans-serif"],
+            mono: ["JetBrains Mono", "monospace"],
+            label: ["JetBrains Mono", "monospace"]
+          },
+          boxShadow: {
+            'hard': '3px 3px 0 #1A1A1A',
+            'hard-sm': '2px 2px 0 #1A1A1A',
+            'hard-lg': '4px 4px 0 #1A1A1A'
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    /* Custom scanline / retro aesthetic micro-styles */
+    .border-ink {
+      border: 1px solid #1A1A1A;
+    }
+    .retro-shadow {
+      box-shadow: 3px 3px 0px #1A1A1A;
+    }
+    .retro-shadow-sm {
+      box-shadow: 2px 2px 0px #1A1A1A;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.85); }
+    }
+    .animate-pulse-dot {
+      animation: pulseDot 1.4s ease-in-out infinite;
+    }
+    @keyframes scanBar {
+      0% { width: 72%; }
+      50% { width: 84%; }
+      100% { width: 72%; }
+    }
+    .animate-scan-progress {
+      animation: scanBar 3s ease-in-out infinite;
+    }
+    @keyframes genomeBar {
+      0% { width: 62%; }
+      50% { width: 70%; }
+      100% { width: 62%; }
+    }
+    .animate-genome-progress {
+      animation: genomeBar 2.6s ease-in-out infinite;
+    }
+    .icon-chip {
+      width: 28px;
+      height: 28px;
+      border: 1px solid #1A1A1A;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .icon-chip .material-symbols-outlined {
+      font-size: 20px;
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 20;
+      color: #1A1A1A;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-[#F4F0E8] text-[#1A1A1A] font-body min-h-screen flex justify-center selection:bg-[#FF9DB5] selection:text-[#1A1A1A] antialiased">
+<!-- Mobile Viewport Container (390px fixed width target) -->
+<main class="w-full max-w-[390px] min-h-screen flex flex-col bg-[#F4F0E8] border-x border-[#1A1A1A] relative pb-10">
+<!-- Top Status Bar & Navigation -->
+<header class="w-full px-4 pt-4 pb-3 flex flex-col gap-2.5 border-b border-[#1A1A1A] bg-[#F4F0E8] sticky top-0 z-40">
+<div class="flex items-center justify-between">
+<button aria-label="Cancel or go back" class="w-8 h-8 flex items-center justify-center bg-white border border-[#1A1A1A] rounded shadow-[2px_2px_0px_#1A1A1A] active:translate-x-0.5 active:translate-y-0.5 transition-transform" type="button">
+<span class="material-symbols-outlined text-[20px] text-[#1A1A1A]">arrow_back</span>
+</button>
+<div class="flex items-center gap-1.5 px-2 py-1 bg-white border border-[#1A1A1A] rounded shadow-[2px_2px_0px_#1A1A1A]">
+<div class="icon-chip bg-emerald-100" style="width: 20px; height: 20px; border-radius: 3px;">
+<span class="material-symbols-outlined" style="font-size: 14px;">potted_plant</span>
+</div>
+<span class="font-mono text-[10px] font-bold tracking-tight text-[#1A1A1A] uppercase">TREE OF LIFE</span>
+
+</div>
+<button class="px-2 py-1 bg-[#FFE9A8] border border-[#1A1A1A] rounded shadow-[2px_2px_0px_#1A1A1A] font-mono text-[11px] font-bold text-[#1A1A1A] active:translate-x-0.5 active:translate-y-0.5" type="button">
+          EN / ಕನ್ನಡ
+        </button>
+</div>
+<!-- Edge AI Chipset Indicator Strip -->
+<div class="flex items-center justify-between px-2.5 py-1 bg-[#F4F0E8] border border-[#1A1A1A] rounded text-[10px] font-mono"><div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[#1A1A1A]" style="font-size: 16px;">lock</span>
+<span class="font-bold tracking-tight text-[10px]">Checking on device (no internet needed)</span>
+<span class="material-symbols-outlined text-[#1A1A1A]" style="font-size: 16px;">eco</span>
+</div>
+<div class="flex items-center gap-1">
+<span class="inline-block w-1.5 h-1.5 rounded-full bg-[#A8F0B8] border border-[#1A1A1A] animate-pulse-dot"></span>
+<span class="text-[9px] uppercase font-bold text-gray-700">100% PRIVATE</span>
+</div></div>
+</header>
+<!-- Content Canvas -->
+<div class="px-4 pt-4 flex flex-col gap-4">
+<!-- Editorial Headline Section -->
+<section class="flex flex-col gap-1">
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 bg-[#FF9DB5] border border-[#1A1A1A] rounded text-[9px] font-mono font-bold tracking-wider uppercase shadow-[1px_1px_0px_#1A1A1A]">
+            LIVE DIAGNOSTIC
+          </span>
+<span class="text-[11px] font-mono text-gray-700">SESSION #KA-DVG-408</span>
+</div>
+<h1 class="font-headline text-[26px] leading-[1.2] font-bold text-[#1A1A1A]">
+          Analysing your <span class="italic font-normal underline decoration-[#FF5A7A] decoration-2">crop</span>
+</h1>
+<p class="font-mono text-[11px] font-semibold text-gray-800">ಬೆಳೆ ವಿಶ್ಲೇಷಣೆ ಪ್ರಗತಿಯಲ್ಲಿದೆ • Davangere model • Variety BPT-5204 (Samba Mahsuri)</p>
+</section>
+<!-- Center Main Window: Retro OS Window Container -->
+<div class="bg-white border border-[#1A1A1A] rounded shadow-[3px_3px_0px_#1A1A1A] overflow-hidden flex flex-col">
+<!-- Retro OS Window Title Bar -->
+<div class="bg-[#F4F0E8] border-b border-[#1A1A1A] px-3 py-2 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<!-- 3 Colored Window Dots -->
+<div class="flex items-center gap-1">
+<span class="w-2.5 h-2.5 rounded-full bg-[#FF9DB5] border border-[#1A1A1A] inline-block"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#FFE9A8] border border-[#1A1A1A] inline-block"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#A8F0B8] border border-[#1A1A1A] inline-block"></span>
+</div>
+<span class="font-mono text-[11px] font-bold tracking-wider text-[#1A1A1A]">Checking Crop Health / ಬೆಳೆ ಆರೋಗ್ಯ</span>
+</div>
+<span class="px-1.5 py-0.5 bg-[#A8F0B8] border border-[#1A1A1A] rounded font-mono text-[9px] font-bold text-[#1A1A1A] animate-pulse-dot">
+            [RUNNING]
+          </span>
+</div>
+<!-- Window Inner Body -->
+<div class="p-3.5 flex flex-col gap-3.5 bg-[#FAF8F5]"><!-- Friendly Step 1 -->
+<div class="bg-white border border-[#1A1A1A] rounded p-2.5 shadow-[2px_2px_0px_#1A1A1A] flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-6 h-6 rounded bg-[#A8F0B8] border border-[#1A1A1A] flex items-center justify-center font-mono text-[12px] font-bold">✓</span>
+<div>
+<p class="font-mono text-[11px] font-bold text-[#1A1A1A]">1. Looking at leaf spots</p>
+<p class="font-mono text-[9px] text-gray-600">ಕಲೆಗಳ ಪರಿಶೀಲನೆ ಪೂರ್ಣಗೊಂಡಿದೆ</p>
+</div>
+</div>
+<span class="px-1.5 py-0.5 bg-[#A8F0B8] border border-[#1A1A1A] rounded text-[9px] font-mono font-bold">DONE</span>
+</div>
+<div class="w-full h-2 bg-[#F4F0E8] border border-[#1A1A1A] rounded-sm overflow-hidden p-0.5">
+<div class="h-full bg-[#A8F0B8] w-full"></div>
+</div>
+</div>
+<!-- Friendly Step 2 -->
+<div class="bg-white border border-[#1A1A1A] rounded p-2.5 shadow-[2px_2px_0px_#1A1A1A] flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-6 h-6 rounded bg-[#FF9DB5] border border-[#1A1A1A] flex items-center justify-center font-mono text-[11px] font-bold animate-pulse">2</span>
+<div>
+<p class="font-mono text-[11px] font-bold text-[#1A1A1A]">2. Matching rice variety (BPT-5204)</p>
+<p class="font-mono text-[9px] text-gray-600">ತಳಿ ಹೊಂದಾಣಿಕೆ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ</p>
+</div>
+</div>
+<span class="px-1.5 py-0.5 bg-[#FFE9A8] border border-[#1A1A1A] rounded text-[9px] font-mono font-bold flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-[#1A1A1A] animate-pulse"></span> 78%
+    </span>
+</div>
+<div class="w-full h-2 bg-[#F4F0E8] border border-[#1A1A1A] rounded-sm overflow-hidden p-0.5">
+<div class="h-full bg-[#FF9DB5] border-r border-[#1A1A1A] animate-scan-progress" style="width: 78%;"></div>
+</div>
+</div>
+<!-- Friendly Step 3 -->
+<div class="bg-white border border-[#1A1A1A] rounded p-2.5 shadow-[2px_2px_0px_#1A1A1A] flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-6 h-6 rounded bg-[#F4F0E8] border border-[#1A1A1A] flex items-center justify-center font-mono text-[11px] font-bold text-gray-500">3</span>
+<div>
+<p class="font-mono text-[11px] font-bold text-gray-700">3. Combining results</p>
+<p class="font-mono text-[9px] text-gray-500">ಫಲಿತಾಂಶ ಸಿದ್ಧತೆ</p>
+</div>
+</div>
+<span class="px-1.5 py-0.5 bg-[#F4F0E8] border border-[#1A1A1A] rounded text-[9px] font-mono font-bold text-gray-600">IN QUEUE</span>
+</div>
+<div class="w-full h-2 bg-[#F4F0E8] border border-[#1A1A1A] rounded-sm overflow-hidden p-0.5">
+<div class="h-full bg-[#C9BFF5] border-r border-[#1A1A1A]" style="width: 25%;"></div>
+</div>
+</div>
+<!-- Detected Crop Micro-panel -->
+<div class="bg-white border border-[#1A1A1A] rounded p-2 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="icon-chip bg-amber-100">
+<span class="material-symbols-outlined">grass</span>
+</div>
+<div class="flex flex-col">
+<span class="font-mono text-[10px] font-bold uppercase tracking-tight">CROP: PADDY RICE (ನೆಲ್ಲು)</span>
+<span class="text-[10px] text-gray-600 font-mono">Sample: Leaf #04 • Davangere South</span>
+</div>
+</div>
+<span class="font-mono text-[10px] font-bold px-2 py-0.5 bg-[#FFD0B5] border border-[#1A1A1A] rounded">
+    99.2% MATCH
+  </span>
+</div>
+<!-- Collapsible Technical Details Box -->
+<details class="border border-[#1A1A1A] rounded bg-[#F4F0E8] p-2 text-[10px] font-mono">
+<summary class="cursor-pointer font-bold select-none text-[#1A1A1A] flex items-center justify-between">
+<span class="flex items-center gap-1.5">
+<div class="icon-chip bg-white" style="width: 22px; height: 22px;">
+<span class="material-symbols-outlined" style="font-size: 16px;">settings</span>
+</div>
+<span class="">Technical Pipeline Details</span>
+</span>
+<span class="text-[9px] px-1 bg-white border border-[#1A1A1A] rounded">[ Details ▾ ]</span>
+</summary>
+<div class="pt-2 mt-2 border-t border-[#1A1A1A] flex flex-col gap-1 text-[9px] text-gray-700">
+<div class="flex justify-between">
+<span class="">Path A: Visual Computer Vision</span>
+<span class="font-bold text-[#1A1A1A]">78%</span>
+</div>
+<div class="flex justify-between">
+<span class="">Feature Extraction (Lesion Centroid)</span>
+<span class="text-green-700 font-bold">[DONE]</span>
+</div>
+<div class="flex justify-between">
+<span class="">Path B: Genome Mesh Lookup</span>
+<span class="font-bold text-[#1A1A1A]">65%</span>
+</div>
+<div class="flex justify-between">
+<span class="">Dual-Modal Fusion Engine</span>
+<span class="font-bold text-[#1A1A1A]">SYNCING...</span>
+</div>
+</div>
+</details></div>
+</div>
+<!-- Time Estimate & Privacy Pill Section -->
+<div class="flex flex-col gap-2">
+<!-- Big JetBrains Mono Timer Card -->
+<div class="bg-white border border-[#1A1A1A] rounded p-2.5 shadow-[2px_2px_0px_#1A1A1A] flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="icon-chip bg-amber-100">
+<span class="material-symbols-outlined">hourglass_top</span>
+</div>
+<div>
+<span class="font-mono text-[9px] uppercase font-bold text-gray-500 block">ESTIMATED COMPLETION</span>
+<span class="font-mono text-[14px] font-extrabold text-[#1A1A1A]">~6 SECONDS REMAINING</span>
+</div>
+</div>
+<div class="flex gap-1">
+<span class="w-2 h-2 bg-[#FF5A7A] border border-[#1A1A1A] rounded-sm"></span>
+<span class="w-2 h-2 bg-[#A8F0B8] border border-[#1A1A1A] rounded-sm"></span>
+<span class="w-2 h-2 bg-[#FFE9A8] border border-[#1A1A1A] rounded-sm"></span>
+</div>
+</div>
+<!-- Privacy Security Guarantee Badge -->
+<div class="bg-[#F4F0E8] border border-[#1A1A1A] rounded px-3 py-2 flex items-center gap-2">
+<div class="icon-chip bg-emerald-200">
+<span class="material-symbols-outlined">lock</span>
+</div>
+<span class="font-mono text-[10px] font-medium text-[#1A1A1A] leading-tight">
+            Running 100% on this phone • Zero cloud transmission of farmer field data
+          </span>
+</div>
+</div>
+<!-- Fun Fact / Agronomy Tip Card -->
+<article class="bg-[#FFE9A8] border border-[#1A1A1A] rounded p-3.5 shadow-[3px_3px_0px_#1A1A1A] flex flex-col gap-1.5">
+<div class="flex items-center justify-between border-b border-[#1A1A1A] pb-1.5">
+<span class="font-mono text-[11px] font-black uppercase tracking-wider text-[#1A1A1A] flex items-center gap-1.5">
+<div class="icon-chip bg-amber-100">
+<span class="material-symbols-outlined">lightbulb</span>
+</div>
+DID YOU KNOW? / ನಿಮಗೆ ತಿಳಿದಿದೆಯೇ?
+</span>
+<span class="font-mono text-[9px] font-bold px-1.5 bg-white border border-[#1A1A1A] rounded">AGRONOMY #42</span>
+</div>
+<p class="font-body text-[12px] leading-relaxed text-[#1A1A1A] pt-0.5">
+          Rice Blast (<em>Magnaporthe oryzae</em>) can spread across a 2-acre field in just 5 days under humid monsoon showers. Catching it before collar panicle emergence saves up to <strong>40% yield</strong>.
+        </p>
+</article>
+<!-- Cancel / Background Action Link -->
+<div class="flex items-center justify-center pt-1 pb-4">
+<button class="font-mono text-[12px] font-bold text-[#1A1A1A] underline hover:text-[#FF5A7A] active:translate-y-0.5 transition-colors" type="button">
+          Cancel scan &amp; return to Home
+        </button>
+</div>
+</div>
+<!-- Retro Bottom Brand Mark (Tavus-inspired giant pixel block) -->
+<footer class="mt-auto bg-[#FF5A7A] border-t border-[#1A1A1A] py-2 px-4 flex items-center justify-between">
+<span class="font-mono text-[11px] font-black tracking-widest text-[#1A1A1A] uppercase">
+        TREE OF LIFE // KRISHI OS
+      </span>
+<span class="font-mono text-[10px] font-bold text-[#1A1A1A]">
+        HAVERI • DAVANGERE
+      </span>
+</footer>
+</main>
+
+
+</body></html>

@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
+<title>Tree of Life - Leaf Camera</title>
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600;700;800&amp;family=Noto+Sans+Kannada:wght@400;500;600;700&amp;family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&amp;family=Public+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "surface": "#F4F0E8",
+            "card": "#FFFDF9",
+            "ink": "#1A1A1A",
+            "coral": "#FF5A7A",
+            "pastel-pink": "#FF9DB5",
+            "pastel-mint": "#A8F0B8",
+            "pastel-lavender": "#C9BFF5",
+            "pastel-peach": "#FFD0B5",
+            "pastel-butter": "#FFE9A8",
+            "camera-dark": "#161D19"
+          },
+          fontFamily: {
+            "headline": ["Playfair Display", "serif"],
+            "mono": ["JetBrains Mono", "monospace"],
+            "sans": ["Inter", "Public Sans", "sans-serif"],
+            "kannada": ["Noto Sans Kannada", "sans-serif"]
+          },
+          boxShadow: {
+            'brutal-1': '1px 1px 0px 0px #1A1A1A',
+            'brutal-2': '2px 2px 0px 0px #1A1A1A',
+            'brutal-3': '3px 3px 0px 0px #1A1A1A',
+            'brutal-4': '4px 4px 0px 0px #1A1A1A',
+            'brutal-6': '6px 6px 0px 0px #1A1A1A',
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .material-symbols-outlined[data-weight="fill"],
+    .icon-fill {
+      font-variation-settings: 'FILL' 1, 'wght' 600, 'GRAD' 0, 'opsz' 24;
+    }
+    .scanlines {
+      background: linear-gradient(
+        rgba(22, 29, 25, 0) 50%, 
+        rgba(0, 0, 0, 0.35) 50%
+      ), linear-gradient(
+        90deg,
+        rgba(255, 90, 122, 0.04),
+        rgba(168, 240, 184, 0.02),
+        rgba(255, 233, 168, 0.04)
+      );
+      background-size: 100% 3px, 4px 100%;
+    }
+    @keyframes scanBeam {
+      0% { top: 6%; opacity: 0.3; }
+      50% { opacity: 0.9; }
+      100% { top: 92%; opacity: 0.3; }
+    }
+    .scan-beam-anim {
+      animation: scanBeam 2.4s ease-in-out infinite alternate;
+    }
+  </style>
+</head>
+<body class="bg-[#E4DFD5] text-[#1A1A1A] font-sans antialiased min-h-screen flex justify-center items-start sm:py-6 selection:bg-[#FFE9A8]">
+<!-- Root Canvas Container -->
+<div class="w-full max-w-[430px] min-h-[100dvh] bg-[#F4F0E8] border-x sm:border border-[#1A1A1A] shadow-none sm:shadow-brutal-6 flex flex-col relative overflow-x-hidden">
+<!-- 1. OS RIBBON (24px) -->
+<div class="h-6 bg-[#1A1A1A] px-3.5 flex items-center justify-between shrink-0 select-none z-50">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-[#FF9DB5] border border-black inline-block"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#FFE9A8] border border-black inline-block"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#A8F0B8] border border-black inline-block"></span>
+<span class="font-mono text-[11px] uppercase tracking-wider text-[#F4F0E8] font-bold ml-2">LEAF CAMERA</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-[#A8F0B8] animate-pulse"></span>
+<span class="font-mono text-[11px] text-[#A8F0B8] font-bold tracking-tight uppercase" id="os-status">Ready</span>
+</div>
+</div>
+<!-- 2. STICKY HEADER (56px) -->
+<header class="sticky top-0 z-40 bg-[#F4F0E8] border-b border-[#1A1A1A] shadow-brutal-2 px-4 py-2 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<button aria-label="Go back" class="w-11 h-11 min-w-[44px] min-h-[44px] rounded bg-[#FFE9A8] border border-[#1A1A1A] shadow-brutal-2 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none flex items-center justify-center transition-all" id="btn-back" type="button">
+<span class="material-symbols-outlined text-[20px] text-[#1A1A1A]">arrow_back</span>
+</button>
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<h1 class="font-headline text-[18px] sm:text-[19px] font-bold text-[#1A1A1A] leading-tight" id="header-title">
+              Scan a <i class="italic font-serif text-[#FF5A7A]">leaf</i>
+</h1>
+<span class="material-symbols-outlined text-[18px] text-[#1A1A1A]">psychiatry</span>
+</div>
+<span class="font-mono text-[11px] text-[#57534E] leading-tight flex items-center gap-1" id="header-subtitle">
+<span class="font-kannada font-medium">ಎಲೆ ರೋಗ ಪತ್ತೆ</span> · PADDY BPT-5204
+          </span>
+</div>
+</div>
+<button aria-label="Toggle language" class="h-11 min-h-[44px] px-3 bg-[#FFE9A8] border border-[#1A1A1A] rounded shadow-brutal-2 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none flex items-center gap-1.5 transition-all" id="lang-btn" type="button">
+<span class="material-symbols-outlined text-[18px] text-[#1A1A1A]">translate</span>
+<span class="font-mono text-[11px] font-bold text-[#1A1A1A]" id="lang-badge">EN / ಕನ್ನಡ</span>
+</button>
+</header>
+<!-- MAIN SCROLLABLE CONTENT BODY -->
+<main class="flex-1 px-4 py-3.5 space-y-3.5 pb-24 overflow-y-auto">
+<!-- 3. VIEWFINDER SECTION (Aspect 3:4) -->
+<section class="relative w-full aspect-[3/4] bg-[#161D19] border border-[#1A1A1A] rounded shadow-brutal-3 overflow-hidden flex flex-col justify-between p-3.5 select-none">
+<!-- Live Video Element -->
+<video autoplay="" class="absolute inset-0 w-full h-full object-cover hidden" id="camera-stream" muted="" playsinline=""></video>
+<!-- High-res Macro Leaf Specimen Fallback/Background Photo -->
+<div class="absolute inset-0 bg-cover bg-center filter contrast-110" id="camera-fallback" style="background-image: url('https://lh3.googleusercontent.com/aida/AEtjO1VAkQp_ZrALc3WGwXoXFAewkTt-tYPirvInlm15o2A_vxwVUXw16tLPUgjHEE-bRBqaUlsiInJAX9wmzSdAHE-J2wj4Jw1rUoYQ_xkSyTy2ROVjTJuBf0Xc5ns7-qPrXxk-S8YW6B59tWcdaO1oaIrBLSHnj4OX5odGTSGB7V-3l_XxDlUOW14lWsPhL53xhC52lX3fgT4UDebXID8HQ0oMMtFLYSUAaUYVTQcBfmZxzuwAw2TWcQ5MSA')"></div>
+<!-- Canvas for snapshot grab -->
+<canvas class="hidden" id="snapshot-canvas"></canvas>
+<!-- Scanlines layer -->
+<div class="absolute inset-0 scanlines pointer-events-none opacity-45 z-10"></div>
+<!-- Animated Scanner Beam -->
+<div class="absolute left-4 right-4 h-[2px] bg-[#A8F0B8] shadow-[0_0_8px_#A8F0B8] pointer-events-none z-10 scan-beam-anim" id="scanner-line"></div>
+<!-- 3x3 Grid Overlay (toggled via button) -->
+<div class="absolute inset-0 grid grid-cols-3 grid-rows-3 pointer-events-none z-10 hidden" id="camera-grid">
+<div class="border-r border-b border-white/20"></div>
+<div class="border-r border-b border-white/20"></div>
+<div class="border-b border-white/20"></div>
+<div class="border-r border-b border-white/20"></div>
+<div class="border-r border-b border-white/20"></div>
+<div class="border-b border-white/20"></div>
+<div class="border-r border-white/20"></div>
+<div class="border-r border-white/20"></div>
+<div></div>
+</div>
+<!-- Flash Torch Overlay (simulation) -->
+<div class="absolute inset-0 bg-white/20 pointer-events-none z-10 hidden" id="torch-overlay"></div>
+<!-- Viewfinder Top Bar -->
+<div class="relative z-20 flex items-center justify-between w-full">
+<!-- Quality Badge -->
+<div class="bg-[#A8F0B8] border border-[#1A1A1A] rounded px-2.5 py-1.5 shadow-brutal-2 flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-[#1A1A1A] animate-ping"></span>
+<span class="font-mono text-[11px] font-bold uppercase tracking-tight text-[#1A1A1A]" id="quality-tag">
+              ✓ QUALITY: GOOD (94%)
+            </span>
+</div>
+<!-- Top Camera Buttons (Torch & Grid) -->
+<div class="flex items-center gap-2">
+<button aria-label="Toggle Flash" class="w-10 h-10 min-w-[40px] min-h-[40px] rounded bg-[#FFFDF9] border border-[#1A1A1A] shadow-brutal-2 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none flex items-center justify-center transition-all" id="toggle-torch" type="button">
+<span class="material-symbols-outlined text-[20px] text-[#1A1A1A]" id="torch-icon">flash_on</span>
+</button>
+<button aria-label="Toggle Grid" class="w-10 h-10 min-w-[40px] min-h-[40px] rounded bg-[#FFFDF9] border border-[#1A1A1A] shadow-brutal-2 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none flex items-center justify-center transition-all" id="toggle-grid" type="button">
+<span class="material-symbols-outlined text-[20px] text-[#1A1A1A]" id="grid-icon">grid_4x4</span>
+</button>
+</div>
+</div>
+<!-- Center Reticle / HUD Framing Guide -->
+<div class="relative z-20 flex-1 flex flex-col items-center justify-center my-2 pointer-events-none">
+<div class="relative w-52 h-60 border border-dashed border-[#F4F0E8]/70 rounded flex flex-col items-center justify-center p-3">
+<!-- 4 Corner L-Brackets -->
+<div class="absolute -top-1.5 -left-1.5 w-5 h-5 border-t-4 border-l-4 border-[#FFE9A8]"></div>
+<div class="absolute -top-1.5 -right-1.5 w-5 h-5 border-t-4 border-r-4 border-[#FFE9A8]"></div>
+<div class="absolute -bottom-1.5 -left-1.5 w-5 h-5 border-b-4 border-l-4 border-[#FFE9A8]"></div>
+<div class="absolute -bottom-1.5 -right-1.5 w-5 h-5 border-b-4 border-r-4 border-[#FFE9A8]"></div>
+<!-- Framing Center Icon -->
+<div class="w-9 h-9 rounded bg-[#A8F0B8] border border-[#1A1A1A] shadow-brutal-1 flex items-center justify-center mb-2">
+<span class="material-symbols-outlined text-[22px] text-[#1A1A1A]">crop_free</span>
+</div>
+<p class="font-sans text-[12px] font-bold text-[#F4F0E8] text-center bg-[#1A1A1A]/85 px-2.5 py-1 rounded border border-[#F4F0E8]/30" id="hud-align-text">
+              Align leaf in frame
+            </p>
+<p class="font-mono text-[11px] font-bold text-[#A8F0B8] mt-1 bg-[#1A1A1A]/70 px-2 py-0.5 rounded" id="hud-sub-text">
+              ಕೇಂದ್ರದಲ್ಲಿ ಇರಿಸಿ (Underside)
+            </p>
+</div>
+</div>
+<!-- Viewfinder Bottom Live Meta Strip -->
+<div class="relative z-20 flex flex-col gap-2 w-full">
+<div class="flex items-center justify-between text-[#F4F0E8] font-mono text-[11px] bg-[#1A1A1A]/90 px-3 py-2 rounded border border-white/20">
+<div class="flex items-center gap-2 overflow-x-hidden">
+<span class="flex items-center gap-1 text-[#FFE9A8] font-bold">
+<span class="material-symbols-outlined text-[15px]">wb_sunny</span>
+<span id="meta-lighting">Good lighting</span>
+</span>
+<span class="text-white/30">•</span>
+<span class="flex items-center gap-1 text-[#A8F0B8] font-bold">
+<span class="material-symbols-outlined text-[15px]">eco</span>
+<span id="meta-target">Underside</span>
+</span>
+<span class="text-white/30">•</span>
+<span class="flex items-center gap-1 text-[#FFD0B5]">
+<span class="material-symbols-outlined text-[15px]">pan_tool</span>
+<span id="meta-steady">Hold steady</span>
+</span>
+</div>
+<button class="ml-1 px-2 py-1 bg-[#282725] hover:bg-[#34322f] border border-[#FFE9A8]/60 rounded text-[11px] font-bold text-[#FFE9A8] shrink-0 active:scale-95 transition-transform" id="toggle-details" type="button">
+              [ Details ]
+            </button>
+</div>
+<!-- Hidden telemetry tray -->
+<div class="hidden flex items-center justify-between text-[#F4F0E8] text-[11px] font-mono bg-[#1A1A1A]/95 px-3 py-1.5 rounded border border-[#FFE9A8]/40" id="tech-telemetry">
+<span class="text-[#FFE9A8]"><span class="text-white/60">MODEL:</span> EDGE-PADDY-V2</span>
+<span class="text-[#A8F0B8]">ISO 160 · 1/240s</span>
+<span class="text-[#FF9DB5]">FOV 78°</span>
+<span class="bg-[#FF5A7A] px-1.5 py-0.5 rounded text-[#1A1A1A] font-extrabold text-[10px]">LIVE</span>
+</div>
+<!-- Camera permission fallback banner if denied -->
+<div class="hidden flex items-center justify-between bg-[#FFE9A8] border border-[#1A1A1A] p-2 rounded text-[11px] font-mono text-[#1A1A1A]" id="cam-fallback-banner">
+<span>Camera stream off (Using specimen photo)</span>
+<button class="font-bold underline text-[#FF5A7A]" id="btn-request-cam">Enable</button>
+</div>
+</div>
+</section>
+<!-- 4. CAPTURE SEQUENCE CARD -->
+<section class="bg-[#FFFDF9] border border-[#1A1A1A] rounded p-3.5 shadow-brutal-3">
+<div class="flex items-center justify-between mb-3">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded bg-[#FF9DB5] border border-[#1A1A1A] shadow-brutal-1 flex items-center justify-center">
+<span class="material-symbols-outlined text-[17px] text-[#1A1A1A]">photo_library</span>
+</div>
+<span class="font-mono text-[12px] font-extrabold text-[#1A1A1A] uppercase tracking-tight" id="seq-title">
+              CAPTURE SEQUENCE
+            </span>
+</div>
+<span class="font-mono text-[11px] bg-[#FFE9A8] border border-[#1A1A1A] px-2 py-0.5 font-bold rounded shadow-brutal-1" id="seq-badge">
+            2 / 3 COMPLETED
+          </span>
+</div>
+<!-- 3 Slots Row -->
+<div class="grid grid-cols-3 gap-2.5">
+<!-- Slot 1: Upper -->
+<div class="relative aspect-square rounded border border-[#1A1A1A] bg-[#E9E3D5] overflow-hidden flex flex-col justify-end p-1.5 shadow-brutal-1 cursor-pointer transition-all hover:ring-2 hover:ring-[#FF5A7A]" id="slot-0">
+<img alt="Upper leaf macro" class="absolute inset-0 w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida/AEtjO1VAkQp_ZrALc3WGwXoXFAewkTt-tYPirvInlm15o2A_vxwVUXw16tLPUgjHEE-bRBqaUlsiInJAX9wmzSdAHE-J2wj4Jw1rUoYQ_xkSyTy2ROVjTJuBf0Xc5ns7-qPrXxk-S8YW6B59tWcdaO1oaIrBLSHnj4OX5odGTSGB7V-3l_XxDlUOW14lWsPhL53xhC52lX3fgT4UDebXID8HQ0oMMtFLYSUAaUYVTQcBfmZxzuwAw2TWcQ5MSA"/>
+<div class="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-[#A8F0B8] border border-[#1A1A1A] flex items-center justify-center shadow-brutal-1">
+<span class="font-mono text-[11px] font-bold text-[#1A1A1A] leading-none">✓</span>
+</div>
+<span class="relative z-10 font-mono text-[11px] font-bold bg-[#1A1A1A] text-[#F4F0E8] px-1.5 py-0.5 rounded text-center">1. UPPER</span>
+</div>
+<!-- Slot 2: Canopy -->
+<div class="relative aspect-square rounded border border-[#1A1A1A] bg-[#E9E3D5] overflow-hidden flex flex-col justify-end p-1.5 shadow-brutal-1 cursor-pointer transition-all hover:ring-2 hover:ring-[#FF5A7A]" id="slot-1">
+<img alt="Canopy leaf macro" class="absolute inset-0 w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA_9iv-y_rzftm0Ru2K7RAHKwluIoyKlvCyO5srNednZsCzOKGej3QuqxTUpZCmdHFmRxJSehe85S8TB7Wu_3y3m9R8OByLic9LrH3m4F1fFOk6hfRDWFdHtuzTJ9WmAA2WQInIj2L_IDLOqT1PBS48Q7hNeOdf0CJonkozGNP7WGvUOmL9SSzBedcAP80jKPAmg82dOC_CAUqaddFLywwePAj-zY_8zHMAlkvBi0IIzZILwc91qi3ul1fJFzgfH8R18Zf7qzPev-Y"/>
+<div class="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-[#A8F0B8] border border-[#1A1A1A] flex items-center justify-center shadow-brutal-1">
+<span class="font-mono text-[11px] font-bold text-[#1A1A1A] leading-none">✓</span>
+</div>
+<span class="relative z-10 font-mono text-[11px] font-bold bg-[#1A1A1A] text-[#F4F0E8] px-1.5 py-0.5 rounded text-center">2. CANOPY</span>
+</div>
+<!-- Slot 3: Underside (Target) -->
+<div class="relative aspect-square rounded border-2 border-dashed border-[#FF5A7A] bg-[#FFE9A8]/45 flex flex-col items-center justify-center p-1.5 cursor-pointer shadow-brutal-1 hover:bg-[#FFE9A8]/70 transition-all" id="slot-2">
+<div class="flex flex-col items-center justify-center text-center" id="slot-2-empty">
+<div class="w-8 h-8 rounded bg-[#FF9DB5] border border-[#1A1A1A] flex items-center justify-center mb-1">
+<span class="material-symbols-outlined text-[20px] text-[#1A1A1A]">photo_camera</span>
+</div>
+<span class="font-mono text-[11px] font-extrabold text-[#1A1A1A] uppercase leading-tight">3. UNDERSIDE</span>
+<span class="font-kannada text-[11px] text-[#57534E] font-medium leading-none">ಬೆನ್ನಿನ ಭಾಗ</span>
+</div>
+<img alt="Captured Underside leaf" class="absolute inset-0 w-full h-full object-cover hidden" id="slot-2-img"/>
+<div class="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-[#A8F0B8] border border-[#1A1A1A] flex items-center justify-center shadow-brutal-1 hidden" id="slot-2-check">
+<span class="font-mono text-[11px] font-bold text-[#1A1A1A] leading-none">✓</span>
+</div>
+</div>
+</div>
+<p class="font-mono text-[11px] text-[#57534E] font-medium mt-2.5 text-center" id="seq-footer-note">
+          Need 1 more angle for Haveri District Rice (BPT-5204) model
+        </p>
+<!-- Dynamic completion action CTA appears when all 3 slots filled -->
+<div class="mt-3 pt-3 border-t border-[#1A1A1A] hidden" id="completion-cta">
+<button class="w-full h-12 bg-[#FF5A7A] hover:bg-[#ff4266] text-[#1A1A1A] font-mono text-[13px] font-extrabold tracking-wide uppercase border border-[#1A1A1A] rounded shadow-brutal-3 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none flex items-center justify-center gap-2 transition-all" id="btn-analyse-cta" type="button">
+<span>ANALYSE CROP SPECIMEN</span>
+<span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+</button>
+</div>
+</section>
+<!-- 5. SHUTTER & CAPTURE CONTROLS ROW -->
+<section class="flex items-center justify-around px-2 py-1 select-none">
+<!-- Gallery button -->
+<input accept="image/*" class="hidden" id="gallery-file-input" type="file"/>
+<button aria-label="Upload from gallery" class="w-12 h-12 min-w-[48px] min-h-[48px] rounded bg-[#FFFDF9] border border-[#1A1A1A] shadow-brutal-2 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none flex flex-col items-center justify-center transition-all" id="btn-gallery" type="button">
+<span class="material-symbols-outlined text-[22px] text-[#1A1A1A]">photo_library</span>
+<span class="font-mono text-[11px] font-bold text-[#1A1A1A] leading-none mt-0.5">GALLERY</span>
+</button>
+<!-- Big Shutter Trigger -->
+<div class="relative flex items-center justify-center">
+<div class="w-20 h-20 rounded-full border border-[#1A1A1A] flex items-center justify-center bg-[#FFE9A8]/40 shadow-inner">
+<button aria-label="Take picture" class="w-16 h-16 rounded-full bg-[#FF5A7A] border-2 border-[#1A1A1A] shadow-brutal-3 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none flex items-center justify-center transition-transform hover:scale-105 active:scale-95 group" id="btn-shutter" type="button">
+<span class="material-symbols-outlined text-[32px] text-[#1A1A1A] group-active:scale-90 transition-transform">radio_button_checked</span>
+</button>
+</div>
+</div>
+<!-- Retake / Reset Sequence Button -->
+<button aria-label="Reset sequence" class="w-12 h-12 min-w-[48px] min-h-[48px] rounded bg-[#FFFDF9] border border-[#1A1A1A] shadow-brutal-2 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none flex flex-col items-center justify-center transition-all" id="btn-retake" type="button">
+<span class="material-symbols-outlined text-[22px] text-[#1A1A1A]">replay</span>
+<span class="font-mono text-[11px] font-bold text-[#1A1A1A] leading-none mt-0.5">RETAKE</span>
+</button>
+</section>
+<!-- 6. SCANNING TIPS CHIPS (3 equal width, 44px tall buttons) -->
+<section class="grid grid-cols-3 gap-2 pt-1 select-none">
+<button class="h-11 min-h-[44px] px-2 bg-[#FFD0B5] border border-[#1A1A1A] rounded shadow-brutal-2 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none flex items-center justify-center gap-1.5 transition-all" id="tip-chip-top" type="button">
+<span class="material-symbols-outlined text-[18px] text-[#1A1A1A]">eco</span>
+<span class="font-mono text-[11px] font-bold text-[#1A1A1A]" id="chip-top-text">Top Side</span>
+</button>
+<button class="h-11 min-h-[44px] px-2 bg-[#A8F0B8] border border-[#1A1A1A] rounded shadow-brutal-2 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none flex items-center justify-center gap-1.5 transition-all" id="tip-chip-under" type="button">
+<span class="material-symbols-outlined text-[18px] text-[#1A1A1A]">nest_cam_floodlight</span>
+<span class="font-mono text-[11px] font-bold text-[#1A1A1A]" id="chip-under-text">Underside</span>
+</button>
+<button class="h-11 min-h-[44px] px-2 bg-[#FFE9A8] border border-[#1A1A1A] rounded shadow-brutal-2 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none flex items-center justify-center gap-1.5 transition-all" id="tip-chip-sun" type="button">
+<span class="material-symbols-outlined text-[18px] text-[#1A1A1A]">wb_sunny</span>
+<span class="font-mono text-[11px] font-bold text-[#1A1A1A]" id="chip-sun-text">Soft Sun</span>
+</button>
+</section>
+<!-- 7. PRIVACY BANNER -->
+<section class="bg-[#A8F0B8] border border-[#1A1A1A] rounded p-3 shadow-brutal-2 flex items-center gap-3">
+<div class="w-9 h-9 min-w-[36px] rounded bg-[#FFFDF9] border border-[#1A1A1A] shadow-brutal-1 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px] text-[#1A1A1A]">lock</span>
+</div>
+<div class="flex flex-col">
+<span class="font-mono text-[11px] font-extrabold uppercase tracking-tight text-[#1A1A1A] leading-tight" id="priv-title">
+            PROCESSED ON THIS PHONE · 100% PRIVATE
+          </span>
+<span class="font-mono text-[11px] text-[#1A1A1A]/85 mt-0.5 leading-snug" id="priv-sub">
+<span class="font-kannada font-medium">ಇಂಟರ್ನೆಟ್ ಅಗತ್ಯವಿಲ್ಲ</span> · Local edge model active
+          </span>
+</div>
+</section>
+</main>
+<!-- 8. FIXED BOTTOM NAVIGATION BAR (56px) -->
+<nav class="fixed sm:absolute bottom-0 left-0 right-0 w-full max-w-[430px] mx-auto h-14 bg-[#FFFDF9] border-t border-[#1A1A1A] shadow-[0px_-2px_0px_0px_#1A1A1A] px-2 flex justify-between items-center z-50">
+<!-- Home -->
+<a class="flex flex-col items-center justify-center min-h-[48px] min-w-[48px] flex-1 text-[#57534E] hover:text-[#1A1A1A] active:translate-y-[1px] transition-all" href="#home">
+<span class="material-symbols-outlined text-[22px]">home</span>
+<span class="font-mono text-[11px] font-bold tracking-tight uppercase mt-0.5">Home</span>
+</a>
+<!-- Scan (ACTIVE) -->
+<a class="flex flex-col items-center justify-center min-h-[48px] min-w-[56px] flex-1 bg-[#FFE9A8] border border-[#1A1A1A] rounded shadow-brutal-1 text-[#1A1A1A] active:translate-y-[1px] transition-all" href="#scan">
+<span class="material-symbols-outlined text-[22px] text-[#FF5A7A] icon-fill">photo_camera</span>
+<span class="font-mono text-[11px] font-extrabold tracking-tight uppercase mt-0.5 text-[#1A1A1A]">Scan</span>
+</a>
+<!-- Plan -->
+<a class="flex flex-col items-center justify-center min-h-[48px] min-w-[48px] flex-1 text-[#57534E] hover:text-[#1A1A1A] active:translate-y-[1px] transition-all" href="#plan">
+<span class="material-symbols-outlined text-[22px]">calendar_today</span>
+<span class="font-mono text-[11px] font-bold tracking-tight uppercase mt-0.5">Plan</span>
+</a>
+<!-- Market -->
+<a class="flex flex-col items-center justify-center min-h-[48px] min-w-[48px] flex-1 text-[#57534E] hover:text-[#1A1A1A] active:translate-y-[1px] transition-all" href="#market">
+<span class="material-symbols-outlined text-[22px]">storefront</span>
+<span class="font-mono text-[11px] font-bold tracking-tight uppercase mt-0.5">Market</span>
+</a>
+<!-- Alerts -->
+<a class="flex flex-col items-center justify-center min-h-[48px] min-w-[48px] flex-1 text-[#57534E] hover:text-[#1A1A1A] active:translate-y-[1px] transition-all" href="#alerts">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+<span class="font-mono text-[11px] font-bold tracking-tight uppercase mt-0.5">Alerts</span>
+</a>
+</nav>
+</div>
+<!-- INTERACTIVITY SCRIPT -->
+<script>
+    (function() {
+      // State
+      let isKannada = false;
+      let gridActive = false;
+      let torchActive = false;
+      let slotsFilled = 2; // initial state 2/3 filled
+      let cameraStreamObj = null;
+
+      // DOM Elements
+      const langBtn = document.getElementById('lang-btn');
+      const langBadge = document.getElementById('lang-badge');
+      const headerTitle = document.getElementById('header-title');
+      const headerSubtitle = document.getElementById('header-subtitle');
+      const osStatus = document.getElementById('os-status');
+      const qualityTag = document.getElementById('quality-tag');
+      const hudAlign = document.getElementById('hud-align-text');
+      const hudSub = document.getElementById('hud-sub-text');
+      const metaLighting = document.getElementById('meta-lighting');
+      const metaTarget = document.getElementById('meta-target');
+      const metaSteady = document.getElementById('meta-steady');
+      const seqTitle = document.getElementById('seq-title');
+      const seqBadge = document.getElementById('seq-badge');
+      const seqNote = document.getElementById('seq-footer-note');
+      const chipTop = document.getElementById('chip-top-text');
+      const chipUnder = document.getElementById('chip-under-text');
+      const chipSun = document.getElementById('chip-sun-text');
+      const privTitle = document.getElementById('priv-title');
+      const privSub = document.getElementById('priv-sub');
+      const toggleGridBtn = document.getElementById('toggle-grid');
+      const cameraGrid = document.getElementById('camera-grid');
+      const toggleTorchBtn = document.getElementById('toggle-torch');
+      const torchOverlay = document.getElementById('torch-overlay');
+      const toggleDetailsBtn = document.getElementById('toggle-details');
+      const techTelemetry = document.getElementById('tech-telemetry');
+      const shutterBtn = document.getElementById('btn-shutter');
+      const retakeBtn = document.getElementById('btn-retake');
+      const galleryBtn = document.getElementById('btn-gallery');
+      const galleryFileInput = document.getElementById('gallery-file-input');
+      const completionCta = document.getElementById('completion-cta');
+      const slot2Empty = document.getElementById('slot-2-empty');
+      const slot2Img = document.getElementById('slot-2-img');
+      const slot2Check = document.getElementById('slot-2-check');
+      const slot2Box = document.getElementById('slot-2');
+      const scannerLine = document.getElementById('scanner-line');
+      const videoEl = document.getElementById('camera-stream');
+      const fallbackEl = document.getElementById('camera-fallback');
+      const camFallbackBanner = document.getElementById('cam-fallback-banner');
+      const btnRequestCam = document.getElementById('btn-request-cam');
+
+      // Initialize WebRTC Camera Feed gracefully
+      function initCamera() {
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'environment', width: { ideal: 1080 }, height: { ideal: 1440 } }
+          })
+          .then(function(stream) {
+            cameraStreamObj = stream;
+            videoEl.srcObject = stream;
+            videoEl.classList.remove('hidden');
+            fallbackEl.classList.add('opacity-10');
+            camFallbackBanner.classList.add('hidden');
+          })
+          .catch(function(err) {
+            // Fallback stays active silently or shows fallback trigger
+            camFallbackBanner.classList.remove('hidden');
+          });
+        }
+      }
+      initCamera();
+
+      if (btnRequestCam) {
+        btnRequestCam.addEventListener('click', initCamera);
+      }
+
+      // Bilingual Toggle
+      langBtn.addEventListener('click', () => {
+        isKannada = !isKannada;
+        if (isKannada) {
+          langBadge.textContent = 'ಕನ್ನಡ / EN';
+          headerTitle.innerHTML = 'ಎಲೆಯ <i class="italic font-serif text-[#FF5A7A]">ಸ್ಕ್ಯಾನ್</i> ಮಾಡಿ';
+          headerSubtitle.innerHTML = '<span class="font-kannada font-medium">ಭತ್ತ ತಳಿ BPT-5204</span> · ರೋಗ ಪತ್ತೆ';
+          qualityTag.textContent = '✓ ಗುಣಮಟ್ಟ: ಉತ್ತಮ (94%)';
+          hudAlign.textContent = 'ಚೌಕಟ್ಟಿನಲ್ಲಿ ಎಲೆ ಜೋಡಿಸಿ';
+          hudSub.textContent = 'ಕೇಂದ್ರದಲ್ಲಿ ಇರಿಸಿ (ಹಿಂಬದಿ)';
+          metaLighting.textContent = 'ಉತ್ತಮ ಬೆಳಕು';
+          metaTarget.textContent = 'ಹಿಂಭಾಗ';
+          metaSteady.textContent = 'ಸ್ಥಿರವಾಗಿರಿಸಿ';
+          seqTitle.textContent = 'ಫೋಟೋ ಅನುಕ್ರಮ';
+          seqNote.textContent = 'ಹಾವೇರಿ ಜಿಲ್ಲೆಯ ಭತ್ತ (BPT-5204) ಮಾದರಿಗೆ ಇನ್ನೊಂದು ಕೋನ ಅಗತ್ಯ';
+          chipTop.textContent = 'ಮೇಲ್ಭಾಗ';
+          chipUnder.textContent = 'ಹಿಂಭಾಗ';
+          chipSun.textContent = 'ಮೃದು ಬಿಸಿಲು';
+          privTitle.textContent = 'ಮೊಬೈಲ್‌ನಲ್ಲೇ ಸಂಸ್ಕರಣೆ · 100% ಸುರಕ್ಷಿತ';
+          privSub.innerHTML = '<span class="font-kannada font-medium">ಇಂಟರ್ನೆಟ್ ಅಗತ್ಯವಿಲ್ಲ</span> · ಆಫ್‌ಲೈನ್ ಮಾಡೆಲ್ ಚಾಲನೆಯಲ್ಲಿದೆ';
+          osStatus.textContent = 'ಸಿದ್ಧವಾಗಿದೆ';
+        } else {
+          langBadge.textContent = 'EN / ಕನ್ನಡ';
+          headerTitle.innerHTML = 'Scan a <i class="italic font-serif text-[#FF5A7A]">leaf</i>';
+          headerSubtitle.innerHTML = '<span class="font-kannada font-medium">ಎಲೆ ರೋಗ ಪತ್ತೆ</span> · PADDY BPT-5204';
+          qualityTag.textContent = '✓ QUALITY: GOOD (94%)';
+          hudAlign.textContent = 'Align leaf in frame';
+          hudSub.textContent = 'ಕೇಂದ್ರದಲ್ಲಿ ಇರಿಸಿ (Underside)';
+          metaLighting.textContent = 'Good lighting';
+          metaTarget.textContent = 'Underside';
+          metaSteady.textContent = 'Hold steady';
+          seqTitle.textContent = 'CAPTURE SEQUENCE';
+          seqNote.textContent = 'Need 1 more angle for Haveri District Rice (BPT-5204) model';
+          chipTop.textContent = 'Top Side';
+          chipUnder.textContent = 'Underside';
+          chipSun.textContent = 'Soft Sun';
+          privTitle.textContent = 'PROCESSED ON THIS PHONE · 100% PRIVATE';
+          privSub.innerHTML = '<span class="font-kannada font-medium">ಇಂಟರ್ನೆಟ್ ಅಗತ್ಯವಿಲ್ಲ</span> · Local edge model active';
+          osStatus.textContent = 'Ready';
+        }
+        updateBadge();
+      });
+
+      function updateBadge() {
+        if (slotsFilled === 3) {
+          seqBadge.textContent = isKannada ? '3 / 3 ಪೂರ್ಣಗೊಂಡಿದೆ' : '3 / 3 COMPLETED';
+          seqBadge.className = 'font-mono text-[11px] bg-[#A8F0B8] border border-[#1A1A1A] px-2 py-0.5 font-bold rounded shadow-brutal-1';
+        } else {
+          seqBadge.textContent = isKannada ? `${slotsFilled} / 3 ಪೂರ್ಣಗೊಂಡಿದೆ` : `${slotsFilled} / 3 COMPLETED`;
+          seqBadge.className = 'font-mono text-[11px] bg-[#FFE9A8] border border-[#1A1A1A] px-2 py-0.5 font-bold rounded shadow-brutal-1';
+        }
+      }
+
+      // Grid toggle
+      toggleGridBtn.addEventListener('click', () => {
+        gridActive = !gridActive;
+        if (gridActive) {
+          cameraGrid.classList.remove('hidden');
+          toggleGridBtn.classList.add('bg-[#FFE9A8]');
+        } else {
+          cameraGrid.classList.add('hidden');
+          toggleGridBtn.classList.remove('bg-[#FFE9A8]');
+        }
+      });
+
+      // Torch toggle
+      toggleTorchBtn.addEventListener('click', () => {
+        torchActive = !torchActive;
+        if (torchActive) {
+          torchOverlay.classList.remove('hidden');
+          toggleTorchBtn.classList.add('bg-[#FFE9A8]');
+          // Also try applying hardware torch if available
+          if (cameraStreamObj) {
+            const track = cameraStreamObj.getVideoTracks()[0];
+            if (track && track.applyConstraints) {
+              track.applyConstraints({ advanced: [{ torch: true }] }).catch(() => {});
+            }
+          }
+        } else {
+          torchOverlay.classList.add('hidden');
+          toggleTorchBtn.classList.remove('bg-[#FFE9A8]');
+          if (cameraStreamObj) {
+            const track = cameraStreamObj.getVideoTracks()[0];
+            if (track && track.applyConstraints) {
+              track.applyConstraints({ advanced: [{ torch: false }] }).catch(() => {});
+            }
+          }
+        }
+      });
+
+      // Details telemetry toggle
+      toggleDetailsBtn.addEventListener('click', () => {
+        techTelemetry.classList.toggle('hidden');
+      });
+
+      // Capture function
+      function captureSlot() {
+        if (navigator.vibrate) {
+          navigator.vibrate([40]);
+        }
+
+        // Shutter flash effect
+        const flashDiv = document.createElement('div');
+        flashDiv.className = 'absolute inset-0 bg-white z-50 transition-opacity duration-200';
+        document.querySelector('main').appendChild(flashDiv);
+        setTimeout(() => {
+          flashDiv.style.opacity = '0';
+          setTimeout(() => flashDiv.remove(), 200);
+        }, 60);
+
+        // Advance slot state to 3/3
+        slotsFilled = 3;
+        slot2Empty.classList.add('hidden');
+        slot2Img.src = 'https://lh3.googleusercontent.com/aida/AEtjO1VAkQp_ZrALc3WGwXoXFAewkTt-tYPirvInlm15o2A_vxwVUXw16tLPUgjHEE-bRBqaUlsiInJAX9wmzSdAHE-J2wj4Jw1rUoYQ_xkSyTy2ROVjTJuBf0Xc5ns7-qPrXxk-S8YW6B59tWcdaO1oaIrBLSHnj4OX5odGTSGB7V-3l_XxDlUOW14lWsPhL53xhC52lX3fgT4UDebXID8HQ0oMMtFLYSUAaUYVTQcBfmZxzuwAw2TWcQ5MSA';
+        slot2Img.classList.remove('hidden');
+        slot2Check.classList.remove('hidden');
+        slot2Box.classList.remove('border-dashed', 'border-[#FF5A7A]', 'bg-[#FFE9A8]/45');
+        slot2Box.classList.add('border-solid', 'border-[#1A1A1A]', 'bg-[#E9E3D5]');
+        
+        completionCta.classList.remove('hidden');
+        updateBadge();
+
+        seqNote.textContent = isKannada ? '✓ ಎಲ್ಲಾ 3 ಕೋನಗಳನ್ನು ಯಶಸ್ವಿಯಾಗಿ ಸೆರೆಹಿಡಿಯಲಾಗಿದೆ!' : '✓ All 3 angles captured! Ready for high-precision blast diagnosis.';
+        seqNote.classList.add('text-[#1A1A1A]', 'font-bold');
+      }
+
+      // Shutter click
+      shutterBtn.addEventListener('click', captureSlot);
+
+      // Gallery button triggers file picker
+      galleryBtn.addEventListener('click', () => {
+        galleryFileInput.click();
+      });
+
+      galleryFileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          const reader = new FileReader();
+          reader.onload = (event) => {
+            slot2Img.src = event.target.result;
+            captureSlot();
+          };
+          reader.readAsDataURL(e.target.files[0]);
+        }
+      });
+
+      // Retake action resets slot 3
+      retakeBtn.addEventListener('click', () => {
+        slotsFilled = 2;
+        slot2Empty.classList.remove('hidden');
+        slot2Img.classList.add('hidden');
+        slot2Check.classList.add('hidden');
+        slot2Box.classList.add('border-dashed', 'border-[#FF5A7A]', 'bg-[#FFE9A8]/45');
+        slot2Box.classList.remove('border-solid', 'border-[#1A1A1A]', 'bg-[#E9E3D5]');
+        completionCta.classList.add('hidden');
+        updateBadge();
+        seqNote.textContent = isKannada ? 'ಹಾವೇರಿ ಜಿಲ್ಲೆಯ ಭತ್ತ (BPT-5204) ಮಾದರಿಗೆ ಇನ್ನೊಂದು ಕೋನ ಅಗತ್ಯ' : 'Need 1 more angle for Haveri District Rice (BPT-5204) model';
+        seqNote.classList.remove('text-[#1A1A1A]', 'font-bold');
+      });
+
+      // Tapping slot 3 directly
+      slot2Box.addEventListener('click', () => {
+        if (slotsFilled < 3) {
+          captureSlot();
+        }
+      });
+
+      // Quick-tip buttons toggle feedback
+      const tipButtons = [document.getElementById('tip-chip-top'), document.getElementById('tip-chip-under'), document.getElementById('tip-chip-sun')];
+      tipButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          btn.classList.add('scale-95');
+          setTimeout(() => btn.classList.remove('scale-95'), 120);
+        });
+      });
+
+      // Analysis button interaction
+      const analyseBtn = document.getElementById('btn-analyse-cta');
+      if (analyseBtn) {
+        analyseBtn.addEventListener('click', () => {
+          analyseBtn.innerHTML = '<span class="material-symbols-outlined animate-spin text-[20px]">progress_activity</span> <span>RUNNING LOCAL MODEL...</span>';
+          setTimeout(() => {
+            alert(isKannada ? "ವಿಶ್ಲೇಷಣೆ ಪೂರ್ಣಗೊಂಡಿದೆ: ಆರಂಭಿಕ ಹಂತದ ಬ್ಲಾಸ್ಟ್ ರೋಗ (Leaf Blast) ಪತ್ತೆಯಾಗಿದೆ. ನಿಖರತೆ: 96.2%" : "Analysis Complete: Early-stage Paddy Leaf Blast detected with 96.2% confidence. Recommended: Tricyclazole 75% WP spray.");
+            analyseBtn.innerHTML = '<span>ANALYSE CROP SPECIMEN</span> <span class="material-symbols-outlined text-[20px]">arrow_forward</span>';
+          }, 800);
+        });
+      }
+
+    })();
+  </script>
+</body></html>

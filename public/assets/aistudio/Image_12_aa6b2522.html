@@ -1,0 +1,426 @@
+<!DOCTYPE html><html lang="en" style="width: 390px; height: 1586px; overflow: hidden; position: relative;"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Tree of Life — Variety Identification</title>
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;600;700&amp;family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&amp;family=Public+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            cream: "#F4F0E8",
+            ink: "#1A1A1A",
+            pink: "#FF9DB5",
+            mint: "#A8F0B8",
+            lavender: "#C9BFF5",
+            peach: "#FFD0B5",
+            orange: "#FFA94D",
+            butter: "#FFE9A8",
+            coral: "#FF5A7A",
+            surface: "#F4F0E8",
+            "on-surface": "#1A1A1A",
+            "surface-variant": "#FFE9A8",
+            "on-surface-variant": "#1A1A1A"
+          },
+          borderRadius: {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          fontFamily: {
+            headline: ["Public Sans", "sans-serif"],
+            display: ["Playfair Display", "serif"],
+            body: ["Inter", "sans-serif"],
+            mono: ["JetBrains Mono", "monospace"],
+            label: ["Public Sans", "sans-serif"]
+          },
+          boxShadow: {
+            retro: "3px 3px 0px 0px #1A1A1A",
+            "retro-sm": "2px 2px 0px 0px #1A1A1A",
+            "retro-active": "1px 1px 0px 0px #1A1A1A",
+            "retro-top": "0px -2px 0px 0px #1A1A1A"
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .material-symbols-outlined.fill-1 {
+      font-variation-settings: 'FILL' 1;
+    }
+    body {
+      background-color: #E2DDD5;
+      color: #1A1A1A;
+      font-family: 'Inter', sans-serif;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="min-h-screen py-0 md:py-8 flex justify-center items-start antialiased selection:bg-coral selection:text-ink">
+<!-- Mobile Frame Container (390px) -->
+<main class="w-full max-w-[390px] bg-cream border-x border-[#1A1A1A] min-h-screen flex flex-col relative shadow-2xl pb-40">
+<!-- TOP APP BAR -->
+<header class="sticky top-0 z-40 bg-cream border-b border-ink shadow-[0px_3px_0px_0px_#1A1A1A] px-3 py-2 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<button aria-label="Go back" class="w-10 h-10 min-w-[40px] min-h-[40px] bg-white border border-ink rounded-lg shadow-retro-sm active:translate-x-[1px] active:translate-y-[1px] flex items-center justify-center cursor-pointer transition-transform">
+<span class="material-symbols-outlined text-ink text-xl">arrow_back</span>
+</button>
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-sm font-bold">potted_plant</span>
+<span class="font-headline font-bold text-xs tracking-tight text-ink uppercase">Tree of Life</span>
+</div>
+<span class="font-mono text-[10px] text-ink font-semibold">ತಳಿ ಗುರುತಿಸುವಿಕೆ</span>
+</div>
+</div>
+<div class="flex items-center gap-1.5">
+<button class="h-8 px-2.5 bg-butter border border-ink rounded text-[11px] font-mono font-bold text-ink shadow-retro-sm active:translate-x-[1px] active:translate-y-[1px] flex items-center gap-1">
+<span class="material-symbols-outlined text-xs">translate</span>
+<span class="">EN / ಕನ್ನಡ</span>
+</button>
+</div>
+</header>
+<!-- STEP PROGRESS TRACKER -->
+<section class="p-3 bg-cream border-b border-ink">
+<div class="flex items-center justify-between font-mono text-[10px] font-bold tracking-wider text-ink mb-2">
+<span class="">STEP 2 OF 4: VARIETY SELECTION</span>
+<span class="bg-coral px-1.5 py-0.5 rounded border border-ink text-white font-mono text-[9px]">DIAGNOSIS ACCURACY 94%</span>
+</div>
+<!-- Progress Blocks -->
+<div class="grid grid-cols-4 gap-1.5">
+<div class="h-2.5 bg-mint border border-ink rounded-sm flex items-center justify-center">
+<span class="text-[7px] font-mono font-black text-ink">✓</span>
+</div>
+<div class="h-2.5 bg-coral border border-ink rounded-sm relative overflow-hidden animate-pulse"></div>
+<div class="h-2.5 bg-white border border-ink rounded-sm opacity-50"></div>
+<div class="h-2.5 bg-white border border-ink rounded-sm opacity-50"></div>
+</div>
+<div class="flex justify-between items-center text-[9px] font-mono text-ink mt-1 font-semibold">
+<span class="text-ink">1. Photo</span>
+<span class="text-coral font-bold uppercase tracking-tight">● 2. Variety</span>
+<span class="opacity-50">3. Symptoms</span>
+<span class="opacity-50">4. Remedy</span>
+</div>
+</section>
+<!-- MAIN SCROLLABLE CONTENT -->
+<div class="p-3 space-y-3.5">
+<!-- HERO TITLE & ACCURACY BANNER -->
+<div class="space-y-2">
+<div class="flex items-baseline justify-between">
+<h1 class="font-display text-2xl font-bold text-ink leading-tight">
+            Identify <em>variety</em>
+</h1>
+<span class="font-mono text-xs text-ink/80 font-bold bg-white px-2 py-0.5 border border-ink rounded shadow-retro-sm">
+            ಬೆಳೆ ತಳಿ ಆಯ್ಕೆ
+          </span>
+</div>
+<!-- Info / Accuracy Callout -->
+<div class="bg-butter border border-ink rounded p-2.5 shadow-retro flex items-start gap-2.5">
+<span class="material-symbols-outlined text-coral text-lg mt-0.5 fill-1">verified</span>
+<div class="text-xs leading-snug">
+<p class="font-semibold text-ink">
+              Specific variety boosts diagnosis accuracy from <strong>82% → 94.2%</strong>.
+            </p>
+<p class="text-[10px] text-ink/75 font-mono mt-0.5">ತುರ್ತು ಸಲಹೆ: BPT-5204 ಮತ್ತು BPT 5204 ರೋಗಲಕ್ಷಣಗಳು ಭಿನ್ನವಾಗಿರುತ್ತವೆ.</p>
+</div>
+</div>
+</div>
+<!-- LAYER 1: AUTO-DETECT WINDOW (RECOMMENDED) -->
+<article class="bg-mint border border-ink rounded-lg shadow-retro overflow-hidden">
+<!-- Window Title Bar -->
+<div class="bg-white border-b border-ink px-2.5 py-1.5 flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-coral border border-ink inline-block"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-butter border border-ink inline-block"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-mint border border-ink inline-block"></span>
+<span class="font-mono text-[10px] font-bold tracking-tight text-ink ml-1 uppercase">AUTO-DETECT.EXE ✦ LAYER 1</span>
+</div>
+<span class="bg-coral text-white font-mono text-[9px] font-bold px-1.5 py-0.5 rounded border border-ink uppercase">
+            RECOMMENDED
+          </span>
+</div>
+<div class="p-3 space-y-3">
+<!-- Card Header & Badge -->
+<div class="flex justify-between items-start gap-2">
+<div>
+<span class="font-mono text-[10px] font-bold uppercase tracking-wider text-ink/75 block">AI PREDICTION / ಸ್ವಯಂಚಾಲಿತ ಪತ್ತೆ</span>
+<h2 class="font-display text-xl font-bold text-ink">BPT-5204 <em>(Samba Mahsuri)</em></h2>
+</div>
+<div class="bg-white border border-ink rounded p-1 shadow-retro-sm text-center min-w-[70px]">
+<span class="font-mono text-[9px] block text-ink/70">ACCURACY</span>
+<span class="font-mono font-bold text-xs text-ink">82% MATCH</span>
+</div>
+</div>
+<!-- Thumbnail & Model Meta -->
+<div class="flex gap-2.5 items-center bg-white/70 border border-ink rounded p-2">
+<div class="relative w-14 h-14 min-w-[56px] border border-ink rounded bg-cream overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="Close up dithered macro photograph of green paddy rice leaf blades and grain spikes against natural sunlight in Davangere Karnataka, rendered with clean crisp retro halftone dots in soft natural tones" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBBuLiDwxKAw98JqbHzScCfoaRdwRSqUaXT0sZuBJcOsDefb3ofjO33NFSsyIpBMHiakQOFiYEPmpVVFOcGGQsmZHFBtjUu7iqGddgBEMLleSvyCnjKBJGYYu8kjkH4iz8X6iMWHlklrErj72LTkmGNZm7xBoOvIiiLqljgbZO8y6RLq35Q5maDjv_5xfRIH_aehqhA--DcqelVhvsHUMx6Ot-RapRh7d4AwafHSMaa97N-zxHW5Py24O8JR_h40RIceyk_1QEGMT0">
+<span class="absolute bottom-0 right-0 bg-mint border-t border-l border-ink text-[8px] font-mono font-black px-1">✓ OK</span>
+</div>
+<div class="text-[11px] leading-tight space-y-1">
+<p class="font-medium text-ink">
+                Detected from leaf venation &amp; grain slender ratio.
+              </p>
+<div class="flex items-center gap-1 font-mono text-[9px] text-ink/80">
+<span class="material-symbols-outlined text-[11px]">location_on</span>
+<span class="">Trained on Davangere &amp; Haveri field data</span>
+</div>
+</div>
+</div>
+<!-- Confidence Meter -->
+<div class="space-y-1">
+<div class="flex justify-between font-mono text-[9px] font-bold">
+<span class="">CONFIDENCE INDEX</span>
+<span class="">82.4% (HIGH)</span>
+</div>
+<div class="h-2 w-full bg-white border border-ink rounded-sm overflow-hidden flex">
+<div class="bg-ink h-full" style="width: 82.4%;"></div>
+</div>
+</div>
+<!-- Confirm Button CTA -->
+<button class="w-full h-12 bg-coral text-ink font-bold text-sm border border-ink rounded-md shadow-retro active:translate-x-[1px] active:translate-y-[1px] transition-transform flex items-center justify-center gap-2 cursor-pointer">
+<span class="material-symbols-outlined text-lg font-bold">check_circle</span>
+<span class="font-headline tracking-wide uppercase text-xs">Confirm this variety ✓ (ಈ ತಳಿ ದೃಢೀಕರಿಸಿ)</span>
+</button>
+</div>
+</article>
+<!-- SEPARATOR / DIVIDER 1 -->
+<div class="relative py-1 flex items-center justify-center">
+<div class="absolute inset-0 flex items-center">
+<div class="w-full border-t border-dashed border-ink"></div>
+</div>
+<span class="relative bg-cream px-3 font-mono text-[10px] font-bold tracking-widest text-ink uppercase border border-ink rounded shadow-retro-sm">
+          — OR / ಅಥವಾ LAYER 2 —
+        </span>
+</div>
+<!-- LAYER 2: SCAN SEED PACKET WINDOW (BACKUP 1) -->
+<article class="bg-peach border border-ink rounded-lg shadow-retro overflow-hidden">
+<!-- Window Title Bar -->
+<div class="bg-white border-b border-ink px-2.5 py-1.5 flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-coral border border-ink inline-block"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-butter border border-ink inline-block"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-mint border border-ink inline-block"></span>
+<span class="font-mono text-[10px] font-bold tracking-tight text-ink ml-1 uppercase">SEED_PACKET.OCR ✦ BACKUP 1</span>
+</div>
+<span class="font-mono text-[9px] font-bold text-ink/75 bg-cream px-1.5 py-0.5 rounded border border-ink">
+            OCR SCANNER
+          </span>
+</div>
+<div class="p-3 space-y-2.5">
+<div class="flex items-center gap-2.5">
+<div class="w-12 h-12 min-w-[48px] rounded border border-ink bg-white flex items-center justify-center shadow-retro-sm">
+<span class="material-symbols-outlined text-2xl text-ink">qr_code_scanner</span>
+</div>
+<div>
+<h3 class="font-headline font-bold text-sm text-ink leading-tight">
+                Scan Seed Packet or Bill
+              </h3>
+<p class="font-mono text-[10px] text-ink/80 mt-0.5">
+                ಬೀಜದ ಚೀಲ ಅಥವಾ ರಶೀದಿ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ
+              </p>
+</div>
+</div>
+<p class="text-xs text-ink/85 leading-normal">
+            Point your lens directly at government certification tag, lot number, or bag branding to auto-read variety code.
+          </p>
+<button class="w-full h-12 bg-white text-ink font-bold text-xs font-mono uppercase tracking-wider border border-ink rounded shadow-retro active:translate-x-[1px] active:translate-y-[1px] flex items-center justify-center gap-2 transition-transform cursor-pointer hover:bg-butter">
+<span class="material-symbols-outlined text-base">photo_camera</span>
+<span class="">[📷 Scan Packet Label]</span>
+</button>
+<div class="flex items-center justify-between bg-white/60 border border-ink rounded px-2 py-1 text-[9px] font-mono text-ink">
+<span class="">OPTICAL READER: READY</span>
+<span class="font-bold text-ink/70">STATUS: Not scanned yet</span>
+</div>
+</div>
+</article>
+<!-- SEPARATOR / DIVIDER 2 -->
+<div class="relative py-1 flex items-center justify-center">
+<div class="absolute inset-0 flex items-center">
+<div class="w-full border-t border-dashed border-ink"></div>
+</div>
+<span class="relative bg-cream px-3 font-mono text-[10px] font-bold tracking-widest text-ink uppercase border border-ink rounded shadow-retro-sm">
+          — OR / ಅಥವಾ LAYER 3 —
+        </span>
+</div>
+<!-- LAYER 3: PICK MANUALLY WINDOW (BACKUP 2) -->
+<article class="bg-lavender border border-ink rounded-lg shadow-retro overflow-hidden">
+<!-- Window Title Bar -->
+<div class="bg-white border-b border-ink px-2.5 py-1.5 flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-coral border border-ink inline-block"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-butter border border-ink inline-block"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-mint border border-ink inline-block"></span>
+<span class="font-mono text-[10px] font-bold tracking-tight text-ink ml-1 uppercase">VARIETY_CATALOG.DB ✦ BACKUP 2</span>
+</div>
+<span class="font-mono text-[9px] text-ink font-bold bg-mint px-1.5 py-0.5 rounded border border-ink">
+            50+ REGISTERED
+          </span>
+</div>
+<div class="p-3 space-y-2.5">
+<div>
+<h3 class="font-headline font-bold text-sm text-ink leading-tight">
+              Select manually from Karnataka registry
+            </h3>
+<p class="font-mono text-[10px] text-ink/80">ಪಟ್ಟಿಯಿಂದ ನೀವೇ ಆಯ್ಕೆ ಮಾಡಿ</p>
+</div>
+<!-- Search Input -->
+<div class="relative">
+<span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-ink text-sm">search</span>
+<input class="w-full bg-cream border border-ink rounded pl-8 pr-3 py-2 text-xs font-mono placeholder:text-ink/50 focus:outline-none focus:ring-1 focus:ring-ink" placeholder="Search 50+ Karnataka paddy varieties..." type="text">
+</div>
+<!-- Tappable Variety Rows -->
+<div class="space-y-1.5 pt-1">
+<!-- Row 1 (Pre-selected) -->
+<button class="w-full text-left bg-mint border border-ink rounded p-2 shadow-retro-sm flex items-center justify-between cursor-pointer">
+<div>
+<div class="flex items-center gap-1.5">
+<span class="font-headline font-bold text-xs text-ink">BPT-5204 (Samba Mahsuri)</span>
+<span class="font-mono text-[8px] bg-white px-1 py-0.2 rounded border border-ink font-bold">POPULAR</span>
+</div>
+<div class="font-mono text-[9px] text-ink/80 mt-0.5">High adoption in Haveri, Davangere, Shimoga</div>
+</div>
+<span class="w-4 h-4 rounded-full bg-ink text-white flex items-center justify-center text-[10px] font-bold">✓</span>
+</button>
+<!-- Row 2 -->
+<button class="w-full text-left bg-white border border-ink rounded p-2 shadow-retro-sm hover:bg-butter transition-colors flex items-center justify-between cursor-pointer active:translate-x-[1px] active:translate-y-[1px]">
+<div>
+<div class="flex items-center gap-1.5">
+<span class="font-headline font-bold text-xs text-ink">BPT 5204 (Sona Masuri)</span>
+<span class="font-mono text-[8px] bg-peach px-1 py-0.2 rounded border border-ink">FINE GRAIN</span>
+</div>
+<div class="font-mono text-[9px] text-ink/70 mt-0.5">Kurnool, Bellary, Raichur canal belt</div>
+</div>
+<span class="material-symbols-outlined text-sm text-ink/40">chevron_right</span>
+</button>
+<!-- Row 3 -->
+<button class="w-full text-left bg-white border border-ink rounded p-2 shadow-retro-sm hover:bg-butter transition-colors flex items-center justify-between cursor-pointer active:translate-x-[1px] active:translate-y-[1px]">
+<div>
+<div class="flex items-center gap-1.5">
+<span class="font-headline font-bold text-xs text-ink">MTU 1010 (Cottondora Sannalu)</span>
+</div>
+<div class="font-mono text-[9px] text-ink/70 mt-0.5">Short duration, high tillering variety</div>
+</div>
+<span class="material-symbols-outlined text-sm text-ink/40">chevron_right</span>
+</button>
+<!-- Row 4 -->
+<button class="w-full text-left bg-white border border-ink rounded p-2 shadow-retro-sm hover:bg-butter transition-colors flex items-center justify-between cursor-pointer active:translate-x-[1px] active:translate-y-[1px]">
+<div>
+<div class="flex items-center gap-1.5">
+<span class="font-headline font-bold text-xs text-ink">Jaya</span>
+<span class="font-mono text-[8px] bg-butter px-1 py-0.2 rounded border border-ink">HEAVY YIELD</span>
+</div>
+<div class="font-mono text-[9px] text-ink/70 mt-0.5">Semi-dwarf coarse grain staple</div>
+</div>
+<span class="material-symbols-outlined text-sm text-ink/40">chevron_right</span>
+</button>
+<!-- Row 5 -->
+<button class="w-full text-left bg-white border border-ink rounded p-2 shadow-retro-sm hover:bg-butter transition-colors flex items-center justify-between cursor-pointer active:translate-x-[1px] active:translate-y-[1px]">
+<div>
+<div class="flex items-center gap-1.5">
+<span class="font-headline font-bold text-xs text-ink">Swarna (MTU 7029)</span>
+</div>
+<div class="font-mono text-[9px] text-ink/70 mt-0.5">Water-logging resilient late cultivar</div>
+</div>
+<span class="material-symbols-outlined text-sm text-ink/40">chevron_right</span>
+</button>
+</div>
+<!-- Bottom Registry Link -->
+<div class="pt-1 text-center">
+<a class="font-mono text-[10px] font-bold text-ink underline hover:text-coral transition-colors inline-flex items-center gap-1" href="#">
+<span class="">Browse all 50+ varieties in Karnataka registry</span>
+<span class="material-symbols-outlined text-xs">arrow_forward</span>
+</a>
+</div>
+</div>
+</article>
+<!-- TICKER MARQUEE BAND -->
+<div class="bg-orange border border-ink rounded py-1 px-2 overflow-hidden shadow-retro-sm">
+<div class="whitespace-nowrap font-mono text-[10px] font-bold tracking-wider text-ink flex items-center gap-3">
+<span class="">🌾 Scan</span>
+<span class="">✦</span>
+<span class="">Diagnose</span>
+<span class="">✦</span>
+<span class="">Ask an expert</span>
+<span class="">✦</span>
+<span class="">Plan</span>
+<span class="">✦</span>
+<span class="">Sell</span>
+<span class="">✦</span>
+<span class="">Haveri Krishi Kendra</span>
+</div>
+</div>
+</div>
+<!-- STICKY ACTION PANEL: SELECTED VARIETY CONFIRMATION -->
+<div class="fixed bottom-[58px] left-0 right-0 max-w-[390px] mx-auto px-3 py-2 z-30 pointer-events-none">
+<div class="bg-mint border border-ink rounded-lg p-2.5 shadow-retro pointer-events-auto flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="w-4 h-4 bg-ink text-white rounded-full flex items-center justify-center text-[10px] font-bold">✓</span>
+<span class="font-headline font-bold text-xs text-ink">Selected: BPT-5204 (Samba Mahsuri)</span>
+</div>
+<span class="font-mono text-[9px] bg-white border border-ink px-1.5 py-0.5 rounded font-bold">
+            CONFIRMED
+          </span>
+</div>
+<button class="w-full h-12 min-h-[48px] bg-coral text-ink font-bold font-headline tracking-wide uppercase text-xs border border-ink rounded shadow-retro-sm active:translate-x-[1px] active:translate-y-[1px] flex items-center justify-center gap-2 cursor-pointer transition-transform">
+<span class="">Continue to analysis → (ಮುಂದೆ ಸಾಗಿ)</span>
+<span class="material-symbols-outlined text-base">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- BOTTOM TAB NAVIGATION (SHARED COMPONENT EXACT MAPPING) -->
+<nav class="fixed bottom-0 left-0 right-0 w-full max-w-[390px] mx-auto z-50 flex justify-between items-center px-2 py-1 bg-surface border-t border-on-surface shadow-[0px_-2px_0px_0px_rgba(26,26,26,1)]">
+<!-- Tab 1: Home -->
+<button class="flex flex-col items-center justify-center min-h-[48px] w-full text-on-surface-variant p-1 hover:bg-surface-variant transition-colors">
+<span class="material-symbols-outlined text-xl">home</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Home</span>
+</button>
+<!-- Tab 2: Scan (ACTIVE STATE AS IT REPRESENTS CURRENT SCAN JOURNEY) -->
+<button class="flex flex-col items-center justify-center min-h-[48px] w-full bg-surface-variant text-on-surface border border-on-surface rounded shadow-[1px_1px_0px_0px_rgba(26,26,26,1)] p-1 active:translate-x-[1px] active:translate-y-[1px] duration-100">
+<div class="relative flex items-center justify-center">
+<span class="material-symbols-outlined text-xl fill-1">document_scanner</span>
+<span class="w-1.5 h-1.5 rounded-full bg-coral absolute -top-0.5 -right-1 border border-ink"></span>
+</div>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Scan</span>
+</button>
+<!-- Tab 3: Plan -->
+<button class="flex flex-col items-center justify-center min-h-[48px] w-full text-on-surface-variant p-1 hover:bg-surface-variant transition-colors">
+<span class="material-symbols-outlined text-xl">calendar_today</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Plan</span>
+</button>
+<!-- Tab 4: Market -->
+<button class="flex flex-col items-center justify-center min-h-[48px] w-full text-on-surface-variant p-1 hover:bg-surface-variant transition-colors">
+<span class="material-symbols-outlined text-xl">storefront</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Market</span>
+</button>
+<!-- Tab 5: Alerts -->
+<button class="flex flex-col items-center justify-center min-h-[48px] w-full text-on-surface-variant p-1 hover:bg-surface-variant transition-colors">
+<span class="material-symbols-outlined text-xl">notifications</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Alerts</span>
+</button>
+</nav>
+</main>
+
+
+<div id="snapdom-sandbox" data-snapdom-sandbox="true" aria-hidden="true" style="position: absolute; left: -9999px; top: -9999px; width: 0px; height: 0px; overflow: hidden;"></div></body></html>

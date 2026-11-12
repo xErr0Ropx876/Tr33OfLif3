@@ -1,0 +1,92 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isExpert() {
+      return isAuthenticated() && request.auth.token.role == 'expert';
+    }
+
+    // Users collection and subcollections (own tree only)
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+
+      match /activities/{activityId} {
+        allow read, write: if isOwner(userId);
+      }
+
+      match /diagnoses/{diagnosisId} {
+        allow read, write: if isOwner(userId);
+      }
+
+      match /plans/{planId} {
+        allow read, write: if isOwner(userId);
+      }
+
+      match /alertState/{stateId} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    // Public read-only collections for authenticated users (written by admin SDK only)
+    match /mandi_markets/{marketId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    match /mandi_prices/{priceId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    match /mandi_latest/{latestId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    match /mandi_meta/{metaId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+
+      match /log/{logId} {
+        allow read: if isAuthenticated();
+        allow write: if false;
+      }
+    }
+
+    match /reference/{refId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    match /alerts/{district}/items/{alertId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    // Expert cases: created by owner, read by owner or expert, updated by expert
+    match /expertCases/{caseId} {
+      allow create: if isAuthenticated() && request.resource.data.farmerUid == request.auth.uid;
+      allow read: if isAuthenticated() && (resource.data.farmerUid == request.auth.uid || isExpert());
+      allow update: if isExpert();
+      allow delete: if false;
+    }
+
+    // Server-only internal metrics
+    match /usage/{docId} {
+      allow read, write: if false;
+    }
+
+    match /apiStats/{docId} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "capturedAt": "2026-11-11T05:30:00Z",
+  "source": "Krishi Marata Vahini (KSAMB)",
+  "state": "Karnataka",
+  "records": [
+    {
+      "market": "Haveri",
+      "district": "Haveri",
+      "commodity": "Paddy(Dhan)(Common)",
+      "variety": "Sona Masoori / IR-64",
+      "grade": "FAQ",
+      "minPrice": 2040,
+      "modalPrice": 2180,
+      "maxPrice": 2240,
+      "arrivals": 420,
+      "arrivalsUnit": "Bags (75kg)",
+      "date": "11/11/2026"
+    },
+    {
+      "market": "Byadgi",
+      "district": "Haveri",
+      "commodity": "Paddy(Dhan)(Common)",
+      "variety": "BPT-5204",
+      "grade": "Fine",
+      "minPrice": 2100,
+      "modalPrice": 2210,
+      "maxPrice": 2320,
+      "arrivals": 310,
+      "arrivalsUnit": "Bags (75kg)",
+      "date": "11/11/2026"
+    },
+    {
+      "market": "Ranebennur",
+      "district": "Haveri",
+      "commodity": "Paddy(Dhan)(Common)",
+      "variety": "IR-64",
+      "grade": "FAQ",
+      "minPrice": 2000,
+      "modalPrice": 2150,
+      "maxPrice": 2200,
+      "arrivals": 250,
+      "arrivalsUnit": "Bags (75kg)",
+      "date": "11/11/2026"
+    },
+    {
+      "market": "Davanagere",
+      "district": "Davanagere",
+      "commodity": "Paddy(Dhan)(Common)",
+      "variety": "RNR-15048",
+      "grade": "Super Fine",
+      "minPrice": 2080,
+      "modalPrice": 2190,
+      "maxPrice": 2280,
+      "arrivals": 650,
+      "arrivalsUnit": "Bags (75kg)",
+      "date": "11/11/2026"
+    },
+    {
+      "market": "Hubballi (Amaragol)",
+      "district": "Dharwad",
+      "commodity": "Paddy(Dhan)(Common)",
+      "variety": "Jaya / Common",
+      "grade": "FAQ",
+      "minPrice": 2020,
+      "modalPrice": 2175,
+      "maxPrice": 2220,
+      "arrivals": 480,
+      "arrivalsUnit": "Bags (75kg)",
+      "date": "11/11/2026"
+    },
+    {
+      "market": "Byadgi",
+      "district": "Haveri",
+      "commodity": "Chilli Red",
+      "variety": "Byadgi Kaddi",
+      "grade": "Special",
+      "minPrice": 32000,
+      "modalPrice": 44500,
+      "maxPrice": 51000,
+      "arrivals": 1200,
+      "arrivalsUnit": "Bags (30kg)",
+      "date": "11/11/2026"
+    },
+    {
+      "market": "Haveri",
+      "district": "Haveri",
+      "commodity": "Maize",
+      "variety": "Hybrid Yellow",
+      "grade": "FAQ",
+      "minPrice": 1850,
+      "modalPrice": 1960,
+      "maxPrice": 2040,
+      "arrivals": 580,
+      "arrivalsUnit": "Quintal",
+      "date": "11/11/2026"
+    },
+    {
+      "market": "Ranebennur",
+      "district": "Haveri",
+      "commodity": "Cotton",
+      "variety": "DCH-32",
+      "grade": "Medium Staple",
+      "minPrice": 6200,
+      "modalPrice": 6850,
+      "maxPrice": 7100,
+      "arrivals": 320,
+      "arrivalsUnit": "Quintal",
+      "date": "11/11/2026"
+    }
+  ]
+}

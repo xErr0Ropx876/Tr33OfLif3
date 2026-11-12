@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+
+<html lang="en" style="width: 390px; height: 1551px; overflow: hidden; position: relative;"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Tree of Life — Diagnosis Result</title>
+<!-- Fonts: Playfair Display (Serif), JetBrains Mono (Retro OS/Monospace), Inter (Body) -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700;800&amp;family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600;1,700&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              cream: '#F4F0E8',
+              ink: '#1A1A1A',
+              pink: '#FF9DB5',
+              mint: '#A8F0B8',
+              lavender: '#C9BFF5',
+              peach: '#FFD0B5',
+              orange: '#FFA94D',
+              butter: '#FFE9A8',
+              coral: '#FF5A7A',
+            },
+            surface: '#F4F0E8',
+            'on-surface': '#1A1A1A',
+            'surface-variant': '#FFE9A8',
+            'on-surface-variant': '#1A1A1A'
+          },
+          borderRadius: {
+            DEFAULT: "4px",
+            sm: "2px",
+            md: "6px",
+            lg: "8px",
+            xl: "12px",
+          },
+          fontFamily: {
+            headline: ["Playfair Display", "serif"],
+            mono: ["JetBrains Mono", "monospace"],
+            body: ["Inter", "sans-serif"],
+            label: ["JetBrains Mono", "monospace"]
+          },
+          boxShadow: {
+            'sticker': '3px 3px 0px 0px #1A1A1A',
+            'sticker-sm': '2px 2px 0px 0px #1A1A1A',
+            'sticker-lg': '4px 4px 0px 0px #1A1A1A',
+            'sticker-active': '1px 1px 0px 0px #1A1A1A',
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      background-color: #2D2D2D;
+      font-family: 'Inter', sans-serif;
+      color: #1A1A1A;
+      -webkit-font-smoothing: antialiased;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    /* Pixel / Halftone styling accents */
+    .dither-grid {
+      background-image: radial-gradient(#1A1A1A 0.75px, transparent 0.75px);
+      background-size: 4px 4px;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #1A1A1A;
+      border-radius: 2px;
+    }
+
+    /* Standardized Ticker Marquee Strip */
+    .ticker-fade-mask {
+      -webkit-mask-image: linear-gradient(to right, transparent, black 12px, black calc(100% - 12px), transparent);
+      mask-image: linear-gradient(to right, transparent, black 12px, black calc(100% - 12px), transparent);
+    }
+
+    @keyframes marquee-left-to-right {
+      0% {
+        transform: translateX(-50%);
+      }
+      100% {
+        transform: translateX(0%);
+      }
+    }
+
+    .animate-marquee-continuous {
+      display: flex;
+      width: max-content;
+      animation: marquee-left-to-right 30s linear infinite;
+    }
+
+    .ticker-container:hover .animate-marquee-continuous,
+    .ticker-container:active .animate-marquee-continuous {
+      animation-play-state: paused;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .animate-marquee-continuous {
+        animation: none;
+        transform: none;
+      }
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,500,0,0" rel="stylesheet"/></head>
+<body class="min-h-screen flex justify-center items-start sm:py-6 selection:bg-[#FF5A7A] selection:text-[#1A1A1A]">
+<!-- Mobile Shell (390px fixed canvas view) -->
+<main class="w-full max-w-[390px] min-h-screen bg-[#F4F0E8] border-x border-[#1A1A1A] relative flex flex-col overflow-x-hidden shadow-2xl">
+<!-- Top System Diagnostic Bar -->
+<div class="w-full bg-[#1A1A1A] text-[#F4F0E8] px-3 py-1 flex items-center justify-between text-[9px] font-mono tracking-wider font-semibold border-b border-[#1A1A1A]"><span class="flex items-center gap-1.5"><span class="inline-block w-1.5 h-1.5 bg-[#A8F0B8] rounded-full animate-pulse"></span><span class="w-7 h-7 inline-flex items-center justify-center rounded border border-[#1A1A1A] bg-[#A8F0B8] text-[#1A1A1A] shrink-0"><span class="material-symbols-outlined text-[20px] text-[#1A1A1A]" style="font-variation-settings: 'FILL' 0, 'wght' 500;">eco</span></span> Checked on phone</span>
+<span class="text-[#A8F0B8]">● CONFIRMED</span></div>
+<!-- TopAppBar Component (from Shared Components Schema) -->
+<header class="flex justify-between items-center w-full px-4 h-14 bg-[#F4F0E8] border-b border-[#1A1A1A] sticky top-0 z-40 shadow-[0px_2px_0px_0px_#1A1A1A]">
+<div class="flex items-center gap-2">
+<button aria-label="Go back" class="w-8 h-8 rounded border border-[#1A1A1A] bg-[#FFE9A8] flex items-center justify-center shadow-sticker-sm active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all" type="button">
+<span class="material-symbols-outlined text-[20px] text-[#1A1A1A]">arrow_back</span>
+</button>
+<h1 class="font-headline font-bold text-lg tracking-tight text-[#1A1A1A]">
+          Diagnosis <em class="italic font-normal">result</em>
+</h1>
+</div>
+<!-- Trailing Action: Language toggle (EN / ಕನ್ನಡ) -->
+<button class="px-2.5 py-1 text-[11px] font-mono uppercase font-bold tracking-tight bg-[#FF9DB5] text-[#1A1A1A] border border-[#1A1A1A] rounded shadow-sticker-sm active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all hover:bg-opacity-90" type="button">
+        EN / ಕನ್ನಡ
+      </button>
+</header>
+<!-- Standardized Marquee Ticker Strip -->
+<div aria-label="Agricultural updates ticker" class="ticker-container w-full h-8 bg-[#FFE9A8] border-y border-[#1A1A1A] overflow-hidden relative ticker-fade-mask flex items-center select-none" role="region">
+<div class="animate-marquee-continuous text-[12px] font-mono font-medium uppercase tracking-wider text-[#1A1A1A] whitespace-nowrap">
+<span class="inline-block pr-2">SCAN ✦ DIAGNOSE ✦ ASK AN EXPERT ✦ PLAN ✦ SELL ✦ FIELD VALIDATED (BPT-5204) ✦ HAVERI REGION ✦ </span>
+<span aria-hidden="true" class="inline-block pr-2">SCAN ✦ DIAGNOSE ✦ ASK AN EXPERT ✦ PLAN ✦ SELL ✦ FIELD VALIDATED (BPT-5204) ✦ HAVERI REGION ✦ </span>
+</div>
+</div>
+<!-- Scrollable Content Canvas -->
+<div class="flex-1 px-4 pt-3.5 pb-28 space-y-4 overflow-y-auto custom-scroll">
+<!-- Disease Header & Confidence Section -->
+<section class="space-y-2"><div class="flex items-center justify-between">
+<div class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-[#C9BFF5] border border-[#1A1A1A] rounded text-[10px] font-mono font-bold uppercase tracking-wide shadow-sticker-sm">
+<span class="material-symbols-outlined text-[12px]">biotech</span>
+    Rice Health Check • BPT-5204
+  </div>
+<!-- Pixel art cloud & leaf decoration -->
+<div class="flex items-center gap-1.5">
+<svg class="text-[#1A1A1A]" fill="none" height="16" viewbox="0 0 28 16" width="28">
+<rect fill="#1A1A1A" height="2" width="12" x="8" y="2"></rect>
+<rect fill="#1A1A1A" height="2" width="20" x="4" y="4"></rect>
+<rect fill="#FFE9A8" height="8" stroke="#1A1A1A" stroke-width="1.5" width="24" x="2" y="6"></rect>
+<rect fill="#1A1A1A" height="2" opacity="0.2" width="4" x="6" y="8"></rect>
+<rect fill="#1A1A1A" height="2" opacity="0.2" width="6" x="14" y="8"></rect>
+</svg>
+<svg fill="none" height="18" viewbox="0 0 18 18" width="18">
+<rect fill="#A8F0B8" height="4" stroke="#1A1A1A" stroke-width="1.5" width="4" x="8" y="2"></rect>
+<rect fill="#A8F0B8" height="6" stroke="#1A1A1A" stroke-width="1.5" width="10" x="4" y="6"></rect>
+<rect fill="#A8F0B8" height="4" stroke="#1A1A1A" stroke-width="1.5" width="8" x="2" y="10"></rect>
+<line stroke="#1A1A1A" stroke-dasharray="1 1" stroke-width="1.5" x1="5" x2="13" y1="13" y2="5"></line>
+</svg>
+</div>
+</div>
+<div class="flex justify-between items-start pt-0.5">
+<div>
+<h2 class="font-headline text-[32px] leading-tight font-bold text-[#1A1A1A]">
+      Rice <em class="italic font-normal text-[#1A1A1A]">Blast</em>
+</h2>
+<p class="font-body text-xs font-semibold text-[#1A1A1A]/80 tracking-wide mt-0.5">
+      ಭತ್ತದ ಬೆಂಕಿ ರೋಗ <span class="font-mono text-[11px] text-[#1A1A1A]/60 italic font-normal">(Magnaporthe oryzae)</span>
+</p>
+</div>
+</div>
+<!-- Big Confidence Badge & Score Card -->
+<div class="bg-[#A8F0B8] border border-[#1A1A1A] rounded-md p-3 shadow-sticker relative overflow-hidden">
+<div class="absolute right-0 top-0 w-24 h-24 dither-grid opacity-20 pointer-events-none"></div>
+<div class="flex items-center justify-between">
+<div>
+<span class="inline-block px-1.5 py-0.5 bg-[#1A1A1A] text-[#A8F0B8] rounded-sm text-[9px] font-mono font-extrabold uppercase tracking-wider">
+        HIGH CONFIDENCE
+      </span>
+<div class="text-[38px] font-mono font-black text-[#1A1A1A] tracking-tighter leading-none mt-1">
+        94%
+      </div>
+<span class="text-[10px] font-mono font-bold text-[#1A1A1A]/80">CONFIDENCE</span>
+</div>
+<div class="flex flex-col items-end gap-1.5">
+<span class="px-2 py-1 bg-[#F4F0E8] border border-[#1A1A1A] rounded text-[10px] font-mono font-bold shadow-sticker-sm flex items-center gap-1">CONFIDENCE</span>
+<span class="text-[9px] font-mono text-[#1A1A1A]/70 text-right">Karnataka Region</span>
+</div>
+</div>
+</div></section>
+<!-- DUAL-PATH AGREEMENT RETRO-OS WINDOW -->
+<section class="border border-[#1A1A1A] rounded-md bg-[#F4F0E8] shadow-sticker overflow-hidden"><!-- Retro-OS Window Titlebar -->
+<div class="bg-[#1A1A1A] px-2.5 py-1.5 flex items-center justify-between border-b border-[#1A1A1A]">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-[#FF5A7A] border border-[#1A1A1A] inline-block"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#FFE9A8] border border-[#1A1A1A] inline-block"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#A8F0B8] border border-[#1A1A1A] inline-block"></span>
+<span class="text-[10px] font-mono font-bold text-[#F4F0E8] tracking-widest ml-1">AI Analysis Check</span>
+</div>
+<span class="text-[9px] font-mono font-bold text-[#A8F0B8] tracking-wider">[MATCHED]</span>
+</div>
+<!-- Plain Language Default View -->
+<div class="p-3 space-y-2.5">
+<!-- Plain-language item 1: Visual scan -->
+<div class="p-2 bg-[#FF9DB5]/30 border border-[#1A1A1A] rounded space-y-1">
+<div class="flex justify-between items-center text-[11px] font-mono font-bold">
+<span class="flex items-center gap-1"><span class="w-7 h-7 inline-flex items-center justify-center rounded border border-[#1A1A1A] bg-[#FF9DB5] text-[#1A1A1A] shrink-0"><span class="material-symbols-outlined text-[20px] text-[#1A1A1A]" style="font-variation-settings: 'FILL' 0, 'wght' 500;">photo_camera</span></span> Visual scan: Spots matched</span>
+<span class="px-1.5 py-0.2 bg-[#FF9DB5] border border-[#1A1A1A] rounded text-[10px]">92% MATCH</span>
+</div>
+<div class="w-full bg-[#F4F0E8] border border-[#1A1A1A] h-2.5 rounded-sm p-[1px]">
+<div class="bg-[#FF5A7A] h-full rounded-sm" style="width: 92%"></div>
+</div>
+<div class="flex justify-between items-center text-[9px] font-mono text-[#1A1A1A]/80 pt-0.5">
+<span class="">Spindle leaf spots detected</span>
+<span class="font-bold">✓ Confirmed</span>
+</div>
+</div>
+<!-- Plain-language item 2: Weather & variety risk -->
+<div class="p-2 bg-[#C9BFF5]/35 border border-[#1A1A1A] rounded space-y-1">
+<div class="flex justify-between items-center text-[11px] font-mono font-bold">
+<span class="flex items-center gap-1"><span class="w-7 h-7 inline-flex items-center justify-center rounded border border-[#1A1A1A] bg-[#C9BFF5] text-[#1A1A1A] shrink-0"><span class="material-symbols-outlined text-[20px] text-[#1A1A1A]" style="font-variation-settings: 'FILL' 0, 'wght' 500;">thunderstorm</span></span> Weather &amp; variety risk: Confirmed</span>
+<span class="px-1.5 py-0.2 bg-[#C9BFF5] border border-[#1A1A1A] rounded text-[10px]">HIGH RISK</span>
+</div>
+<div class="w-full bg-[#F4F0E8] border border-[#1A1A1A] h-2.5 rounded-sm p-[1px]">
+<div class="bg-[#C9BFF5] border-r border-[#1A1A1A] h-full rounded-sm" style="width: 88%"></div>
+</div>
+<div class="flex justify-between items-center text-[9px] font-mono text-[#1A1A1A]/80 pt-0.5">
+<span class="">High humidity + sensitive paddy strain</span>
+<span class="font-bold">✓ Confirmed</span>
+</div>
+</div>
+<!-- Friendly Summary Banner -->
+<div class="bg-[#A8F0B8] border border-[#1A1A1A] rounded p-2 flex items-center justify-between shadow-sticker-sm">
+<div class="flex items-center gap-1.5">
+<span class="w-7 h-7 inline-flex items-center justify-center rounded border border-[#1A1A1A] bg-[#FF9DB5] text-[#1A1A1A] shrink-0"><span class="material-symbols-outlined text-[20px] text-[#1A1A1A]" style="font-variation-settings: 'FILL' 0, 'wght' 500;">close</span></span>
+<span class="font-mono text-[10px] font-extrabold uppercase tracking-tight text-[#1A1A1A]">
+        High Confidence: 94%
+      </span>
+</div>
+<span class="text-[9px] font-mono font-bold px-1.5 py-0.5 bg-[#1A1A1A] text-[#A8F0B8] rounded">Agreed</span>
+</div>
+<!-- Collapsible Technical Details -->
+<details class="border border-[#1A1A1A] rounded bg-[#F4F0E8] overflow-hidden">
+<summary class="cursor-pointer px-2 py-1 text-[10px] font-mono font-bold text-[#1A1A1A] bg-[#FFE9A8] flex justify-between items-center select-none">
+<span class=""><span class="inline-flex items-center gap-1.5"><span class="w-7 h-7 inline-flex items-center justify-center rounded border border-[#1A1A1A] bg-[#FFE9A8] text-[#1A1A1A] shrink-0"><span class="material-symbols-outlined text-[20px] text-[#1A1A1A]" style="font-variation-settings: 'FILL' 0, 'wght' 500;">settings</span></span> Technical Details</span></span>
+<span class="text-[9px]">Details ▾</span>
+</summary>
+<div class="p-2 text-[9px] font-mono text-[#1A1A1A]/80 space-y-1 bg-[#F4F0E8] border-t border-[#1A1A1A]">
+<div class="">• Dual-modal convergence validated across local edge tensors</div>
+<div class="">• Path A: Visual AI model v2.4 (92% spindle lesion match)</div>
+<div class="">• Path B: Haveri Agronomy Lab #04 climate &amp; BPT-5204 profile</div>
+<div class="">• Edge inference latency: 42ms (fully offline)</div>
+</div>
+</details>
+</div></section>
+<!-- SEVERITY CARD -->
+<section class="bg-[#FFE9A8] border border-[#1A1A1A] rounded-md p-3 shadow-sticker space-y-2.5">
+<div class="flex justify-between items-center">
+<span class="font-mono text-[10px] font-bold uppercase tracking-wider text-[#1A1A1A]">
+            SEVERITY LEVEL / ತೀವ್ರತೆ
+          </span>
+<span class="px-1.5 py-0.5 bg-[#1A1A1A] text-[#FFE9A8] rounded text-[9px] font-mono font-bold">STAGE 2/3</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-3.5 h-3.5 rounded-full bg-[#FFA94D] border border-[#1A1A1A] inline-block animate-ping"></span>
+<h3 class="font-headline text-2xl font-bold text-[#1A1A1A] leading-none">
+            Moderate <em class="italic font-normal text-base text-[#1A1A1A]/80">(ಮಧ್ಯಮ ಮಟ್ಟ)</em>
+</h3>
+</div>
+<!-- 3-Step Visual Scale -->
+<div class="grid grid-cols-3 gap-1.5 pt-1">
+<!-- Step 1 -->
+<div class="bg-[#F4F0E8] border border-[#1A1A1A] rounded p-1.5 text-center opacity-70">
+<span class="block font-mono text-[9px] text-[#1A1A1A]/70 uppercase font-bold">STEP #1</span>
+<span class="font-mono text-xs font-semibold text-[#1A1A1A]">Mild</span>
+</div>
+<!-- Step 2 (Active) -->
+<div class="bg-[#FFA94D] border-2 border-[#1A1A1A] rounded p-1.5 text-center shadow-sticker-sm relative -translate-y-0.5">
+<span class="absolute -top-2 left-1/2 -translate-x-1/2 bg-[#1A1A1A] text-[#FFE9A8] px-1 text-[8px] font-mono font-bold rounded">ACTIVE</span>
+<span class="block font-mono text-[9px] text-[#1A1A1A] uppercase font-bold">STEP #2</span>
+<span class="font-mono text-xs font-extrabold text-[#1A1A1A] flex items-center justify-center gap-0.5">
+              Moderate ✓
+            </span>
+</div>
+<!-- Step 3 -->
+<div class="bg-[#F4F0E8] border border-[#1A1A1A] rounded p-1.5 text-center opacity-60">
+<span class="block font-mono text-[9px] text-[#1A1A1A]/70 uppercase font-bold">STEP #3</span>
+<span class="font-mono text-xs font-semibold text-[#1A1A1A]">Severe</span>
+</div>
+</div>
+</section>
+<!-- TREATMENT PROTOCOL RETRO-OS WINDOW -->
+<section class="border border-[#1A1A1A] rounded-md bg-[#F4F0E8] shadow-sticker overflow-hidden">
+<!-- Retro-OS Window Titlebar -->
+<div class="bg-[#1A1A1A] px-2.5 py-1.5 flex items-center justify-between border-b border-[#1A1A1A]">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-[#FF5A7A] border border-[#1A1A1A]"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#FFE9A8] border border-[#1A1A1A]"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#A8F0B8] border border-[#1A1A1A]"></span>
+<span class="text-[10px] font-mono font-bold text-[#F4F0E8] tracking-wider ml-1">Recommended Treatment</span>
+</div>
+<span class="text-[9px] font-mono text-[#FFE9A8]">[OFFLINE SECURE]</span>
+</div>
+<div class="p-3 space-y-3">
+<!-- Recommended Fungicide -->
+<div class="flex justify-between items-start gap-2">
+<div>
+<span class="font-mono text-[9px] font-bold uppercase tracking-wider text-[#1A1A1A]/70 block">RECOMMENDED FUNGICIDE</span>
+<div class="font-body text-[16px] font-bold text-[#1A1A1A] leading-tight">
+                Tricyclazole 75 WP
+              </div>
+<div class="text-[11px] font-medium text-[#1A1A1A]/80">
+                (ಟ್ರೈಸೈಕ್ಲಾಜೋಲ್ 75 ಡಬ್ಲ್ಯೂ.ಪಿ)
+              </div>
+</div>
+<!-- Cost Pill -->
+<div class="bg-[#FF5A7A] border border-[#1A1A1A] px-2 py-1 rounded text-right shadow-sticker-sm shrink-0">
+<span class="block font-mono text-[8px] font-bold text-[#1A1A1A] uppercase">EST. COST</span>
+<span class="font-mono font-bold text-xs text-[#1A1A1A]">₹600 / acre</span>
+</div>
+</div>
+<!-- Application method & Urgency -->
+<div class="grid grid-cols-2 gap-2 text-[11px]">
+<div class="bg-[#FFE9A8] border border-[#1A1A1A] rounded p-2 space-y-0.5">
+<div class="flex items-center gap-1 font-mono text-[9px] font-bold text-[#1A1A1A]/80 uppercase"><span class="w-7 h-7 inline-flex items-center justify-center rounded border border-[#1A1A1A] bg-[#FFE9A8] text-[#1A1A1A] shrink-0"><span class="material-symbols-outlined text-[20px] text-[#1A1A1A]" style="font-variation-settings: 'FILL' 0, 'wght' 500;">science</span></span> Application</div>
+<p class="font-body font-semibold text-[#1A1A1A] text-[11px] leading-tight">
+                Foliar spray at 0.6g/L water
+              </p>
+</div>
+<div class="bg-[#FFD0B5] border border-[#1A1A1A] rounded p-2 space-y-0.5">
+<div class="flex items-center gap-1 font-mono text-[9px] font-bold text-[#1A1A1A]/80 uppercase"><span class="w-7 h-7 inline-flex items-center justify-center rounded border border-[#1A1A1A] bg-[#FFD0B5] text-[#1A1A1A] shrink-0"><span class="material-symbols-outlined text-[20px] text-[#1A1A1A]" style="font-variation-settings: 'FILL' 0, 'wght' 500;">hourglass_top</span></span> URGENCY</div>
+<p class="font-body font-bold text-[#1A1A1A] text-[11px] leading-tight text-red-700">
+                Apply within 3 days
+              </p>
+</div>
+</div>
+<!-- Audio Guide Kannada Pill Button -->
+<button class="w-full bg-[#C9BFF5] hover:bg-[#b8abf2] border border-[#1A1A1A] rounded p-2 flex items-center justify-between shadow-sticker-sm active:translate-x-[1px] active:translate-y-[1px] transition-all" type="button">
+<span class="font-mono text-[11px] font-bold text-[#1A1A1A] flex items-center gap-1.5"><span class="w-7 h-7 inline-flex items-center justify-center rounded border border-[#1A1A1A] bg-[#C9BFF5] text-[#1A1A1A] shrink-0"><span class="material-symbols-outlined text-[20px] text-[#1A1A1A]" style="font-variation-settings: 'FILL' 0, 'wght' 500;">volume_up</span></span> ಧ್ವನಿ ಮಾರ್ಗದರ್ಶಿ (Listen in Kannada)</span>
+<span class="font-mono text-[10px] bg-[#1A1A1A] text-[#F4F0E8] px-1.5 py-0.5 rounded">01:14 PLAY</span>
+</button>
+</div>
+</section>
+<!-- YIELD IMPACT COMPARISON -->
+<section class="space-y-2">
+<div class="flex justify-between items-center">
+<h4 class="font-mono text-[10px] font-bold uppercase tracking-wider text-[#1A1A1A]">
+            ECONOMIC IMPACT ESTIMATE (1 ACRE)
+          </h4>
+<span class="text-[9px] font-mono text-[#1A1A1A]/70">BPT-5204 HARVEST</span>
+</div>
+<div class="grid grid-cols-2 gap-2.5">
+<!-- Card 1: Untreated -->
+<div class="bg-[#FF9DB5] border border-[#1A1A1A] rounded-md p-2.5 shadow-sticker flex flex-col justify-between space-y-2">
+<div><span class="w-7 h-7 inline-flex items-center justify-center rounded border border-[#1A1A1A] bg-[#FFE9A8] text-[#1A1A1A] shrink-0"><span class="material-symbols-outlined text-[20px] text-[#1A1A1A]" style="font-variation-settings: 'FILL' 0, 'wght' 500;">science</span></span> Application</div>
+<div class="border-t border-[#1A1A1A] pt-1.5">
+<span class="font-mono text-[9px] text-[#1A1A1A]/80 block uppercase font-medium">Estimated Loss</span>
+<span class="font-mono font-extrabold text-[13px] text-[#1A1A1A]">-₹14,200</span>
+</div>
+</div>
+<!-- Card 2: Treated -->
+<div class="bg-[#A8F0B8] border border-[#1A1A1A] rounded-md p-2.5 shadow-sticker flex flex-col justify-between space-y-2">
+<div><span class="w-7 h-7 inline-flex items-center justify-center rounded border border-[#1A1A1A] bg-[#FFD0B5] text-[#1A1A1A] shrink-0"><span class="material-symbols-outlined text-[20px] text-[#1A1A1A]" style="font-variation-settings: 'FILL' 0, 'wght' 500;">hourglass_top</span></span> URGENCY</div>
+<div class="border-t border-[#1A1A1A] pt-1.5">
+<span class="font-mono text-[9px] text-[#1A1A1A]/80 block uppercase font-medium">Yield Protected</span>
+<span class="font-mono font-extrabold text-[13px] text-[#1A1A1A]">+₹11,600</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Farm Plan Chip -->
+<div class="bg-[#A8F0B8] border border-[#1A1A1A] rounded p-2 flex items-center gap-2 shadow-sticker-sm">
+<span class="w-7 h-7 inline-flex items-center justify-center rounded border border-[#1A1A1A] bg-[#A8F0B8] text-[#1A1A1A] shrink-0"><span class="material-symbols-outlined text-[20px] text-[#1A1A1A]" style="font-variation-settings: 'FILL' 0, 'wght' 500;">lock</span></span>
+<p class="font-mono text-[9.5px] font-bold uppercase text-[#1A1A1A] tracking-tight leading-tight">
+          ✓ Added to your farm plan · computed on this phone (Offline)
+        </p>
+</div>
+<!-- Action Buttons -->
+<div class="space-y-2 pt-1">
+<!-- Primary CTA: Hot Coral Button -->
+<button class="w-full bg-[#FFE9A8] hover:bg-[#FFD0B5] text-[#1A1A1A] border-2 border-[#1A1A1A] rounded-md py-3 px-4 font-mono font-extrabold text-xs tracking-wider shadow-sticker active:translate-x-[2px] active:translate-y-[2px] active:shadow-sticker-active transition-all flex items-center justify-center gap-2 uppercase" type="button">[ <span class="w-7 h-7 inline-flex items-center justify-center rounded border border-[#1A1A1A] bg-[#FFE9A8] text-[#1A1A1A] shrink-0"><span class="material-symbols-outlined text-[20px] text-[#1A1A1A]" style="font-variation-settings: 'FILL' 0, 'wght' 500;">description</span></span> FIND SUBSIDY INFO → ]</button>
+<!-- Secondary CTA: Expert Button -->
+<button class="w-full bg-[#F4F0E8] hover:bg-white text-[#1A1A1A] border border-[#1A1A1A] rounded-md py-2 px-3 font-mono font-bold text-[11px] shadow-sticker-sm active:translate-x-[1px] active:translate-y-[1px] transition-all flex items-center justify-center gap-1.5 text-center" type="button">[ <span class="w-7 h-7 inline-flex items-center justify-center rounded border border-[#1A1A1A] bg-[#F4F0E8] text-[#1A1A1A] shrink-0"><span class="material-symbols-outlined text-[20px] text-[#1A1A1A]" style="font-variation-settings: 'FILL' 0, 'wght' 500;">support_agent</span></span> Ask an expert anyway / ತಜ್ಞರನ್ನು ಸಂಪರ್ಕಿಸಿ ]</button>
+</div>
+<!-- Mini Brand Footer Stamp -->
+<div class="pt-2 text-center pb-2">
+<span class="font-mono text-[9px] uppercase tracking-widest text-[#1A1A1A]/60 font-bold">
+          ✦ TREE OF LIFE RETRO OS v3.1 ✦
+        </span>
+</div>
+</div>
+<!-- BottomNavBar Component (Shared Components Schema) -->
+<!-- Destination count: 5 | Labels: Home, Scan, Plan, Market, Alerts -->
+<!-- Active State: 'Scan' is active tab with border and shadow -->
+<nav aria-label="Bottom Navigation" class="fixed bottom-0 left-0 right-0 w-full max-w-[390px] mx-auto z-50 flex justify-between items-center px-2 py-1 bg-[#F4F0E8] border-t border-[#1A1A1A] shadow-[0px_-2px_0px_0px_#1A1A1A]">
+<!-- Tab 1: Home (Inactive) -->
+<button class="flex flex-col items-center justify-center min-h-[48px] w-full text-[#1A1A1A] p-1 hover:bg-[#FFE9A8] transition-colors rounded active:translate-x-[1px] active:translate-y-[1px]" type="button">
+<span class="material-symbols-outlined text-[20px]">home</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Home</span>
+</button>
+<!-- Tab 2: Scan (Active Tab - Intent Match for Diagnosis Result) -->
+<button class="flex flex-col items-center justify-center min-h-[48px] w-full bg-[#FFE9A8] text-[#1A1A1A] border border-[#1A1A1A] rounded shadow-[1px_1px_0px_0px_#1A1A1A] p-1 active:translate-x-[1px] active:translate-y-[1px]" type="button">
+<span class="material-symbols-outlined text-[20px] text-[#FF5A7A]" style="font-variation-settings: 'FILL' 1;">document_scanner</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Scan</span>
+</button>
+<!-- Tab 3: Plan (Inactive) -->
+<button class="flex flex-col items-center justify-center min-h-[48px] w-full text-[#1A1A1A] p-1 hover:bg-[#FFE9A8] transition-colors rounded active:translate-x-[1px] active:translate-y-[1px]" type="button">
+<span class="material-symbols-outlined text-[20px]">calendar_today</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Plan</span>
+</button>
+<!-- Tab 4: Market (Inactive) -->
+<button class="flex flex-col items-center justify-center min-h-[48px] w-full text-[#1A1A1A] p-1 hover:bg-[#FFE9A8] transition-colors rounded active:translate-x-[1px] active:translate-y-[1px]" type="button">
+<span class="material-symbols-outlined text-[20px]">storefront</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Market</span>
+</button>
+<!-- Tab 5: Alerts (Inactive) -->
+<button class="flex flex-col items-center justify-center min-h-[48px] w-full text-[#1A1A1A] p-1 hover:bg-[#FFE9A8] transition-colors rounded active:translate-x-[1px] active:translate-y-[1px]" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Alerts</span>
+</button>
+</nav>
+</main>
+<script>
+    // Lightweight micro-interaction audio guide toggle
+    const audioBtn = document.querySelector('button:has(span:contains("ಧ್ವನಿ ಮಾರ್ಗದರ್ಶಿ"))');
+    if (audioBtn) {
+      audioBtn.addEventListener('click', function() {
+        const badge = this.querySelector('span:last-child');
+        if (badge) {
+          badge.textContent = badge.textContent.includes('PLAY') ? '● PLAYING...' : '01:14 PLAY';
+          badge.classList.toggle('bg-[#FF5A7A]');
+          badge.classList.toggle('bg-[#1A1A1A]');
+        }
+      });
+    }
+  </script>
+<div aria-hidden="true" data-snapdom-sandbox="true" id="snapdom-sandbox" style="position: absolute; left: -9999px; top: -9999px; width: 0px; height: 0px; overflow: hidden;"></div></body></html>

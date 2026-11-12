@@ -1,0 +1,427 @@
+<!DOCTYPE html><html lang="en" style="width: 390px; height: 1254px; overflow: hidden; position: relative;"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Tree of Life — Add Activity</title>
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500;700;800&amp;family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            cream: "#F4F0E8",
+            ink: "#1A1A1A",
+            coral: "#FF5A7A",
+            mint: "#A8F0B8",
+            lavender: "#C9BFF5",
+            peach: "#FFD0B5",
+            orangeAccent: "#FFA94D",
+            butter: "#FFE9A8",
+            pinkAccent: "#FF9DB5"
+          },
+          borderRadius: {
+            DEFAULT: "4px",
+            lg: "6px",
+            xl: "8px",
+            full: "9999px"
+          },
+          fontFamily: {
+            headline: ["Playfair Display", "serif"],
+            mono: ["JetBrains Mono", "monospace"],
+            body: ["Inter", "sans-serif"],
+            label: ["JetBrains Mono", "monospace"]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    /* Custom Retro OS Hard Sticker Shadows */
+    .hard-shadow-sm {
+      box-shadow: 2px 2px 0px 0px #1A1A1A;
+    }
+    .hard-shadow-md {
+      box-shadow: 3px 3px 0px 0px #1A1A1A;
+    }
+    .hard-shadow-lg {
+      box-shadow: 4px 4px 0px 0px #1A1A1A;
+    }
+    .hard-shadow-nav {
+      box-shadow: 0px -2px 0px 0px #1A1A1A;
+    }
+    /* Material Icon utility */
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .material-symbols-outlined.fill-1 {
+      font-variation-settings: 'FILL' 1;
+    }
+    /* Scrollbar minimal styling */
+    ::-webkit-scrollbar {
+      width: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1A1A1A;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-cream text-ink font-body min-h-screen flex justify-center antialiased pb-28 selection:bg-coral selection:text-ink">
+<!-- Mobile Viewport Shell (390px fixed canvas standard) -->
+<div class="w-full max-w-[390px] min-h-screen bg-cream border-x border-ink flex flex-col relative shadow-[6px_0px_0px_0px_rgba(26,26,26,0.06)]">
+<!-- 1. TOP HEADER / APP BAR -->
+<header class="sticky top-0 z-40 bg-cream border-b border-ink px-4 py-3 flex items-center justify-between hard-shadow-sm">
+<div class="flex items-center gap-3">
+<!-- Square retro back button -->
+<button aria-label="Go back" class="w-8 h-8 bg-cream border border-ink rounded hard-shadow-sm flex items-center justify-center active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all" type="button">
+<span class="material-symbols-outlined text-ink text-lg leading-none" data-icon="arrow_back">arrow_back</span>
+</button>
+<div>
+<h1 class="font-headline font-bold text-lg text-ink leading-tight tracking-tight">
+            Add <em class="italic font-normal font-headline text-coral">activity</em>
+</h1>
+<span class="font-mono text-[10px] text-ink/70 font-semibold block uppercase">ಚಟುವಟಿಕೆ ಸೇರಿಸಿ</span>
+</div>
+</div>
+<!-- Language Toggle Chip -->
+<button class="bg-butter border border-ink rounded px-2 py-1 font-mono text-[11px] font-bold tracking-tight hard-shadow-sm active:translate-x-[1px] active:translate-y-[1px] active:shadow-none flex items-center gap-1 transition-all" type="button">
+<span class="w-2 h-2 rounded-full bg-coral inline-block border border-ink"></span>
+<span class="">EN / ಕನ್ನಡ</span>
+</button>
+</header>
+<!-- Marquee Ticker Strip -->
+<div class="bg-lavender border-b border-ink py-1 px-2 overflow-hidden whitespace-nowrap select-none">
+<p class="font-mono text-[10px] font-bold tracking-wider uppercase text-ink flex items-center gap-2 animate-pulse">
+<span class="">✦ CROP CYCLES</span>
+<span class="">•</span>
+<span class="">HAVERI &amp; DAVANGERE MANDI</span>
+<span class="">✦</span>
+<span class="">KHARIF 2025</span>
+<span class="">•</span>
+<span class="">MSP REVISED</span>
+</p>
+</div>
+<!-- MAIN FORM BODY -->
+<main class="p-3.5 space-y-4 flex-1">
+<!-- 2. RETRO OS WINDOW CONTAINER -->
+<section class="bg-white border border-ink rounded-lg hard-shadow-lg overflow-hidden">
+<!-- Window Title Bar -->
+<div class="bg-cream border-b border-ink px-3 py-2 flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-[#FF5F56] border border-ink inline-block"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#FFBD2E] border border-ink inline-block"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#27C93F] border border-ink inline-block"></span>
+<span class="font-mono font-bold text-[11px] text-ink ml-1 tracking-wider uppercase">NEW_ACTIVITY.DAT</span>
+</div>
+<span class="bg-mint text-ink border border-ink font-mono font-bold text-[9px] px-1.5 py-0.5 rounded uppercase hard-shadow-sm">
+            [DRAFT]
+          </span>
+</div>
+<form class="p-3.5 space-y-3.5" onsubmit="event.preventDefault();">
+<!-- FIELD 1 — ACTIVITY TYPE -->
+<div class="space-y-1.5">
+<label class="block font-mono text-[11px] font-bold text-ink uppercase tracking-tight">
+              TYPE / ಪ್ರಕಾರ <span class="text-coral">*</span>
+</label>
+<div class="grid grid-cols-3 gap-2">
+<!-- Selected Option: Crop -->
+<button class="bg-mint border border-ink rounded hard-shadow-sm flex flex-col items-center justify-center p-1 active:translate-x-[1px] active:translate-y-[1px] transition-all text-left py-1.5" type="button">
+<div class="flex items-center gap-1">
+<div class="w-7 h-7 flex items-center justify-center border border-ink rounded bg-mint"><span class="material-symbols-outlined" style="font-size:20px; color:#1A1A1A;">grass</span></div>
+<span class="font-mono font-bold text-[11px] text-ink uppercase">Crop</span>
+</div>
+<span class="font-mono text-[9px] text-ink/80 font-semibold leading-none mt-0.5">ಬೆಳೆ ✓</span>
+</button>
+<!-- Option: Livestock -->
+<button class="bg-cream border border-ink rounded flex flex-col items-center justify-center p-1 hover:bg-peach/30 active:translate-x-[1px] active:translate-y-[1px] transition-all text-left py-1.5" type="button">
+<div class="flex items-center gap-1">
+<div class="w-7 h-7 flex items-center justify-center border border-ink rounded bg-cream"><span class="material-symbols-outlined" style="font-size:20px; color:#1A1A1A;">pets</span></div>
+<span class="font-mono font-medium text-[11px] text-ink uppercase">Livestock</span>
+</div>
+<span class="font-mono text-[9px] text-ink/60 font-medium leading-none mt-0.5">ಪಶುಸಂಗೋಪನೆ</span>
+</button>
+<!-- Option: Off-farm -->
+<button class="bg-cream border border-ink rounded flex flex-col items-center justify-center p-1 hover:bg-peach/30 active:translate-x-[1px] active:translate-y-[1px] transition-all text-left py-1.5" type="button">
+<div class="flex items-center gap-1">
+<div class="w-7 h-7 flex items-center justify-center border border-ink rounded bg-cream"><span class="material-symbols-outlined" style="font-size:20px; color:#1A1A1A;">work</span></div>
+<span class="font-mono font-medium text-[11px] text-ink uppercase">Off-farm</span>
+</div>
+<span class="font-mono text-[9px] text-ink/60 font-medium leading-none mt-0.5">ಇತರೆ ಕೃಷಿ</span>
+</button>
+</div>
+</div>
+<!-- FIELD 2 — CROP -->
+<div class="space-y-1">
+<label class="block font-mono text-[11px] font-bold text-ink uppercase tracking-tight" for="crop-select">
+              CROP / ಬೆಳೆ <span class="text-coral">*</span>
+</label>
+<div class="relative">
+<select class="w-full h-11 bg-cream border border-ink rounded font-mono text-xs font-bold text-ink px-3 pr-8 appearance-none focus:outline-none focus:ring-0 focus:border-ink hard-shadow-sm cursor-pointer" id="crop-select">
+<option selected="" value="rice">Rice (ಭತ್ತ - Paddy)</option>
+<option value="cotton">Cotton (ಹತ್ತಿ)</option>
+<option value="sugarcane">Sugarcane (ಕಬ್ಬು)</option>
+<option value="ragi">Ragi (ರಾಗಿ)</option>
+</select>
+<div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-ink">
+<span class="material-symbols-outlined text-base" data-icon="expand_more">expand_more</span>
+</div>
+</div>
+</div>
+<!-- FIELD 3 — VARIETY -->
+<div class="space-y-1">
+<label class="block font-mono text-[11px] font-bold text-ink uppercase tracking-tight" for="variety-select">
+              VARIETY / ತಳಿ <span class="text-coral">*</span>
+</label>
+<div class="relative">
+<select class="w-full h-11 bg-cream border border-ink rounded font-mono text-xs font-bold text-ink px-3 pr-8 appearance-none focus:outline-none focus:ring-0 focus:border-ink hard-shadow-sm cursor-pointer" id="variety-select">
+<option selected="" value="bpt-5204">BPT-5204 (Samba Mahsuri / ಸಾಂಬಾ)</option>
+<option value="sona">BPT 5204 (Sona Masuri)</option>
+<option value="jaya">Jaya (ಜಯ)</option>
+</select>
+<div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-ink">
+<span class="material-symbols-outlined text-base" data-icon="expand_more">expand_more</span>
+</div>
+</div>
+</div>
+<!-- FIELD 4 — AREA -->
+<div class="space-y-1">
+<label class="block font-mono text-[11px] font-bold text-ink uppercase tracking-tight">
+              AREA / ವಿಸ್ತೀರ್ಣ <span class="text-coral">*</span>
+</label>
+<div class="flex items-center gap-2">
+<div class="w-1/2 relative">
+<input class="w-full h-11 bg-cream border border-ink rounded font-mono font-bold text-sm text-ink px-3 focus:outline-none focus:ring-0 focus:border-ink hard-shadow-sm" min="0.1" step="0.5" type="number" value="2">
+<span class="absolute right-2.5 top-3 font-mono text-[10px] text-ink/50 uppercase font-bold">QTY</span>
+</div>
+<div class="w-1/2 relative">
+<select class="w-full h-11 bg-peach border border-ink rounded font-mono text-xs font-bold text-ink px-3 pr-7 appearance-none focus:outline-none focus:ring-0 focus:border-ink hard-shadow-sm cursor-pointer">
+<option selected="">acres (ಎಕರೆ)</option>
+<option>guntas (ಗುಂಟೆ)</option>
+<option>hectares (ಹೆಕ್ಟೇರ್)</option>
+</select>
+<div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-ink">
+<span class="material-symbols-outlined text-base" data-icon="unfold_more">unfold_more</span>
+</div>
+</div>
+</div>
+</div>
+<!-- FIELD 5 & 6 — SOW & HARVEST MONTH (2 COLUMNS) -->
+<div class="grid grid-cols-2 gap-2.5 pt-0.5">
+<div class="space-y-1">
+<label class="block font-mono text-[10px] font-bold text-ink uppercase tracking-tight">
+                SOW / ಬಿತ್ತನೆ
+              </label>
+<div class="relative">
+<select class="w-full h-10 bg-cream border border-ink rounded font-mono text-[11px] font-bold text-ink pl-2 appearance-none focus:outline-none focus:ring-0 focus:border-ink hard-shadow-sm pr-8">
+<option selected="">June 2025</option>
+<option>July 2025</option>
+<option>May 2025</option>
+</select>
+<div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-1.5 text-ink"><div class="w-7 h-7 flex items-center justify-center border border-ink rounded bg-cream mr-1"><span class="material-symbols-outlined" style="font-size:20px; color:#1A1A1A;">calendar_today</span></div></div>
+</div>
+</div>
+<div class="space-y-1">
+<label class="block font-mono text-[10px] font-bold text-ink uppercase tracking-tight">
+                HARVEST / ಕೊಯ್ಲು
+              </label>
+<div class="relative">
+<select class="w-full h-10 bg-cream border border-ink rounded font-mono text-[11px] font-bold text-ink pl-2 appearance-none focus:outline-none focus:ring-0 focus:border-ink hard-shadow-sm pr-8">
+<option selected="">Nov 2025</option>
+<option>Dec 2025</option>
+<option>Oct 2025</option>
+</select>
+<div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-1.5 text-ink"><div class="w-7 h-7 flex items-center justify-center border border-ink rounded bg-cream mr-1"><span class="material-symbols-outlined" style="font-size:20px; color:#1A1A1A;">calendar_today</span></div></div>
+</div>
+</div>
+</div>
+<!-- FIELD 7 — PRICE SOURCE -->
+<div class="space-y-1.5 pt-1">
+<div class="flex items-center justify-between">
+<label class="block font-mono text-[11px] font-bold text-ink uppercase tracking-tight">
+                PRICE SOURCE / ಬೆಲೆ ಮೂಲ
+              </label>
+<span class="font-mono text-[9px] bg-peach px-1 rounded border border-ink font-semibold">MUDHOL APMC</span>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<!-- Selected: MSP -->
+<button class="h-10 bg-mint border border-ink rounded px-2 py-1 flex items-center justify-between hard-shadow-sm transition-all text-left" type="button">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-orangeAccent border border-ink"></span>
+<span class="font-mono text-[11px] font-bold text-ink">MSP (ಬೆಂಬಲ)</span>
+</div>
+<span class="font-mono text-xs font-bold text-ink">✓</span>
+</button>
+<!-- Option: Mandi -->
+<button class="h-10 bg-cream border border-ink rounded px-2 py-1 flex items-center justify-between hover:bg-butter/50 transition-all text-left" type="button">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-white border border-ink"></span>
+<span class="font-mono text-[11px] font-semibold text-ink/80">Mandi (ಮಂಡಿ)</span>
+</div>
+</button>
+<!-- Option: Contract -->
+<button class="h-10 bg-cream border border-ink rounded px-2 py-1 flex items-center justify-between hover:bg-butter/50 transition-all text-left" type="button">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-white border border-ink"></span>
+<span class="font-mono text-[11px] font-semibold text-ink/80">Contract (ಒಪ್ಪಂದ)</span>
+</div>
+</button>
+<!-- Option: Custom -->
+<button class="h-10 bg-cream border border-ink rounded px-2 py-1 flex items-center justify-between hover:bg-butter/50 transition-all text-left" type="button">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-white border border-ink"></span>
+<span class="font-mono text-[11px] font-semibold text-ink/80">Custom ₹ (ಕಸ್ಟಮ್)</span>
+</div>
+</button>
+</div>
+<!-- Caution Note Card -->
+<div class="bg-butter border border-ink rounded p-2 hard-shadow-sm flex items-start gap-1.5 mt-1">
+<div class="w-7 h-7 flex-shrink-0 flex items-center justify-center border border-ink rounded bg-orangeAccent hard-shadow-sm"><span class="material-symbols-outlined" style="font-size:18px; color:#1A1A1A;">warning</span></div>
+<p class="font-body text-[11px] text-ink leading-tight">
+<strong class="font-mono font-bold">MSP = ₹2,300/qtl</strong> (theoretical floor, target accuracy may vary by moisture grade at Haveri yard / ಮಾರುಕಟ್ಟೆಯಲ್ಲಿ ವ್ಯತ್ಯಾಸವಿರಬಹುದು).
+              </p>
+</div>
+</div>
+<!-- FIELD 8 — MONTHLY COST SCHEDULE -->
+<div class="space-y-1.5 pt-1">
+<div class="flex items-center justify-between">
+<label class="block font-mono text-[11px] font-bold text-ink uppercase tracking-tight">
+                MONTHLY COSTS / ಮಾಸಿಕ ವೆಚ್ಚಗಳು
+              </label>
+<span class="font-mono text-[9px] text-ink/70 font-semibold">6-MONTH CYCLE</span>
+</div>
+<!-- Mini Retro OS Table -->
+<div class="border border-ink rounded overflow-hidden hard-shadow-sm">
+<div class="bg-lavender border-b border-ink px-2.5 py-1 flex items-center justify-between font-mono text-[10px] font-bold uppercase">
+<span class="">Month / Description</span>
+<span class="">Estimate (₹)</span>
+</div>
+<div class="divide-y divide-ink bg-white font-mono text-[11px]">
+<!-- Month 1 -->
+<div class="px-2.5 py-1.5 flex items-center justify-between hover:bg-cream/60">
+<div>
+<span class="font-bold text-ink">Jun '25</span>
+<span class="text-[10px] text-ink/70 font-body block leading-none">land prep + seed</span>
+</div>
+<span class="font-bold bg-cream px-1.5 py-0.5 rounded border border-ink">₹4,200</span>
+</div>
+<!-- Month 2 -->
+<div class="px-2.5 py-1.5 flex items-center justify-between hover:bg-cream/60">
+<div>
+<span class="font-bold text-ink">Jul '25</span>
+<span class="text-[10px] text-ink/70 font-body block leading-none">fertilizer (urea + DAP)</span>
+</div>
+<span class="font-bold bg-cream px-1.5 py-0.5 rounded border border-ink">₹3,800</span>
+</div>
+<!-- Month 3 -->
+<div class="px-2.5 py-1.5 flex items-center justify-between hover:bg-cream/60">
+<div>
+<span class="font-bold text-ink">Aug '25</span>
+<span class="text-[10px] text-ink/70 font-body block leading-none">pesticide &amp; weeding</span>
+</div>
+<span class="font-bold bg-cream px-1.5 py-0.5 rounded border border-ink">₹2,100</span>
+</div>
+<!-- Month 4 -->
+<div class="px-2.5 py-1.5 flex items-center justify-between hover:bg-cream/60">
+<div>
+<span class="font-bold text-ink">Sep '25</span>
+<span class="text-[10px] text-ink/70 font-body block leading-none">irrigation &amp; maintenance</span>
+</div>
+<span class="font-bold bg-cream px-1.5 py-0.5 rounded border border-ink">₹1,500</span>
+</div>
+<!-- Month 5 -->
+<div class="px-2.5 py-1.5 flex items-center justify-between hover:bg-cream/60">
+<div>
+<span class="font-bold text-ink">Oct '25</span>
+<span class="text-[10px] text-ink/70 font-body block leading-none">pre-harvest watch</span>
+</div>
+<span class="font-bold bg-cream px-1.5 py-0.5 rounded border border-ink">₹800</span>
+</div>
+<!-- Month 6 -->
+<div class="px-2.5 py-1.5 flex items-center justify-between hover:bg-cream/60">
+<div>
+<span class="font-bold text-ink">Nov '25</span>
+<span class="text-[10px] text-ink/70 font-body block leading-none">harvest + thresher labor</span>
+</div>
+<span class="font-bold bg-cream px-1.5 py-0.5 rounded border border-ink">₹2,600</span>
+</div>
+</div>
+<!-- Total Banner -->
+<div class="bg-mint border-t border-ink px-2.5 py-2 flex items-center justify-between">
+<span class="font-mono text-[11px] font-bold text-ink uppercase flex items-center gap-1">
+<span class="material-symbols-outlined text-xs fill-1" data-icon="check_circle">check_circle</span>
+                  Total Projected Cost:
+                </span>
+<span class="font-mono text-sm font-extrabold text-ink bg-white px-2 py-0.5 rounded border border-ink hard-shadow-sm">
+                  ₹15,000
+                </span>
+</div>
+</div>
+</div>
+<!-- 3. ACTION BUTTONS -->
+<div class="pt-2 space-y-2">
+<!-- Primary Action -->
+<button class="w-full h-12 bg-coral text-ink border border-ink rounded font-mono font-bold text-xs uppercase tracking-wider hard-shadow-md active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all flex items-center justify-center gap-2" type="submit">
+<div class="w-7 h-7 flex items-center justify-center border border-ink rounded bg-coral"><span class="material-symbols-outlined" style="font-size:20px; color:#1A1A1A;">save</span></div>
+<span class="">Save activity / ಚಟುವಟಿಕೆ ಉಳಿಸಿ</span>
+</button>
+<!-- Secondary Action -->
+<button class="w-full h-10 bg-cream text-ink border border-ink rounded font-mono font-semibold text-xs uppercase tracking-wide hard-shadow-sm active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all flex items-center justify-center gap-1.5" type="button">
+<span class="material-symbols-outlined text-sm" data-icon="close">close</span>
+<span class="">Cancel / ರದ್ದುಮಾಡಿ</span>
+</button>
+</div>
+</form>
+</section>
+<!-- Editorial Micro Badge -->
+<div class="flex items-center justify-center gap-2 py-1 opacity-70">
+<span class="font-mono text-[9px] uppercase tracking-widest text-ink">TREE OF LIFE • RETRO-OS v2.4</span>
+</div>
+</main>
+<!-- 4. FIXED BOTTOM NAVIGATION BAR (Shared Component Execution) -->
+<!-- Matches JSON specification: 5 tabs [Home, Scan, Plan, Market, Alerts], Plan is active, max-w-[390px] -->
+<nav class="fixed bottom-0 left-0 right-0 w-full max-w-[390px] mx-auto z-50 flex justify-between items-center px-2 py-1 bg-surface dark:bg-surface border-t border-on-surface dark:border-on-surface shadow-[0px_-2px_0px_0px_rgba(26,26,26,1)] bg-cream">
+<!-- Tab 1: Home -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full text-on-surface-variant dark:text-on-surface-variant p-1 text-ink/70 hover:bg-butter/50 transition-colors" href="#home">
+<span class="material-symbols-outlined text-[20px] mb-0.5" data-icon="home">home</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold text-ink">Home</span>
+</a>
+<!-- Tab 2: Scan -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full text-on-surface-variant dark:text-on-surface-variant p-1 text-ink/70 hover:bg-butter/50 transition-colors" href="#scan">
+<span class="material-symbols-outlined text-[20px] mb-0.5" data-icon="document_scanner">document_scanner</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold text-ink">Scan</span>
+</a>
+<!-- Tab 3: Plan (ACTIVE TAB: Corresponds to Adding/Viewing Farm Activity Plan) -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full bg-butter text-on-surface dark:text-on-surface border border-on-surface dark:border-on-surface rounded shadow-[1px_1px_0px_0px_rgba(26,26,26,1)] p-1 text-ink relative" href="#plan">
+<span class="absolute -top-1 right-2 w-2 h-2 rounded-full bg-coral border border-ink"></span>
+<span class="material-symbols-outlined text-[20px] mb-0.5 fill-1" data-icon="calendar_today">calendar_today</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold text-ink">Plan</span>
+</a>
+<!-- Tab 4: Market -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full text-on-surface-variant dark:text-on-surface-variant p-1 text-ink/70 hover:bg-butter/50 transition-colors" href="#market">
+<span class="material-symbols-outlined text-[20px] mb-0.5" data-icon="storefront">storefront</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold text-ink">Market</span>
+</a>
+<!-- Tab 5: Alerts -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full text-on-surface-variant dark:text-on-surface-variant p-1 text-ink/70 hover:bg-butter/50 transition-colors" href="#alerts">
+<span class="material-symbols-outlined text-[20px] mb-0.5" data-icon="notifications">notifications</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold text-ink">Alerts</span>
+</a>
+</nav>
+</div>
+<div aria-hidden="true" data-snapdom-sandbox="true" id="snapdom-sandbox" style="position: absolute; left: -9999px; top: -9999px; width: 0px; height: 0px; overflow: hidden;"></div>
+
+</body></html>

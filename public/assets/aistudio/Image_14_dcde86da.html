@@ -1,0 +1,474 @@
+<!DOCTYPE html><html lang="en" style=""><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Tree of Life — Settings</title>
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;700;800&amp;family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&amp;family=Public+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "cream": "#F4F0E8",
+            "ink": "#1A1A1A",
+            "pastel-mint": "#A8F0B8",
+            "pastel-pink": "#FF9DB5",
+            "pastel-lavender": "#C9BFF5",
+            "pastel-peach": "#FFD0B5",
+            "pastel-orange": "#FFA94D",
+            "pastel-butter": "#FFE9A8",
+            "hot-coral": "#FF5A7A",
+            "surface": "#F4F0E8",
+            "on-surface": "#1A1A1A",
+            "surface-variant": "#FFE9A8",
+            "on-surface-variant": "#1A1A1A"
+          },
+          borderRadius: {
+            DEFAULT: "0.125rem",
+            "sm": "4px",
+            "md": "6px",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          fontFamily: {
+            headline: ["Public Sans", "sans-serif"],
+            display: ["Playfair Display", "serif"],
+            body: ["Inter", "sans-serif"],
+            label: ["JetBrains Mono", "monospace"],
+            mono: ["JetBrains Mono", "monospace"]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      background-color: #E8E3DA;
+      color: #1A1A1A;
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    
+    .font-serif-editorial {
+      font-family: 'Playfair Display', serif;
+    }
+
+    .font-mono-retro {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .sticker-shadow {
+      box-shadow: 3px 3px 0px 0px #1A1A1A;
+    }
+
+    .sticker-shadow-sm {
+      box-shadow: 2px 2px 0px 0px #1A1A1A;
+    }
+
+    .sticker-shadow-inset {
+      box-shadow: inset 2px 2px 0px 0px #1A1A1A;
+    }
+
+    /* Active Retro Click Effect */
+    .retro-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px 0px #1A1A1A !important;
+    }
+
+    /* Custom Retro Toggle */
+    .retro-toggle {
+      width: 44px;
+      height: 24px;
+      background-color: #E6E1D7;
+      border: 1px solid #1A1A1A;
+      border-radius: 9999px;
+      position: relative;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+    .retro-toggle::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      background-color: #1A1A1A;
+      border-radius: 9999px;
+      transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .retro-toggle.active {
+      background-color: #A8F0B8;
+    }
+    .retro-toggle.active::after {
+      transform: translateX(20px);
+    }
+
+    /* Marquee ticker animation */
+    @keyframes ticker {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .animate-ticker {
+      display: inline-flex;
+      white-space: nowrap;
+      animation: ticker 18s linear infinite;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="min-h-screen flex justify-center py-0 sm:py-6 selection:bg-[#FF9DB5] selection:text-[#1A1A1A]">
+<!-- Mobile Viewport Container: 390px -->
+<div class="w-full max-w-[390px] min-h-screen bg-[#F4F0E8] border-x border-[#1A1A1A] relative flex flex-col pb-24 shadow-2xl overflow-x-hidden">
+<!-- TOP STATUS MARQUEE BANNER -->
+<div class="bg-[#FFE9A8] border-b border-[#1A1A1A] py-1 px-2 overflow-hidden flex items-center">
+<div class="animate-ticker text-[10px] font-mono-retro font-bold uppercase tracking-wider text-[#1A1A1A]">
+<span class="">✦ KRISHI OS v1.0 ✦ OFFLINE SYNC: READY ✦ HAVERI &amp; DAVANGERE APMC CONNECTED ✦ NO CLOUD HARVESTING ✦ </span>
+<span class="">✦ KRISHI OS v1.0 ✦ OFFLINE SYNC: READY ✦ HAVERI &amp; DAVANGERE APMC CONNECTED ✦ NO CLOUD HARVESTING ✦ </span>
+</div>
+</div>
+<!-- STICKY TOP APP BAR -->
+<header class="sticky top-0 z-40 bg-[#F4F0E8] border-b border-[#1A1A1A] px-4 h-14 flex items-center justify-between shadow-[0px_2px_0px_0px_rgba(26,26,26,1)]">
+<div class="flex items-center gap-2">
+<button aria-label="Go Back" class="retro-btn w-8 h-8 rounded bg-[#FFE9A8] border border-[#1A1A1A] sticker-shadow-sm flex items-center justify-center cursor-pointer" onclick="history.back()">
+<span class="material-symbols-outlined text-lg leading-none" data-icon="arrow_back">arrow_back</span>
+</button>
+<h1 class="font-serif-editorial text-lg tracking-tight font-bold text-[#1A1A1A] ml-1">
+          App <span class="italic font-normal">Settings</span>
+</h1>
+</div>
+<!-- Top Right Status Pill / Audio Assist -->
+<div class="flex items-center gap-2">
+<button class="retro-btn flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#C9BFF5] border border-[#1A1A1A] sticker-shadow-sm text-[11px] font-mono-retro font-bold text-[#1A1A1A]">
+<span class="material-symbols-outlined text-[15px]" data-icon="volume_up">volume_up</span>
+<span class="">ಧ್ವನಿ</span>
+</button>
+</div>
+</header>
+<!-- MAIN SCROLLABLE CONTENT CANVAS -->
+<main class="flex-1 px-3.5 pt-3.5 pb-6 space-y-4">
+<!-- SECTION 1: LANGUAGE RETRO-OS WINDOW -->
+<section class="rounded-md border border-[#1A1A1A] bg-[#F4F0E8] sticker-shadow overflow-hidden">
+<!-- Retro OS Window Title Bar -->
+<div class="bg-[#FFE9A8] border-b border-[#1A1A1A] px-3 py-1.5 flex items-center justify-between select-none">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-[#FF5A7A] border border-[#1A1A1A] inline-block"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#FFE9A8] border border-[#1A1A1A] inline-block"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#A8F0B8] border border-[#1A1A1A] inline-block"></span>
+</div>
+<span class="font-mono-retro font-bold text-[10px] tracking-wider uppercase text-[#1A1A1A]">LANGUAGE.CFG</span>
+<span class="font-mono-retro text-[9px] text-[#1A1A1A] font-bold">#LOC-01</span>
+</div>
+<div class="p-3">
+<!-- Tag Header -->
+<div class="flex items-center justify-between mb-2">
+<span class="font-mono-retro font-bold text-[10px] uppercase tracking-wider bg-[#FF9DB5] text-[#1A1A1A] border border-[#1A1A1A] px-2 py-0.5 rounded">
+              APP LANGUAGE / ಭಾಷೆ
+            </span>
+<span class="font-mono-retro text-[10px] text-stone-600">6 AVAILABLE</span>
+</div>
+<!-- 6 Language Radio Options -->
+<div aria-label="Application Language" class="space-y-1.5" role="radiogroup">
+<!-- 1. English (Selected) -->
+<label class="retro-btn flex items-center justify-between px-3 py-2.5 rounded min-h-[48px] bg-[#A8F0B8] border border-[#1A1A1A] sticker-shadow-sm cursor-pointer transition-all">
+<div class="flex items-center gap-3">
+<div class="w-5 h-5 rounded-full border border-[#1A1A1A] bg-[#1A1A1A] flex items-center justify-center">
+<span class="material-symbols-outlined text-white text-[14px] font-bold" data-icon="check">check</span>
+</div>
+<div>
+<div class="font-mono-retro font-bold text-xs text-[#1A1A1A]">English</div>
+<div class="font-body text-[11px] text-stone-700">Default agricultural terminology</div>
+</div>
+</div>
+<span class="font-mono-retro text-[10px] uppercase font-bold border border-[#1A1A1A] bg-white px-1.5 py-0.5 rounded">ACTIVE</span>
+</label>
+<!-- 2. Kannada -->
+<label class="retro-btn flex items-center justify-between px-3 py-2.5 rounded min-h-[48px] bg-[#F4F0E8] hover:bg-[#FFE9A8] border border-[#1A1A1A] cursor-pointer transition-colors">
+<div class="flex items-center gap-3">
+<div class="w-5 h-5 rounded-full border border-[#1A1A1A] bg-white flex items-center justify-center"></div>
+<div>
+<div class="font-mono-retro font-bold text-sm text-[#1A1A1A]">ಕನ್ನಡ (Kannada)</div>
+<div class="font-body text-[11px] text-stone-600">ಹಾವೇರಿ • ದಾವಣಗೆರೆ ಸ್ಥಳೀಯ ಆವೃತ್ತಿ</div>
+</div>
+</div>
+<span class="text-sm font-mono-retro">KN</span>
+</label>
+<!-- 3. Hindi -->
+<label class="retro-btn flex items-center justify-between px-3 py-2.5 rounded min-h-[48px] bg-[#F4F0E8] hover:bg-[#FFE9A8] border border-[#1A1A1A] cursor-pointer transition-colors">
+<div class="flex items-center gap-3">
+<div class="w-5 h-5 rounded-full border border-[#1A1A1A] bg-white flex items-center justify-center"></div>
+<div>
+<div class="font-mono-retro font-bold text-xs text-[#1A1A1A]">हिन्दी (Hindi)</div>
+<div class="font-body text-[11px] text-stone-600">उत्तर व मध्य भारत क्षेत्रीय कृषि</div>
+</div>
+</div>
+<span class="text-xs font-mono-retro">HI</span>
+</label>
+<!-- 4. Telugu -->
+<label class="retro-btn flex items-center justify-between px-3 py-2.5 rounded min-h-[48px] bg-[#F4F0E8] hover:bg-[#FFE9A8] border border-[#1A1A1A] cursor-pointer transition-colors">
+<div class="flex items-center gap-3">
+<div class="w-5 h-5 rounded-full border border-[#1A1A1A] bg-white flex items-center justify-center"></div>
+<div>
+<div class="font-mono-retro font-bold text-xs text-[#1A1A1A]">తెలుగు (Telugu)</div>
+<div class="font-body text-[11px] text-stone-600">రైతు సంక్షేమ మండలి మార్గదర్శకాలు</div>
+</div>
+</div>
+<span class="text-xs font-mono-retro">TE</span>
+</label>
+<!-- 5. Tamil -->
+<label class="retro-btn flex items-center justify-between px-3 py-2.5 rounded min-h-[48px] bg-[#F4F0E8] hover:bg-[#FFE9A8] border border-[#1A1A1A] cursor-pointer transition-colors">
+<div class="flex items-center gap-3">
+<div class="w-5 h-5 rounded-full border border-[#1A1A1A] bg-white flex items-center justify-center"></div>
+<div>
+<div class="font-mono-retro font-bold text-xs text-[#1A1A1A]">தமிழ் (Tamil)</div>
+<div class="font-body text-[11px] text-stone-600">விவசாய வழிகாட்டு நெறிமுறைகள்</div>
+</div>
+</div>
+<span class="text-xs font-mono-retro">TA</span>
+</label>
+<!-- 6. Marathi -->
+<label class="retro-btn flex items-center justify-between px-3 py-2.5 rounded min-h-[48px] bg-[#F4F0E8] hover:bg-[#FFE9A8] border border-[#1A1A1A] cursor-pointer transition-colors">
+<div class="flex items-center gap-3">
+<div class="w-5 h-5 rounded-full border border-[#1A1A1A] bg-white flex items-center justify-center"></div>
+<div>
+<div class="font-mono-retro font-bold text-xs text-[#1A1A1A]">मराठी (Marathi)</div>
+<div class="font-body text-[11px] text-stone-600">महाराष्ट्र व सीमावर्ती कृषी सल्लागार</div>
+</div>
+</div>
+<span class="text-xs font-mono-retro">MR</span>
+</label>
+</div>
+<!-- Explanatory note -->
+<div class="mt-2.5 bg-[#FFD0B5] border border-[#1A1A1A] p-2 rounded flex items-start gap-2"><span class="w-8 h-8 rounded-sm bg-[#FFE9A8] border border-[#1A1A1A] sticker-shadow-sm flex items-center justify-center"><span class="material-symbols-outlined text-[20px] text-[#1A1A1A] font-medium" data-icon="record_voice_over">record_voice_over</span></span><p class="font-body text-[11px] leading-tight text-[#1A1A1A] flex-1 pt-1">All voice guides, AI spray recommendations, and crop advisories will automatically translate and play in your selected language.</p></div>
+</div>
+</section>
+<!-- SECTION 2: ALERT PREFERENCES RETRO-OS WINDOW -->
+<section class="rounded-md border border-[#1A1A1A] bg-[#F4F0E8] sticker-shadow overflow-hidden">
+<!-- Retro OS Window Title Bar -->
+<div class="bg-[#C9BFF5] border-b border-[#1A1A1A] px-3 py-1.5 flex items-center justify-between select-none">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-[#FF5A7A] border border-[#1A1A1A] inline-block"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#FFE9A8] border border-[#1A1A1A] inline-block"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#A8F0B8] border border-[#1A1A1A] inline-block"></span>
+</div>
+<span class="font-mono-retro font-bold text-[10px] tracking-wider uppercase text-[#1A1A1A]">ALERTS_CONFIG.DAT</span>
+<span class="font-mono-retro text-[9px] text-[#1A1A1A] font-bold">STATE: LIVE</span>
+</div>
+<div class="p-3">
+<!-- Tag Header -->
+<div class="flex items-center justify-between mb-2">
+<span class="font-mono-retro font-bold text-[10px] uppercase tracking-wider bg-[#A8F0B8] text-[#1A1A1A] border border-[#1A1A1A] px-2 py-0.5 rounded">
+              PUSH &amp; KRISHI ALERTS
+            </span>
+<span class="font-mono-retro text-[10px] text-stone-600">6 OF 6 ACTIVE</span>
+</div>
+<!-- 6 Toggle Items (each 48px min height, 1px black border) -->
+<div class="space-y-1.5"><!-- 1. Weather alerts -->
+<div class="min-h-[48px] px-3 py-2 bg-white rounded border border-[#1A1A1A] flex items-center justify-between gap-2">
+<div class="flex items-center gap-2.5">
+<span class="w-8 h-8 rounded-sm bg-[#FF9DB5] border border-[#1A1A1A] sticker-shadow-sm flex items-center justify-center"><span class="material-symbols-outlined text-[20px] text-[#1A1A1A] font-medium" data-icon="thunderstorm">thunderstorm</span></span>
+<div>
+<div class="font-body text-xs font-semibold text-[#1A1A1A]">Weather alerts</div>
+<div class="font-mono-retro text-[10px] text-stone-500">Rain, sudden frost, storm warning</div>
+</div>
+</div>
+<div aria-checked="true" aria-label="Weather alerts toggle" class="retro-toggle active" onclick="this.classList.toggle('active')" role="switch"></div>
+</div>
+<!-- 2. Price alerts -->
+<div class="min-h-[48px] px-3 py-2 bg-white rounded border border-[#1A1A1A] flex items-center justify-between gap-2">
+<div class="flex items-center gap-2.5">
+<span class="w-8 h-8 rounded-sm bg-[#A8F0B8] border border-[#1A1A1A] sticker-shadow-sm flex items-center justify-center"><span class="material-symbols-outlined text-[20px] text-[#1A1A1A] font-medium" data-icon="trending_up">trending_up</span></span>
+<div>
+<div class="font-body text-xs font-semibold text-[#1A1A1A]">Price alerts</div>
+<div class="font-mono-retro text-[10px] text-stone-500">APMC mandi price spikes &amp; drops</div>
+</div>
+</div>
+<div aria-checked="true" aria-label="Price alerts toggle" class="retro-toggle active" onclick="this.classList.toggle('active')" role="switch"></div>
+</div>
+<!-- 3. Disease alerts -->
+<div class="min-h-[48px] px-3 py-2 bg-white rounded border border-[#1A1A1A] flex items-center justify-between gap-2">
+<div class="flex items-center gap-2.5">
+<span class="w-8 h-8 rounded-sm bg-[#FFD0B5] border border-[#1A1A1A] sticker-shadow-sm flex items-center justify-center"><span class="material-symbols-outlined text-[20px] text-[#1A1A1A] font-medium" data-icon="bug_report">bug_report</span></span>
+<div>
+<div class="font-body text-xs font-semibold text-[#1A1A1A]">Disease alerts</div>
+<div class="font-mono-retro text-[10px] text-stone-500">Regional blast &amp; brown spot warnings</div>
+</div>
+</div>
+<div aria-checked="true" aria-label="Disease alerts toggle" class="retro-toggle active" onclick="this.classList.toggle('active')" role="switch"></div>
+</div>
+<!-- 4. Cash flow reminders -->
+<div class="min-h-[48px] px-3 py-2 bg-white rounded border border-[#1A1A1A] flex items-center justify-between gap-2">
+<div class="flex items-center gap-2.5">
+<span class="w-8 h-8 rounded-sm bg-[#FFA94D] border border-[#1A1A1A] sticker-shadow-sm flex items-center justify-center"><span class="material-symbols-outlined text-[20px] text-[#1A1A1A] font-medium" data-icon="payments">payments</span></span>
+<div>
+<div class="font-body text-xs font-semibold text-[#1A1A1A]">Cash flow reminders</div>
+<div class="font-mono-retro text-[10px] text-stone-500">Fertilizer dues &amp; deficit flags</div>
+</div>
+</div>
+<div aria-checked="true" aria-label="Cash flow reminders toggle" class="retro-toggle active" onclick="this.classList.toggle('active')" role="switch"></div>
+</div>
+<!-- 5. Insurance deadlines -->
+<div class="min-h-[48px] px-3 py-2 bg-white rounded border border-[#1A1A1A] flex items-center justify-between gap-2">
+<div class="flex items-center gap-2.5">
+<span class="w-8 h-8 rounded-sm bg-[#FFE9A8] border border-[#1A1A1A] sticker-shadow-sm flex items-center justify-center"><span class="material-symbols-outlined text-[20px] text-[#1A1A1A] font-medium" data-icon="verified_user">verified_user</span></span>
+<div>
+<div class="font-body text-xs font-semibold text-[#1A1A1A]">Insurance deadlines</div>
+<div class="font-mono-retro text-[10px] text-stone-500">PMFBY enrollment &amp; cutoffs</div>
+</div>
+</div>
+<div aria-checked="true" aria-label="Insurance deadlines toggle" class="retro-toggle active" onclick="this.classList.toggle('active')" role="switch"></div>
+</div>
+<!-- 6. Follow-up reminders -->
+<div class="min-h-[48px] px-3 py-2 bg-white rounded border border-[#1A1A1A] flex items-center justify-between gap-2">
+<div class="flex items-center gap-2.5">
+<span class="w-8 h-8 rounded-sm bg-[#C9BFF5] border border-[#1A1A1A] sticker-shadow-sm flex items-center justify-center"><span class="material-symbols-outlined text-[20px] text-[#1A1A1A] font-medium" data-icon="autorenew">autorenew</span></span>
+<div>
+<div class="font-body text-xs font-semibold text-[#1A1A1A]">Follow-up reminders</div>
+<div class="font-mono-retro text-[10px] text-stone-500">Spray re-checks &amp; harvest timers</div>
+</div>
+</div>
+<div aria-checked="true" aria-label="Follow-up reminders toggle" class="retro-toggle active" onclick="this.classList.toggle('active')" role="switch"></div>
+</div></div>
+<!-- QUIET HOURS CARD -->
+<div class="mt-3 p-2.5 rounded bg-[#FFE9A8] border border-[#1A1A1A] sticker-shadow-sm">
+<div class="flex items-center justify-between mb-1"><div class="flex items-center gap-2">
+<span class="w-8 h-8 rounded-sm bg-white border border-[#1A1A1A] sticker-shadow-sm flex items-center justify-center"><span class="material-symbols-outlined text-[20px] text-[#1A1A1A] font-medium" data-icon="bedtime">bedtime</span></span>
+<span class="font-mono-retro font-bold text-[10px] uppercase tracking-wider text-[#1A1A1A]">QUIET HOURS</span>
+</div>
+<div aria-checked="true" aria-label="Quiet hours toggle" class="retro-toggle active" onclick="this.classList.toggle('active')" role="switch"></div></div>
+<div class="font-mono-retro font-bold text-sm text-[#1A1A1A]">
+              10:00 PM <span class="text-xs font-normal">to</span> 7:00 AM
+            </div>
+<div class="font-body text-[11px] text-stone-700 mt-0.5 leading-snug">
+              No alerts during sleep hours (emergency frost or severe cyclone warnings excepted).
+            </div>
+</div>
+</div>
+</section>
+<!-- SECTION 3: DATA & PRIVACY RETRO-OS WINDOW -->
+<section class="rounded-md border border-[#1A1A1A] bg-[#F4F0E8] sticker-shadow overflow-hidden">
+<!-- Retro OS Window Title Bar -->
+<div class="bg-[#FFA94D] border-b border-[#1A1A1A] px-3 py-1.5 flex items-center justify-between select-none">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-[#FF5A7A] border border-[#1A1A1A] inline-block"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#FFE9A8] border border-[#1A1A1A] inline-block"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#A8F0B8] border border-[#1A1A1A] inline-block"></span>
+</div>
+<span class="font-mono-retro font-bold text-[10px] tracking-wider uppercase text-[#1A1A1A]">DATA_&amp;_PRIVACY.SYS</span>
+<span class="font-mono-retro text-[9px] text-[#1A1A1A] font-bold">LOCKED</span>
+</div>
+<div class="p-3 space-y-3">
+<!-- Tag Header -->
+<div class="flex items-center justify-between">
+<span class="font-mono-retro font-bold text-[10px] uppercase tracking-wider bg-[#FF9DB5] text-[#1A1A1A] border border-[#1A1A1A] px-2 py-0.5 rounded">
+              LOCAL-FIRST STORAGE
+            </span>
+<span class="font-mono-retro text-[10px] font-bold text-[#1A1A1A]">100% PRIVATE</span>
+</div>
+<!-- Offline Sync Status Card -->
+<div class="bg-[#A8F0B8] rounded border border-[#1A1A1A] p-2.5 sticker-shadow-sm space-y-1.5">
+<div class="flex items-center justify-between">
+<span class="font-mono-retro text-[9px] uppercase font-bold tracking-wider text-[#1A1A1A] bg-white border border-[#1A1A1A] px-1.5 py-0.5 rounded">
+                SYNC STATUS
+              </span>
+<span class="font-mono-retro text-[10px] font-bold text-[#1A1A1A]">OFFLINE READY</span>
+</div>
+<div class="flex items-center gap-1.5 font-body font-bold text-xs text-[#1A1A1A]"><span class="w-8 h-8 rounded-sm bg-[#A8F0B8] border border-[#1A1A1A] sticker-shadow-sm flex items-center justify-center"><span class="material-symbols-outlined text-[20px] text-[#1A1A1A] font-medium" data-icon="lock">lock</span></span>
+<span class="">All farm data stored strictly on device</span></div>
+<div class="font-body text-[11px] text-stone-800">
+              Last auto-backup: <span class="font-mono-retro font-bold">2 Oct, 8:15 PM</span>
+</div>
+<!-- Progress Meter -->
+<div class="space-y-1 pt-1">
+<div class="w-full bg-white h-2.5 rounded-sm border border-[#1A1A1A] overflow-hidden">
+<div class="bg-[#1A1A1A] h-full w-[24%]"></div>
+</div>
+<div class="flex justify-between items-center text-[10px] font-mono-retro text-[#1A1A1A]">
+<span class="">142 KB used on storage</span>
+<span class="font-bold">Zero cloud harvesting</span>
+</div>
+</div>
+</div>
+<!-- Action Buttons Stacked (48px Touch Targets) -->
+<div class="space-y-2 pt-1"><!-- Export Button -->
+<button class="retro-btn w-full min-h-[48px] px-3 py-2 rounded bg-white border border-[#1A1A1A] sticker-shadow flex flex-col justify-center items-start text-left cursor-pointer transition-all">
+<div class="w-full flex items-center justify-between">
+<div class="flex items-center gap-2 font-mono-retro font-bold text-xs text-[#1A1A1A]">
+<span class="w-8 h-8 rounded-sm bg-[#FFE9A8] border border-[#1A1A1A] sticker-shadow-sm flex items-center justify-center"><span class="material-symbols-outlined text-[20px] text-[#1A1A1A] font-medium" data-icon="download">download</span></span>
+<span class="">[ Export all data ]</span>
+</div>
+<span class="material-symbols-outlined text-sm text-[#1A1A1A]" data-icon="chevron_right">chevron_right</span>
+</div>
+<span class="font-body text-[10px] text-stone-600 pl-[36px]">Download your farm diary &amp; soil cards as JSON file</span>
+</button>
+<!-- Delete Button (Coral outline) -->
+<button class="retro-btn w-full min-h-[48px] px-3 py-2 rounded bg-[#F4F0E8] border-[1.5px] border-[#FF5A7A] sticker-shadow flex flex-col justify-center items-start text-left cursor-pointer transition-all">
+<div class="w-full flex items-center justify-between">
+<div class="flex items-center gap-2 font-mono-retro font-bold text-xs text-[#FF5A7A]">
+<span class="w-8 h-8 rounded-sm bg-[#FF9DB5] border border-[#1A1A1A] sticker-shadow-sm flex items-center justify-center"><span class="material-symbols-outlined text-[20px] text-[#1A1A1A] font-medium" data-icon="delete">delete</span></span>
+<span class="">[ Delete all local data ]</span>
+</div>
+<span class="font-mono-retro text-[10px] uppercase font-bold text-[#FF5A7A] border border-[#FF5A7A] px-1 rounded">DANGER</span>
+</div>
+<span class="font-body text-[10px] text-[#FF5A7A] pl-[36px] font-medium">This cannot be undone. All crop records &amp; plans will be wiped.</span>
+</button></div>
+</div>
+</section>
+<!-- APP INFO RETRO FOOTER -->
+<footer class="pt-3 pb-2 text-center space-y-1">
+<div class="inline-block bg-[#FFE9A8] border border-[#1A1A1A] px-2.5 py-1 rounded sticker-shadow-sm">
+<p class="font-mono-retro font-bold text-[11px] text-[#1A1A1A]">
+            Tree of Life v1.0.0 — Krishi OS
+          </p>
+</div>
+<p class="font-body text-[11px] text-stone-600"><div><br></div>Made with <span class="material-symbols-outlined align-middle inline-block text-[14px] text-[#FF5A7A] leading-none" style="font-variation-settings: &quot;FILL&quot; 1;" data-icon="favorite">favorite</span> for Indian farmers • Davangere &amp; Haveri Cluster</p>
+</footer>
+</main>
+<!-- BOTTOM TAB BAR (From Shared Components JSON) -->
+<!-- 5 tabs: Home, Scan, Plan, Market, Alerts. Styled strictly to design system -->
+<nav aria-label="Bottom Navigation" class="fixed bottom-0 left-0 right-0 w-full max-w-[390px] mx-auto z-50 flex justify-between items-center px-2 py-1 bg-surface dark:bg-surface border-t border-on-surface dark:border-on-surface shadow-[0px_-2px_0px_0px_rgba(26,26,26,1)]">
+<!-- Tab 1: Home -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full text-on-surface-variant dark:text-on-surface-variant p-1 hover:bg-surface-variant dark:hover:bg-surface-variant active:translate-x-[1px] active:translate-y-[1px] duration-100 cursor-pointer" href="#home">
+<span class="material-symbols-outlined text-xl" data-icon="home">home</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Home</span>
+</a>
+<!-- Tab 2: Scan -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full text-on-surface-variant dark:text-on-surface-variant p-1 hover:bg-surface-variant dark:hover:bg-surface-variant active:translate-x-[1px] active:translate-y-[1px] duration-100 cursor-pointer" href="#scan">
+<span class="material-symbols-outlined text-xl" data-icon="document_scanner">document_scanner</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Scan</span>
+</a>
+<!-- Tab 3: Plan -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full text-on-surface-variant dark:text-on-surface-variant p-1 hover:bg-surface-variant dark:hover:bg-surface-variant active:translate-x-[1px] active:translate-y-[1px] duration-100 cursor-pointer" href="#plan">
+<span class="material-symbols-outlined text-xl" data-icon="calendar_today">calendar_today</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Plan</span>
+</a>
+<!-- Tab 4: Market -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full text-on-surface-variant dark:text-on-surface-variant p-1 hover:bg-surface-variant dark:hover:bg-surface-variant active:translate-x-[1px] active:translate-y-[1px] duration-100 cursor-pointer" href="#market">
+<span class="material-symbols-outlined text-xl" data-icon="storefront">storefront</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Market</span>
+</a>
+<!-- Tab 5: Alerts (Active or Closest intent for Alert preferences / settings notifications) -->
+<a aria-current="page" class="flex flex-col items-center justify-center min-h-[48px] w-full bg-surface-variant dark:bg-surface-variant text-on-surface dark:text-on-surface border border-on-surface dark:border-on-surface rounded shadow-[1px_1px_0px_0px_rgba(26,26,26,1)] p-1 hover:bg-surface-variant dark:hover:bg-surface-variant active:translate-x-[1px] active:translate-y-[1px] duration-100 cursor-pointer" href="#alerts">
+<span class="material-symbols-outlined text-xl" data-icon="notifications" style="font-variation-settings: 'FILL' 1;">notifications</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Alerts</span>
+</a>
+</nav>
+</div>
+
+
+
+
+</body></html>

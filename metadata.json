@@ -1,0 +1,6 @@
+{
+  "name": "Tree of Life",
+  "description": "Precision crop diagnosis, APMC mandi intelligence, and localized farm planning for Karnataka farmers",
+  "requestFramePermissions": ["android.permission.CAMERA"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

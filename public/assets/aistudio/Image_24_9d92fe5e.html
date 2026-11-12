@@ -1,0 +1,703 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Tree of Life - Farmer Home</title>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Google Fonts: Playfair Display, Inter, JetBrains Mono -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;700;800&amp;family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&amp;display=swap" rel="stylesheet">
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            cream: "#F4F0E8",
+            ink: "#1A1A1A",
+            coral: "#FF5A7A",
+            pink: "#FF9DB5",
+            mint: "#A8F0B8",
+            lavender: "#C9BFF5",
+            peach: "#FFD0B5",
+            orange: "#FFA94D",
+            butter: "#FFE9A8",
+            surface: "#F4F0E8",
+            "surface-variant": "#FFE9A8",
+            "on-surface": "#1A1A1A",
+            "on-surface-variant": "#4A4A4A"
+          },
+          borderRadius: {
+            DEFAULT: "4px",
+            lg: "6px",
+            xl: "8px",
+            full: "9999px"
+          },
+          fontFamily: {
+            headline: ["Playfair Display", "serif"],
+            display: ["Playfair Display", "serif"],
+            body: ["Inter", "sans-serif"],
+            mono: ["JetBrains Mono", "monospace"],
+            label: ["JetBrains Mono", "monospace"]
+          },
+          boxShadow: {
+            hard: "3px 3px 0px #1A1A1A",
+            'hard-sm': "2px 2px 0px #1A1A1A",
+            'hard-pressed': "1px 1px 0px #1A1A1A"
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      background-color: #E5E0D5;
+      color: #1A1A1A;
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .retro-border {
+      border: 1px solid #1A1A1A;
+    }
+    .retro-shadow {
+      box-shadow: 3px 3px 0px #1A1A1A;
+    }
+    .retro-shadow-sm {
+      box-shadow: 2px 2px 0px #1A1A1A;
+    }
+    .retro-btn:active {
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0px #1A1A1A;
+    }
+    /* Pixelated pattern decoration */
+    .dither-grid {
+      background-size: 4px 4px;
+      background-image: radial-gradient(#1A1A1A 15%, transparent 16%);
+    }
+    .icon-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border: 1px solid #1A1A1A;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="flex justify-center min-h-screen py-0 sm:py-6 selection:bg-coral selection:text-ink">
+<!-- Mobile Frame Container (Strict 390px wide) -->
+<main class="w-full max-w-[390px] bg-cream min-h-screen retro-border sm:shadow-[6px_6px_0px_#1A1A1A] relative flex flex-col pb-24 overflow-x-hidden">
+<!-- 1. OS Status Bar (Retro/iOS blend) -->
+<header class="w-full h-8 px-4 flex justify-between items-center bg-cream border-b border-ink/40 text-[11px] font-mono font-bold tracking-tight select-none">
+<span class="text-ink">09:41</span>
+<div class="flex items-center gap-1.5 text-ink">
+<span class="material-symbols-outlined text-[14px]">signal_cellular_alt</span>
+<span class="text-[10px] tracking-widest">LTE</span>
+<div class="flex items-center ml-0.5">
+<div class="w-5 h-2.5 border border-ink rounded-[2px] p-[1px] flex items-center">
+<div class="w-3 h-full bg-ink rounded-[1px]"></div>
+</div>
+<div class="w-[1.5px] h-1 bg-ink rounded-r-[1px]"></div>
+</div>
+</div>
+</header>
+<!-- 2. Shared TopAppBar -->
+<div class="flex justify-between items-center w-full px-4 h-14 bg-surface border-b border-on-surface shadow-[3px_3px_0px_0px_rgba(26,26,26,1)] z-20">
+<div class="flex items-center gap-2">
+<div class="icon-chip bg-butter retro-shadow-sm">
+<span class="material-symbols-outlined" style="font-size:20px;color:#1A1A1A;font-weight:500;font-variation-settings:'FILL' 0;">potted_plant</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline text-lg font-bold tracking-tight text-on-surface leading-none">Tree of Life</span>
+<span class="font-mono text-[9px] uppercase tracking-wider text-ink/70">ಕೃಷಿ ಮಾರ್ಗದರ್ಶಿ</span>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<!-- Bilingual toggle -->
+<button class="bg-mint text-ink font-mono text-xs font-bold px-2 py-1 retro-border retro-shadow-sm retro-btn hover:opacity-90 transition-opacity">
+          EN / ಕನ್ನಡ
+        </button>
+<!-- Bell button with dot -->
+<button aria-label="Notifications" class="icon-chip bg-peach retro-shadow-sm retro-btn relative hover:opacity-90">
+<span class="material-symbols-outlined" style="font-size:20px;color:#1A1A1A;font-weight:500;font-variation-settings:'FILL' 0;">notifications</span>
+<span class="absolute top-1 right-1 w-2 h-2 bg-coral rounded-full border border-ink"></span>
+</button>
+</div>
+</div>
+<!-- Ticker Marquee Strip -->
+<div class="w-full bg-butter border-b border-ink py-1 px-2 overflow-hidden whitespace-nowrap flex items-center gap-3 font-mono text-[10px] font-bold text-ink">
+<div class="flex gap-4 animate-none items-center">
+<span class="">KHARIF 2025</span>
+<span class="">✦</span>
+<span class="">BPT-5204 RICE MONITORING</span>
+<span class="">✦</span>
+<span class="">SAVANUR TALUK</span>
+<span class="">✦</span>
+<span class="">RAIN: 4.2mm YESTERDAY</span>
+</div>
+</div>
+<!-- Main Scrollable Content Area -->
+<div class="p-3.5 space-y-4 flex-1">
+<!-- 3. Greeting Hero Section -->
+<section class="bg-peach/50 p-3.5 retro-border retro-shadow relative overflow-hidden rounded-lg">
+<div class="flex justify-between items-start">
+<div>
+<div class="inline-flex items-center gap-1.5 font-mono text-[10px] text-ink/80 bg-white/70 px-1.5 py-0.5 rounded retro-border mb-1.5">
+<div class="icon-chip bg-white w-5 h-5" style="width:20px;height:20px;border-radius:2px;">
+<span class="material-symbols-outlined" style="font-size:14px;color:#1A1A1A;font-weight:500;font-variation-settings:'FILL' 0;">location_on</span>
+</div>
+<span class="">Haveri district · Kharif 2025</span>
+</div>
+<h1 class="font-headline text-2xl font-bold text-ink leading-tight">
+              Namaskara, <em class="italic text-coral font-serif font-bold">Ramesh</em>
+</h1>
+</div>
+<div class="w-11 h-11 bg-lavender rounded-lg retro-border retro-shadow-sm flex items-center justify-center font-mono font-bold text-base">
+            RM
+          </div>
+</div>
+<!-- Audio prompt button / Kannada voice helper pill -->
+<div class="mt-3 pt-2.5 border-t border-ink/20 flex items-center justify-between">
+<button class="flex items-center gap-2 bg-butter text-ink px-3 py-1.5 rounded font-mono text-xs font-bold retro-border retro-shadow-sm retro-btn w-full justify-center">
+<div class="icon-chip bg-butter">
+<span class="material-symbols-outlined" style="font-size:20px;color:#1A1A1A;font-weight:500;font-variation-settings:'FILL' 0;">volume_up</span>
+</div>
+<span class="">ಧ್ವನಿ ಸಹಾಯ (Voice Guide)</span>
+</button>
+</div>
+</section>
+<!-- 4. Quick Actions Row -->
+<section class="grid grid-cols-2 gap-2.5">
+<!-- Scan Button -->
+<button class="min-h-[50px] bg-coral text-ink retro-border retro-shadow retro-btn p-2.5 flex items-center justify-center gap-2 rounded-lg font-mono font-bold text-xs uppercase hover:opacity-95">
+<div class="icon-chip bg-coral">
+<span class="material-symbols-outlined" style="font-size:20px;color:#1A1A1A;font-weight:500;font-variation-settings:'FILL' 0;">photo_camera</span>
+</div>
+<div class="text-left leading-tight">
+<div class="">Scan Leaf</div>
+<span class="text-[9px] lowercase font-normal opacity-90 block">ರೋಗ ಪತ್ತೆ</span>
+</div>
+</button>
+<!-- View Farm Plan Button -->
+<button class="min-h-[50px] bg-mint text-ink retro-border retro-shadow retro-btn p-2.5 flex items-center justify-center gap-2 rounded-lg font-mono font-bold text-xs uppercase hover:opacity-95">
+<div class="icon-chip bg-mint">
+<span class="material-symbols-outlined" style="font-size:20px;color:#1A1A1A;font-weight:500;font-variation-settings:'FILL' 0;">bar_chart</span>
+</div>
+<div class="text-left leading-tight">
+<div class="">Farm Plan</div>
+<span class="text-[9px] lowercase font-normal opacity-90 block">ಯೋಜನೆ ನೋಡಿ</span>
+</div>
+</button>
+</section>
+<!-- 5. Retro-OS Sticker Window Card Stack -->
+<div class="space-y-4">
+<!-- Card 1: Retro OS Window - LAST DIAGNOSIS -->
+<article class="bg-white retro-border retro-shadow rounded-lg overflow-hidden">
+<!-- OS Title Bar -->
+<div class="bg-peach px-3 py-1.5 border-b border-ink flex items-center justify-between select-none">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-coral border border-ink"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-butter border border-ink"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-mint border border-ink"></span>
+</div>
+<div class="font-mono text-[10px] font-bold tracking-wider uppercase text-ink">
+              CASE #A-0142 ✦ LAST DIAGNOSIS
+            </div>
+<span class="font-mono text-[9px] text-ink font-bold">● REC</span>
+</div>
+<!-- Card Content -->
+<div class="p-3">
+<div class="flex gap-3">
+<!-- Pixelated / Retro Specimen thumbnail -->
+<div class="w-20 h-20 bg-cream retro-border flex-shrink-0 relative overflow-hidden rounded">
+<img class="w-full h-full object-cover" data-alt="A vintage macro agricultural specimen photo of a rice leaf displaying subtle brown rice blast lesion spots on a natural warm cream backdrop, styled with crisp edges and soft natural daylight suited for an Indian farming advisory log." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBPvZYW7UwyXZSeVS1FOhEAFrUemkilUYtwEPwBvSlOB4Z5GJy_PzdNj8iZr0x2w9Ss1i8IBOrMkbJsvL537onY8DFHdCvxCNCma179Vn_gDyWsvfmViyiVLOXbKHmgNIS3u-YBE9pglyfanUr-w4INHnW8KHIYkXLhh6fWfpXGNma4VNxuKi8Z2h9bPxBRA5M4stm09M9LwSFsf3g_gGBkQH6lqtVQD6R0q7dQp0OXkar1JTxcvmvitoPm4tm9xUWMZbA2kcmbHGA">
+<div class="absolute bottom-0 right-0 bg-ink text-white font-mono text-[8px] px-1">BPT-5204</div>
+</div>
+<!-- Diagnosis Metadata -->
+<div class="flex-1 flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-1">
+<span class="font-headline font-bold text-base leading-tight text-ink">Rice Blast</span>
+<span class="bg-butter font-mono text-[10px] font-bold px-1.5 py-0.5 rounded retro-border">Moderate</span>
+</div>
+<p class="font-mono text-[10px] text-ink/70">Sample: Plot 2B · 28 Sep 2025</p>
+</div>
+<div class="mt-2 flex items-center">
+<span class="bg-mint text-ink font-mono text-[10px] font-bold px-2 py-0.5 rounded retro-border inline-flex items-center gap-1">
+                    Tricyclazole applied ✓
+                  </span>
+</div>
+</div>
+</div>
+<!-- Follow-up leaf scan interactive bar -->
+<div class="mt-3 pt-2 border-t border-ink/20 flex items-center justify-between bg-cream/60 -mx-3 -mb-3 px-3 py-2">
+<div class="flex items-center gap-1 font-mono text-[11px] font-bold text-ink hover:underline cursor-pointer">
+<span class="">Tap for follow-up leaf scan</span>
+<span class="font-mono text-[12px] font-bold">→</span>
+</div>
+<button class="icon-chip bg-white hover:bg-butter retro-btn" title="Audio Diagnosis">
+<span class="material-symbols-outlined" style="font-size:20px;color:#1A1A1A;font-weight:500;font-variation-settings:'FILL' 0;">volume_up</span>
+</button>
+</div>
+</div>
+</article>
+<!-- Card 2: Retro OS Window - CASH FLOW -->
+<article class="bg-lavender/30 retro-border retro-shadow rounded-lg overflow-hidden w-full max-w-[358px] mx-auto" id="finance-card">
+  <!-- OS Title Bar -->
+  <div class="bg-lavender px-3 py-1.5 border-b border-ink flex items-center justify-between select-none">
+    <div class="flex items-center gap-1.5">
+      <span class="w-2.5 h-2.5 rounded-full bg-coral border border-ink inline-block"></span>
+      <span class="w-2.5 h-2.5 rounded-full bg-butter border border-ink inline-block"></span>
+      <span class="w-2.5 h-2.5 rounded-full bg-mint border border-ink inline-block"></span>
+    </div>
+    <div class="font-mono text-[10px] font-bold tracking-wider uppercase text-ink">
+      FINANCE.EXE ✦ CASH FLOW
+    </div>
+    <span class="font-mono text-[9px] text-ink font-bold">2025</span>
+  </div>
+
+  <!-- Body -->
+  <div class="p-4 bg-white flex flex-col gap-3.5">
+    <!-- 1) HEADER ROW -->
+    <div>
+      <div class="flex justify-between items-baseline gap-1">
+        <div class="flex items-baseline gap-1.5 flex-wrap">
+          <span class="font-mono text-[32px] leading-none font-bold text-ink tracking-tight">₹12,400</span>
+          <span class="font-mono text-[14px] font-bold text-coral">short in July</span>
+        </div>
+        <span class="font-mono text-[11px] bg-peach px-2 py-0.5 rounded retro-border font-bold text-ink whitespace-nowrap">Pre-harvest dip</span>
+      </div>
+      <p class="font-body text-[13px] text-ink/70 mt-1 leading-snug">Fertilizer peak overlaps with paddy weeding.</p>
+    </div>
+
+    <!-- 2) SEGMENTED TOGGLE -->
+    <div class="w-full h-9 retro-border rounded flex overflow-hidden font-mono text-sm" id="cashflow-toggle">
+      <button id="toggle-balance" onclick="switchView('balance')" class="flex-1 bg-butter font-bold text-ink flex items-center justify-center border-r border-ink text-xs transition-colors">
+        [ Money in hand ]
+      </button>
+      <button id="toggle-inout" onclick="switchView('inout')" class="flex-1 bg-white font-medium text-ink flex items-center justify-center text-xs transition-colors hover:bg-cream">
+        [ Money in / out ]
+      </button>
+    </div>
+
+    <!-- 3) 12-MONTH CHART (Height ~190px) -->
+    <div class="relative bg-cream retro-border rounded p-2 pt-5 overflow-hidden" style="min-height: 195px;">
+      <!-- Y-Axis Labels -->
+      <div class="absolute left-1 top-2 bottom-6 flex flex-col justify-between text-[9px] font-mono text-ink/70 pointer-events-none select-none z-0">
+        <span class="">₹60k</span>
+        <span class="-mt-3">₹30k</span>
+        <span class="mb-6">₹0</span>
+      </div>
+
+      <!-- Gridlines -->
+      <div class="absolute left-8 right-2 top-4 border-b border-dashed border-ink/20 pointer-events-none"></div>
+      <div class="absolute left-8 right-2 top-[62px] border-b border-dashed border-ink/20 pointer-events-none"></div>
+
+      <!-- Safety Level Line (₹5k) with tag -->
+      <div class="absolute left-8 right-2 top-[102px] border-b border-dashed border-ink z-10 pointer-events-none">
+        <span class="absolute right-0 -top-3 bg-butter text-ink font-mono text-[9px] px-1 py-0.2 rounded-[2px] retro-border font-bold pointer-events-auto">
+          SAFETY ₹5k
+        </span>
+      </div>
+
+      <!-- Solid ₹0 Baseline -->
+      <div class="absolute left-8 right-2 top-[115px] border-b-[1.5px] border-ink z-10 pointer-events-none"></div>
+
+      <!-- Below ₹0 Shortfall Hatched / Tinted Band -->
+      <div class="absolute left-8 right-2 top-[116.5px] bottom-6 bg-coral/10 border-t border-dashed border-coral/40 pointer-events-none flex items-center px-1.5" style="background-image: repeating-linear-gradient(45deg, rgba(255,90,122,0.12), rgba(255,90,122,0.12) 3px, transparent 3px, transparent 6px);">
+        <span class="font-mono text-[8px] font-extrabold tracking-wider text-coral/80 select-none">SHORTFALL</span>
+      </div>
+
+      <!-- Balance View Chart (12 Months Apr-Mar) -->
+      <div id="chart-balance-view" class="relative pl-8 pr-1 flex justify-between items-stretch h-[170px] select-none">
+        <!-- Apr (22k) -->
+        <div onclick="selectMonth('Apr', '+₹22.0k', 'mint', this)" class="cursor-pointer flex flex-col items-center justify-end relative h-full w-[16px] group">
+          <div class="absolute top-[70px] w-full bg-mint retro-border rounded-t-[1px] transition-all hover:opacity-80" style="height: 45px;"></div>
+          <div class="absolute bottom-0 flex flex-col items-center">
+            <span class="font-mono text-[10px] text-ink font-medium">A</span>
+          </div>
+        </div>
+
+        <!-- May (28k) -->
+        <div onclick="selectMonth('May', '+₹28.0k', 'mint', this)" class="cursor-pointer flex flex-col items-center justify-end relative h-full w-[16px] group">
+          <div class="absolute top-[57px] w-full bg-mint retro-border rounded-t-[1px] transition-all hover:opacity-80" style="height: 58px;"></div>
+          <div class="absolute bottom-0 flex flex-col items-center">
+            <span class="font-mono text-[10px] text-ink font-medium">M</span>
+          </div>
+        </div>
+
+        <!-- Jun (19k) -->
+        <div onclick="selectMonth('Jun', '+₹19.0k', 'mint', this)" class="cursor-pointer flex flex-col items-center justify-end relative h-full w-[16px] group">
+          <div class="absolute top-[76px] w-full bg-mint retro-border rounded-t-[1px] transition-all hover:opacity-80" style="height: 39px;"></div>
+          <div class="absolute bottom-0 flex flex-col items-center">
+            <span class="font-mono text-[10px] text-ink font-medium">J</span>
+          </div>
+        </div>
+
+        <!-- Jul (-12.4k) [DEFAULT SELECTED] -->
+        <div id="bar-jul" onclick="selectMonth('Jul', '-₹12.4k', 'coral', this)" class="cursor-pointer flex flex-col items-center justify-end relative h-full w-[16px] group z-20">
+          <!-- Value Label Chip hanging 6px below shortfall bar -->
+          <div id="val-chip" class="absolute top-[148px] bg-white retro-border shadow-[1px_1px_0px_#1A1A1A] px-1 py-0.5 rounded-[2px] font-mono text-[10px] font-bold text-coral whitespace-nowrap z-30">
+            −₹12.4k
+          </div>
+          <!-- Bar below 0 line -->
+          <div id="selected-bar-shape" class="absolute top-[116.5px] w-full bg-coral border-[2px] border-ink rounded-b-[1px] shadow-[2px_2px_0px_#1A1A1A]" style="height: 25px;"></div>
+          <!-- Month tag -->
+          <div class="absolute bottom-0 flex flex-col items-center">
+            <span id="month-jul-tag" class="bg-ink text-white px-1 py-0.2 text-[9px] font-mono font-bold rounded-[2px] leading-tight">JUL</span>
+          </div>
+        </div>
+
+        <!-- Aug (-8.1k) -->
+        <div onclick="selectMonth('Aug', '-₹8.1k', 'coral', this)" class="cursor-pointer flex flex-col items-center justify-end relative h-full w-[16px] group">
+          <div class="absolute top-[116.5px] w-full bg-coral retro-border rounded-b-[1px] transition-all hover:opacity-80" style="height: 16px;"></div>
+          <div class="absolute bottom-0 flex flex-col items-center">
+            <span class="font-mono text-[10px] text-ink font-medium">A</span>
+          </div>
+        </div>
+
+        <!-- Sep (3.6k - low) -->
+        <div onclick="selectMonth('Sep', '+₹3.6k', 'orange', this)" class="cursor-pointer flex flex-col items-center justify-end relative h-full w-[16px] group">
+          <div class="absolute top-[107px] w-full bg-orange retro-border rounded-t-[1px] transition-all hover:opacity-80" style="height: 8px;"></div>
+          <div class="absolute bottom-0 flex flex-col items-center">
+            <span class="font-mono text-[10px] text-ink font-medium">S</span>
+          </div>
+        </div>
+
+        <!-- Oct (41.2k) -->
+        <div onclick="selectMonth('Oct', '+₹41.2k', 'mint', this)" class="cursor-pointer flex flex-col items-center justify-end relative h-full w-[16px] group">
+          <div class="absolute top-[30px] w-full bg-mint retro-border rounded-t-[1px] transition-all hover:opacity-80" style="height: 85px;"></div>
+          <div class="absolute bottom-0 flex flex-col items-center">
+            <span class="font-mono text-[10px] text-ink font-medium">O</span>
+          </div>
+        </div>
+
+        <!-- Nov (58.0k) -->
+        <div onclick="selectMonth('Nov', '+₹58.0k', 'mint', this)" class="cursor-pointer flex flex-col items-center justify-end relative h-full w-[16px] group">
+          <div class="absolute top-[2px] w-full bg-mint retro-border rounded-t-[1px] transition-all hover:opacity-80" style="height: 113px;"></div>
+          <div class="absolute bottom-0 flex flex-col items-center">
+            <span class="font-mono text-[10px] text-ink font-medium">N</span>
+          </div>
+        </div>
+
+        <!-- Dec (52.5k) -->
+        <div onclick="selectMonth('Dec', '+₹52.5k', 'mint', this)" class="cursor-pointer flex flex-col items-center justify-end relative h-full w-[16px] group">
+          <div class="absolute top-[13px] w-full bg-mint retro-border rounded-t-[1px] transition-all hover:opacity-80" style="height: 102px;"></div>
+          <div class="absolute bottom-0 flex flex-col items-center">
+            <span class="font-mono text-[10px] text-ink font-medium">D</span>
+          </div>
+        </div>
+
+        <!-- Jan (47.3k) -->
+        <div onclick="selectMonth('Jan', '+₹47.3k', 'mint', this)" class="cursor-pointer flex flex-col items-center justify-end relative h-full w-[16px] group">
+          <div class="absolute top-[23px] w-full bg-mint retro-border rounded-t-[1px] transition-all hover:opacity-80" style="height: 92px;"></div>
+          <div class="absolute bottom-0 flex flex-col items-center">
+            <span class="font-mono text-[10px] text-ink font-medium">J</span>
+          </div>
+        </div>
+
+        <!-- Feb (39.8k) -->
+        <div onclick="selectMonth('Feb', '+₹39.8k', 'mint', this)" class="cursor-pointer flex flex-col items-center justify-end relative h-full w-[16px] group">
+          <div class="absolute top-[38px] w-full bg-mint retro-border rounded-t-[1px] transition-all hover:opacity-80" style="height: 77px;"></div>
+          <div class="absolute bottom-0 flex flex-col items-center">
+            <span class="font-mono text-[10px] text-ink font-medium">F</span>
+          </div>
+        </div>
+
+        <!-- Mar (30.1k) -->
+        <div onclick="selectMonth('Mar', '+₹30.1k', 'mint', this)" class="cursor-pointer flex flex-col items-center justify-end relative h-full w-[16px] group">
+          <div class="absolute top-[57px] w-full bg-mint retro-border rounded-t-[1px] transition-all hover:opacity-80" style="height: 58px;"></div>
+          <div class="absolute bottom-0 flex flex-col items-center">
+            <span class="font-mono text-[10px] text-ink font-medium">M</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Diverging Money In / Out View (Hidden by default) -->
+      <div id="chart-inout-view" class="hidden relative pl-8 pr-1 flex justify-between items-stretch h-[170px] select-none">
+        <!-- 12 months pair bars (Mint: In, Orange: Out) -->
+        <div class="flex flex-col items-center justify-end relative h-full w-[16px]">
+          <div class="absolute top-[55px] w-[7px] left-0 bg-mint retro-border" style="height: 60px;"></div>
+          <div class="absolute top-[116.5px] w-[7px] right-0 bg-orange retro-border" style="height: 25px;"></div>
+          <span class="absolute bottom-0 font-mono text-[10px] text-ink font-medium">A</span>
+        </div>
+        <div class="flex flex-col items-center justify-end relative h-full w-[16px]">
+          <div class="absolute top-[60px] w-[7px] left-0 bg-mint retro-border" style="height: 55px;"></div>
+          <div class="absolute top-[116.5px] w-[7px] right-0 bg-orange retro-border" style="height: 32px;"></div>
+          <span class="absolute bottom-0 font-mono text-[10px] text-ink font-medium">M</span>
+        </div>
+        <div class="flex flex-col items-center justify-end relative h-full w-[16px]">
+          <div class="absolute top-[75px] w-[7px] left-0 bg-mint retro-border" style="height: 40px;"></div>
+          <div class="absolute top-[116.5px] w-[7px] right-0 bg-orange retro-border" style="height: 35px;"></div>
+          <span class="absolute bottom-0 font-mono text-[10px] text-ink font-medium">J</span>
+        </div>
+        <div class="flex flex-col items-center justify-end relative h-full w-[16px]">
+          <div class="absolute top-[90px] w-[7px] left-0 bg-mint retro-border" style="height: 25px;"></div>
+          <div class="absolute top-[116.5px] w-[7px] right-0 bg-orange retro-border" style="height: 38px;"></div>
+          <span class="absolute bottom-0 font-mono text-[10px] text-coral font-bold">J</span>
+        </div>
+        <div class="flex flex-col items-center justify-end relative h-full w-[16px]">
+          <div class="absolute top-[85px] w-[7px] left-0 bg-mint retro-border" style="height: 30px;"></div>
+          <div class="absolute top-[116.5px] w-[7px] right-0 bg-orange retro-border" style="height: 28px;"></div>
+          <span class="absolute bottom-0 font-mono text-[10px] text-ink font-medium">A</span>
+        </div>
+        <div class="flex flex-col items-center justify-end relative h-full w-[16px]">
+          <div class="absolute top-[80px] w-[7px] left-0 bg-mint retro-border" style="height: 35px;"></div>
+          <div class="absolute top-[116.5px] w-[7px] right-0 bg-orange retro-border" style="height: 22px;"></div>
+          <span class="absolute bottom-0 font-mono text-[10px] text-ink font-medium">S</span>
+        </div>
+        <div class="flex flex-col items-center justify-end relative h-full w-[16px]">
+          <div class="absolute top-[35px] w-[7px] left-0 bg-mint retro-border" style="height: 80px;"></div>
+          <div class="absolute top-[116.5px] w-[7px] right-0 bg-orange retro-border" style="height: 18px;"></div>
+          <span class="absolute bottom-0 font-mono text-[10px] text-ink font-medium">O</span>
+        </div>
+        <div class="flex flex-col items-center justify-end relative h-full w-[16px]">
+          <div class="absolute top-[15px] w-[7px] left-0 bg-mint retro-border" style="height: 100px;"></div>
+          <div class="absolute top-[116.5px] w-[7px] right-0 bg-orange retro-border" style="height: 20px;"></div>
+          <span class="absolute bottom-0 font-mono text-[10px] text-ink font-medium">N</span>
+        </div>
+        <div class="flex flex-col items-center justify-end relative h-full w-[16px]">
+          <div class="absolute top-[25px] w-[7px] left-0 bg-mint retro-border" style="height: 90px;"></div>
+          <div class="absolute top-[116.5px] w-[7px] right-0 bg-orange retro-border" style="height: 20px;"></div>
+          <span class="absolute bottom-0 font-mono text-[10px] text-ink font-medium">D</span>
+        </div>
+        <div class="flex flex-col items-center justify-end relative h-full w-[16px]">
+          <div class="absolute top-[30px] w-[7px] left-0 bg-mint retro-border" style="height: 85px;"></div>
+          <div class="absolute top-[116.5px] w-[7px] right-0 bg-orange retro-border" style="height: 18px;"></div>
+          <span class="absolute bottom-0 font-mono text-[10px] text-ink font-medium">J</span>
+        </div>
+        <div class="flex flex-col items-center justify-end relative h-full w-[16px]">
+          <div class="absolute top-[40px] w-[7px] left-0 bg-mint retro-border" style="height: 75px;"></div>
+          <div class="absolute top-[116.5px] w-[7px] right-0 bg-orange retro-border" style="height: 16px;"></div>
+          <span class="absolute bottom-0 font-mono text-[10px] text-ink font-medium">F</span>
+        </div>
+        <div class="flex flex-col items-center justify-end relative h-full w-[16px]">
+          <div class="absolute top-[50px] w-[7px] left-0 bg-mint retro-border" style="height: 65px;"></div>
+          <div class="absolute top-[116.5px] w-[7px] right-0 bg-orange retro-border" style="height: 22px;"></div>
+          <span class="absolute bottom-0 font-mono text-[10px] text-ink font-medium">M</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4) LEGEND ROW -->
+    <div class="flex items-center justify-between font-mono text-[10px] text-ink px-1">
+      <div class="flex items-center gap-1.5">
+        <span class="w-3 h-3 bg-mint border border-ink rounded-[2px] inline-block"></span>
+        <span class="font-medium">Safe (≥₹5k)</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="w-3 h-3 bg-orange border border-ink rounded-[2px] inline-block"></span>
+        <span class="font-medium">Low (&lt;₹5k)</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="w-3 h-3 bg-coral border border-ink rounded-[2px] inline-block"></span>
+        <span class="font-bold text-coral">Shortfall</span>
+      </div>
+    </div>
+
+    <!-- 5) TWO STAT TILES -->
+    <div class="grid grid-cols-2 gap-2.5">
+      <!-- Left: Lowest Point -->
+      <div class="bg-pink retro-border shadow-[2px_2px_0px_#1A1A1A] p-2 rounded">
+        <span class="font-mono text-[9px] uppercase font-bold text-ink block leading-none">LOWEST POINT</span>
+        <div class="font-mono text-[18px] font-bold text-ink mt-1 leading-tight">−₹12.4k</div>
+        <span class="font-mono text-[11px] text-ink/80 block mt-0.5">July</span>
+      </div>
+      <!-- Right: Recovers -->
+      <div class="bg-mint retro-border shadow-[2px_2px_0px_#1A1A1A] p-2 rounded">
+        <span class="font-mono text-[9px] uppercase font-bold text-ink block leading-none">RECOVERS</span>
+        <div class="font-mono text-[18px] font-bold text-ink mt-1 leading-tight">+₹41.2k</div>
+        <span class="font-mono text-[11px] text-ink/80 block mt-0.5">Oct harvest</span>
+      </div>
+    </div>
+
+    <!-- 6) ACTIONS -->
+    <div class="space-y-2 mt-0.5">
+      <button class="w-full h-12 bg-coral text-ink p-2 px-3 retro-border shadow-[2px_2px_0px_#1A1A1A] rounded font-mono text-sm font-bold flex items-center justify-between retro-btn hover:opacity-95">
+        <div class="w-7 h-7 bg-white border border-ink rounded flex items-center justify-center flex-shrink-0">
+          <span class="material-symbols-outlined text-[18px] text-ink">warning</span>
+        </div>
+        <span class="font-bold text-[14px] text-ink tracking-tight">Plan for July</span>
+        <span class="material-symbols-outlined text-[18px] text-ink font-bold">arrow_forward</span>
+      </button>
+      <div class="text-center">
+        <a href="#full-plan" class="font-mono text-[12px] font-bold text-ink hover:underline inline-block">
+          See full 12-month plan →
+        </a>
+      </div>
+    </div>
+
+    <!-- 7) FOOTER -->
+    <div class="text-center pt-1 border-t border-ink/10">
+      <span class="font-mono text-[10px] text-ink/60 block">
+        Projection from your farm plan · stored only on this phone
+      </span>
+    </div>
+  </div>
+</article>
+<!-- Card 3: Retro OS Window - DISEASE ALERT -->
+<article class="bg-orange retro-border retro-shadow rounded-lg overflow-hidden">
+<!-- OS Title Bar -->
+<div class="bg-ink text-white px-3 py-1.5 border-b border-ink flex items-center justify-between select-none">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-coral"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-butter"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-mint"></span>
+</div>
+<div class="font-mono text-[10px] font-bold tracking-wider uppercase text-butter">
+              CRITICAL NOTICE ✦ DISEASE ALERT
+            </div>
+<span class="font-mono text-[9px] bg-coral text-ink px-1 rounded font-bold">LIVE</span>
+</div>
+<div class="p-3 text-ink">
+<div class="flex items-start justify-between gap-2">
+<div class="flex items-center gap-2 font-headline font-bold text-base text-ink">
+<div class="icon-chip bg-butter">
+<span class="material-symbols-outlined" style="font-size:20px;color:#1A1A1A;font-weight:500;font-variation-settings:'FILL' 0;">warning</span>
+</div>
+<span class="">Rice Blast rising in Haveri</span>
+</div>
+<span class="bg-white font-mono text-[9px] font-extrabold uppercase px-1.5 py-0.5 retro-border rounded">REGIONAL</span>
+</div>
+<p class="font-body text-xs mt-1.5 font-medium leading-relaxed">
+              12 cases verified this week. Preventive fungicide spray strongly advised across Savanur &amp; Ranebennur taluks.
+            </p>
+<div class="mt-3 flex items-center gap-2">
+<button class="flex-1 bg-white text-ink py-1.5 px-2.5 rounded retro-border retro-shadow-sm retro-btn font-mono text-xs font-bold flex items-center justify-center gap-2">
+<div class="icon-chip bg-white">
+<span class="material-symbols-outlined" style="font-size:20px;color:#1A1A1A;font-weight:500;font-variation-settings:'FILL' 0;">volume_up</span>
+</div>
+<span class="">Listen in Kannada</span>
+</button>
+<button class="icon-chip bg-butter retro-shadow-sm retro-btn" title="Share Alert">
+<span class="material-symbols-outlined" style="font-size:20px;color:#1A1A1A;font-weight:500;font-variation-settings:'FILL' 0;">share</span>
+</button>
+</div>
+</div>
+</article>
+<!-- Card 4: Retro OS Window - TODAY’S PRICE -->
+<article class="bg-white retro-border retro-shadow rounded-lg overflow-hidden">
+<!-- OS Title Bar -->
+<div class="bg-butter px-3 py-1.5 border-b border-ink flex items-center justify-between select-none">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-coral border border-ink"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-butter border border-ink"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-mint border border-ink"></span>
+</div>
+<div class="font-mono text-[10px] font-bold tracking-wider uppercase text-ink">
+              MANDI.DAT ✦ TODAY’S PRICE
+            </div>
+<span class="font-mono text-[9px] text-ink font-bold">11:00 AM</span>
+</div>
+<div class="p-3">
+<div class="flex justify-between items-start">
+<div>
+<div class="flex items-center gap-1.5 mb-0.5">
+<div class="icon-chip bg-cream" style="width:22px;height:22px;">
+<span class="material-symbols-outlined" style="font-size:16px;color:#1A1A1A;font-weight:500;font-variation-settings:'FILL' 0;">grass</span>
+</div>
+<span class="font-mono text-xs font-bold uppercase tracking-tight text-ink/70">Rice (BPT-5204)</span>
+</div>
+<h3 class="font-headline text-base font-bold text-ink">Haveri APMC Market</h3>
+</div>
+<span class="bg-mint text-ink font-mono text-[10px] font-bold px-1.5 py-0.5 rounded retro-border inline-flex items-center gap-1">
+<div class="icon-chip bg-mint w-4 h-4" style="width:18px;height:18px;border-radius:2px;">
+<span class="material-symbols-outlined" style="font-size:14px;color:#1A1A1A;font-weight:500;font-variation-settings:'FILL' 0;">trending_up</span>
+</div>
+                +₹40 yesterday
+              </span>
+</div>
+<!-- Price showcase -->
+<div class="mt-2 flex items-baseline gap-2">
+<span class="font-mono text-3xl font-extrabold text-ink tracking-tight">₹2,180</span>
+<span class="font-mono text-xs text-ink/80 font-bold">/ quintal</span>
+</div>
+<!-- MSP comparison benchmark -->
+<div class="mt-2.5 p-2 bg-cream rounded retro-border flex items-center justify-between text-xs">
+<div class="flex items-center gap-1.5">
+<span class="font-mono font-bold text-ink">₹2,300 MSP</span>
+<span class="bg-orange text-ink font-mono text-[9px] px-1 py-0.2 rounded retro-border font-bold">theoretical</span>
+</div>
+<span class="font-mono text-[10px] text-ink/70">-₹120 vs MSP</span>
+</div>
+<!-- Quick compare link -->
+<div class="mt-3 pt-2 border-t border-ink/20 flex items-center justify-between">
+<a class="font-mono text-[11px] font-bold text-ink flex items-center gap-1 hover:text-coral transition-colors" href="#mandi">
+<div class="icon-chip bg-cream" style="width:20px;height:20px;">
+<span class="material-symbols-outlined" style="font-size:14px;color:#1A1A1A;font-weight:500;font-variation-settings:'FILL' 0;">compare_arrows</span>
+</div>
+<span class="">Compare Davangere &amp; Mudhol mandis</span>
+</a>
+<span class="font-mono text-xs text-ink">→</span>
+</div>
+</div>
+</article>
+</div>
+<!-- Giant Retro Pixel Wordmark Footer Block -->
+<footer class="bg-coral p-5 retro-border retro-shadow rounded-lg text-center mt-6">
+<div class="font-mono text-xs uppercase tracking-widest text-ink font-extrabold mb-1">Empowering Karnataka Farmers</div>
+<div class="font-mono font-extrabold text-3xl tracking-tighter text-ink leading-none">
+          TREE OF LIFE
+        </div>
+<div class="font-headline italic text-sm text-ink/90 mt-1">Reliable intelligence for resilient yields</div>
+<div class="mt-3 inline-block font-mono text-[10px] bg-white text-ink px-2 py-0.5 rounded retro-border font-bold">
+          v2.4-kharif · Davangere Hub
+        </div>
+</footer>
+</div>
+<!-- 6. Shared Bottom Navigation Bar (Mandatory Shell Execution) -->
+<!-- style_shell_layout: fixed bottom-0 left-0 right-0 w-full max-w-[390px] mx-auto z-50 flex justify-between items-center px-2 py-1 -->
+<nav class="fixed bottom-0 left-0 right-0 w-full max-w-[390px] mx-auto z-50 flex justify-between items-center px-2 py-1 bg-surface border-t border-on-surface shadow-[0px_-2px_0px_0px_rgba(26,26,26,1)]">
+<!-- Home Tab (ACTIVE) -->
+<!-- style_active_navigation applied: bg-surface-variant text-on-surface border border-on-surface rounded shadow-[1px_1px_0px_0px_rgba(26,26,26,1)] -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full bg-surface-variant text-on-surface border border-on-surface rounded shadow-[1px_1px_0px_0px_rgba(26,26,26,1)] p-1 active:translate-x-[1px] active:translate-y-[1px] duration-100" href="#home">
+<div class="icon-chip bg-surface-variant" style="border:none;">
+<span class="material-symbols-outlined" style="font-size:20px;color:#1A1A1A;font-weight:500;font-variation-settings:'FILL' 0;">home</span>
+</div>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Home</span>
+</a>
+<!-- Scan Tab -->
+<!-- style_inactive_navigation applied -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full text-on-surface-variant p-1 hover:bg-surface-variant active:translate-x-[1px] active:translate-y-[1px] duration-100 transition-opacity" href="#scan">
+<div class="icon-chip bg-transparent" style="border:none;">
+<span class="material-symbols-outlined" style="font-size:20px;color:#1A1A1A;font-weight:500;font-variation-settings:'FILL' 0;">document_scanner</span>
+</div>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Scan</span>
+</a>
+<!-- Plan Tab -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full text-on-surface-variant p-1 hover:bg-surface-variant active:translate-x-[1px] active:translate-y-[1px] duration-100 transition-opacity" href="#plan">
+<div class="icon-chip bg-transparent" style="border:none;">
+<span class="material-symbols-outlined" style="font-size:20px;color:#1A1A1A;font-weight:500;font-variation-settings:'FILL' 0;">calendar_today</span>
+</div>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Plan</span>
+</a>
+<!-- Market Tab -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full text-on-surface-variant p-1 hover:bg-surface-variant active:translate-x-[1px] active:translate-y-[1px] duration-100 transition-opacity" href="#market">
+<div class="icon-chip bg-transparent" style="border:none;">
+<span class="material-symbols-outlined" style="font-size:20px;color:#1A1A1A;font-weight:500;font-variation-settings:'FILL' 0;">storefront</span>
+</div>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Market</span>
+</a>
+<!-- Alerts Tab -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full text-on-surface-variant p-1 hover:bg-surface-variant active:translate-x-[1px] active:translate-y-[1px] duration-100 transition-opacity relative" href="#alerts">
+<div class="icon-chip bg-transparent" style="border:none;">
+<span class="material-symbols-outlined" style="font-size:20px;color:#1A1A1A;font-weight:500;font-variation-settings:'FILL' 0;">notifications</span>
+</div>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Alerts</span>
+<span class="absolute top-1.5 right-4 w-2 h-2 bg-coral rounded-full border border-ink"></span>
+</a>
+</nav>
+</main>
+
+
+</body></html>

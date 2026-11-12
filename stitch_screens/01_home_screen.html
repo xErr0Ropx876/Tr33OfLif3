@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>Tree of Life — Home Screen (Stitch Mobile UI)</title>
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Public+Sans:wght@600;700;800&display=swap" rel="stylesheet"/>
+  <!-- Material Symbols Outlined -->
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            cream: "#FFFBEA",
+            ink: "#1A1A1A",
+            "pastel-pink": "#FFD1DC",
+            "pastel-mint": "#C7F3D6",
+            "pastel-lavender": "#E5DEFF",
+            "pastel-peach": "#FFD8B8",
+            "pastel-butter": "#FFE9A8",
+            "hot-coral": "#FF6B6B",
+            surface: "#FFFBEA",
+            "surface-variant": "#FFE9A8"
+          },
+          fontFamily: {
+            headline: ["Public Sans", "sans-serif"],
+            display: ["Playfair Display", "serif"],
+            mono: ["JetBrains Mono", "monospace"],
+            body: ["Inter", "sans-serif"],
+            label: ["Public Sans", "sans-serif"]
+          },
+          boxShadow: {
+            'sticker': '3px 3px 0px 0px #1A1A1A',
+            'sticker-sm': '2px 2px 0px 0px #1A1A1A'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #EAE6DC;
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      padding: 24px;
+      display: flex;
+      justify-content: center;
+    }
+    .mobile-frame {
+      width: 390px;
+      min-height: 844px;
+      background-color: #FFFBEA;
+      border: 2px solid #1A1A1A;
+      box-shadow: 6px 6px 0px #1A1A1A;
+      border-radius: 20px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    @keyframes marqueeSlide {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .marquee-track {
+      display: inline-flex;
+      animation: marqueeSlide 18s linear infinite;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 390px Mobile Device Frame for Stitch Studio -->
+  <div class="mobile-frame">
+
+    <!-- Status Bar Safe Padding + Top App Bar -->
+    <header class="bg-white border-b border-ink pt-7 pb-2 px-3 shadow-sticker-sm sticky top-0 z-30">
+      <div class="flex items-center justify-between">
+        <!-- Logo & Title -->
+        <div class="flex items-center gap-2">
+          <div class="w-9 h-9 bg-pastel-mint border border-ink rounded shadow-sticker-sm flex items-center justify-center">
+            <span class="material-symbols-outlined text-ink text-xl">eco</span>
+          </div>
+          <div>
+            <h1 class="font-headline font-bold text-sm text-ink leading-tight">Tree of Life</h1>
+            <p class="font-mono text-[10px] text-stone-600">Krishi Intelligence · Haveri</p>
+          </div>
+        </div>
+
+        <!-- Role, Dark Mode & Language Controls -->
+        <div class="flex items-center gap-1.5">
+          <span class="bg-pastel-lavender border border-ink px-2 py-0.5 rounded text-[10px] font-mono font-bold text-ink">FARMER</span>
+          <button class="w-8 h-8 bg-pastel-butter border border-ink rounded shadow-sticker-sm flex items-center justify-center active:translate-x-0.5 active:translate-y-0.5" title="Toggle Theme">
+            <span class="material-symbols-outlined text-ink text-base">dark_mode</span>
+          </button>
+          <button class="bg-pastel-butter border border-ink px-2 py-1 rounded shadow-sticker-sm font-mono text-[11px] font-bold text-ink active:translate-x-0.5 active:translate-y-0.5">
+            EN / ಕನ್ನಡ
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Scrollable Screen Content -->
+    <main class="flex-1 p-3.5 space-y-3.5 overflow-y-auto">
+
+      <!-- Marquee Ticker Strip -->
+      <div class="bg-pastel-butter border border-ink rounded p-1.5 overflow-hidden flex items-center shadow-sticker-sm">
+        <div class="w-5 h-5 bg-ink text-pastel-butter rounded flex items-center justify-center mr-2 shrink-0">
+          <span class="material-symbols-outlined text-xs">play_arrow</span>
+        </div>
+        <div class="overflow-hidden whitespace-nowrap w-full">
+          <div class="marquee-track font-mono text-xs font-bold text-ink">
+            <span>[ LIVE ] HAVERI APMC PADDY: ₹2,180 (+₹40) :: WEATHER: HEAVY RAIN EXPECTED IN NEXT 3 DAYS :: PMFBY ENROLLMENT DEADLINE: 15 DAYS LEFT ✦&nbsp;</span>
+            <span>[ LIVE ] HAVERI APMC PADDY: ₹2,180 (+₹40) :: WEATHER: HEAVY RAIN EXPECTED IN NEXT 3 DAYS :: PMFBY ENROLLMENT DEADLINE: 15 DAYS LEFT ✦&nbsp;</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Window 1: KRISHI_PROFILE.SYS -->
+      <section class="bg-white border border-ink rounded-md shadow-sticker overflow-hidden">
+        <div class="bg-pastel-butter border-b border-ink px-2.5 py-1.5 flex items-center justify-between">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-hot-coral border border-ink"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-pastel-butter border border-ink"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-pastel-mint border border-ink"></span>
+            <span class="font-mono text-xs font-bold text-ink ml-1 tracking-wide">KRISHI_PROFILE.SYS</span>
+          </div>
+          <span class="bg-pastel-mint border border-ink px-2 py-0.5 rounded text-[10px] font-mono font-black text-ink">ONLINE</span>
+        </div>
+        <div class="p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-14 h-14 rounded-full bg-pastel-peach border-2 border-ink shadow-sticker-sm flex items-center justify-center">
+                <span class="material-symbols-outlined text-ink text-3xl">agriculture</span>
+              </div>
+              <div>
+                <h2 class="font-headline font-bold text-base text-ink">Namaskara, Ramesh Gowda</h2>
+                <p class="font-body text-xs text-stone-700 font-medium">Haveri Cluster · 3 Acres (Paddy &amp; Cane)</p>
+              </div>
+            </div>
+            <button class="w-10 h-10 bg-pastel-lavender border border-ink rounded shadow-sticker-sm flex items-center justify-center">
+              <span class="material-symbols-outlined text-ink text-lg">settings</span>
+            </button>
+          </div>
+
+          <div class="flex gap-2">
+            <span class="bg-pastel-mint/50 border border-ink px-2 py-0.5 rounded text-[11px] font-mono font-bold text-ink">[ KHARIF 2025 ACTIVE ]</span>
+            <span class="bg-pastel-butter border border-ink px-2 py-0.5 rounded text-[11px] font-mono font-bold text-ink">[ SOIL MOISTURE 78% ]</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Primary Action Buttons (2 Columns) -->
+      <div class="grid grid-cols-2 gap-3">
+        <button class="bg-hot-coral border border-ink rounded-md p-3 shadow-sticker text-left hover:-translate-y-0.5 transition active:translate-x-0.5 active:translate-y-0.5">
+          <div class="w-8 h-8 rounded-full bg-white border border-ink flex items-center justify-center mb-2 shadow-sticker-sm">
+            <span class="material-symbols-outlined text-ink text-lg">photo_camera</span>
+          </div>
+          <div class="font-headline font-bold text-sm text-ink">Scan Crop Leaf</div>
+          <div class="font-body text-[11px] text-ink/80 leading-tight mt-0.5">Instant disease diagnosis with phone camera</div>
+        </button>
+
+        <button class="bg-pastel-mint border border-ink rounded-md p-3 shadow-sticker text-left hover:-translate-y-0.5 transition active:translate-x-0.5 active:translate-y-0.5">
+          <div class="w-8 h-8 rounded-full bg-white border border-ink flex items-center justify-center mb-2 shadow-sticker-sm">
+            <span class="material-symbols-outlined text-ink text-lg">calendar_today</span>
+          </div>
+          <div class="font-headline font-bold text-sm text-ink">12-Mo Farm Plan</div>
+          <div class="font-body text-[11px] text-ink/80 leading-tight mt-0.5">Manage cash flow &amp; fertilizer buffer</div>
+        </button>
+      </div>
+
+      <!-- Window 2: DIAGNOSIS_LOG.DAT -->
+      <section class="bg-white border border-ink rounded-md shadow-sticker overflow-hidden">
+        <div class="bg-pastel-peach border-b border-ink px-2.5 py-1.5 flex items-center justify-between">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-hot-coral border border-ink"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-pastel-butter border border-ink"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-pastel-mint border border-ink"></span>
+            <span class="font-mono text-xs font-bold text-ink ml-1 tracking-wide">DIAGNOSIS_LOG.DAT</span>
+          </div>
+          <span class="bg-pastel-orange border border-ink px-2 py-0.5 rounded text-[10px] font-mono font-black text-ink">MODERATE</span>
+        </div>
+        <div class="p-3 space-y-2.5">
+          <div class="flex items-start justify-between">
+            <div class="flex-1">
+              <h3 class="font-headline font-bold text-base text-ink">Rice Blast (Magnaporthe oryzae)</h3>
+              <p class="font-body text-xs text-stone-600">Variety: BPT-5204 (Samba Mahsuri) · 4 days ago</p>
+            </div>
+            <span class="bg-pastel-mint border border-ink px-2 py-1 rounded text-xs font-mono font-black text-ink shrink-0">94% MATCH</span>
+          </div>
+
+          <!-- Prescription Callout -->
+          <div class="bg-cream border border-ink rounded p-2.5 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-1.5 font-mono text-xs font-bold text-ink">
+                <span class="material-symbols-outlined text-base">medication</span>
+                <span>RECOMMENDED FIELD TREATMENT</span>
+              </div>
+              <span class="bg-pastel-butter border border-ink px-1.5 py-0.5 rounded text-[10px] font-mono font-bold text-ink">₹600 / ACRE</span>
+            </div>
+            <p class="font-headline font-bold text-sm text-ink">Tricyclazole 75 WP (Beam / Baan)</p>
+            <p class="font-body text-xs text-stone-700 leading-relaxed">
+              Spray at 0.6g/L between 4:00 PM – 6:00 PM. Protects ~₹11,600 crop value from neck blast stage.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button class="bg-pastel-butter border border-ink rounded py-2 px-3 shadow-sticker-sm font-mono text-xs font-bold text-ink flex items-center justify-center gap-1.5 active:translate-x-0.5 active:translate-y-0.5">
+              <span class="material-symbols-outlined text-sm">search</span>
+              <span>View Diagnosis</span>
+            </button>
+            <button class="bg-pastel-mint border border-ink rounded py-2 px-3 shadow-sticker-sm font-mono text-xs font-bold text-ink flex items-center justify-center gap-1.5 active:translate-x-0.5 active:translate-y-0.5">
+              <span class="material-symbols-outlined text-sm">photo_camera</span>
+              <span>Re-scan</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Window 3: CASH_FLOW_PULSE.EXE -->
+      <section class="bg-white border border-ink rounded-md shadow-sticker overflow-hidden">
+        <div class="bg-pastel-pink border-b border-ink px-2.5 py-1.5 flex items-center justify-between">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-hot-coral border border-ink"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-pastel-butter border border-ink"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-pastel-mint border border-ink"></span>
+            <span class="font-mono text-xs font-bold text-ink ml-1 tracking-wide">CASH_FLOW_PULSE.EXE</span>
+          </div>
+          <span class="bg-white border border-ink px-2 py-0.5 rounded text-[10px] font-mono font-black text-rose-700">₹12,400 DEFICIT</span>
+        </div>
+        <div class="p-3 space-y-2.5">
+          <h3 class="font-headline font-bold text-sm text-ink">[ NOTICE ] Cash Shortfall Approaching in July</h3>
+          
+          <div class="bg-pastel-pink/40 border border-ink rounded p-2.5 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-white border border-ink flex items-center justify-center text-red-700 shrink-0">
+              <span class="material-symbols-outlined text-xl">warning</span>
+            </div>
+            <div>
+              <div class="font-mono font-black text-sm text-red-700">-₹12,400 DEFICIT</div>
+              <div class="font-body text-xs text-ink">Kharif fertilizer &amp; weeding expenses exceed monthly inflows</div>
+            </div>
+          </div>
+
+          <p class="font-body text-xs text-stone-700 leading-relaxed">
+            You need ₹12,400 more than current inflows during Kharif fertilizer cycle. Explore KCC credit limit or tomato intercrop.
+          </p>
+
+          <button class="w-full bg-pastel-lavender border border-ink rounded py-2 px-3 shadow-sticker-sm font-mono text-xs font-bold text-ink flex items-center justify-center gap-1.5 active:translate-x-0.5 active:translate-y-0.5">
+            <span class="material-symbols-outlined text-sm">compare_arrows</span>
+            <span>Simulate 3 Solutions &amp; Scenarios →</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Window 4: APMC_PULSE.DAT (Updated & Rich Layout) -->
+      <section class="bg-white border border-ink rounded-md shadow-sticker overflow-hidden">
+        <div class="bg-pastel-mint border-b border-ink px-2.5 py-1.5 flex items-center justify-between">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-hot-coral border border-ink"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-pastel-butter border border-ink"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-pastel-mint border border-ink"></span>
+            <span class="font-mono text-xs font-bold text-ink ml-1 tracking-wide">APMC_PULSE.DAT</span>
+          </div>
+          <span class="bg-white border border-ink px-2 py-0.5 rounded text-[10px] font-mono font-black text-ink">LIVE MANDI</span>
+        </div>
+        <div class="p-3 space-y-2.5">
+          <!-- Primary Commodity Box -->
+          <div class="bg-pastel-mint/40 border border-ink rounded-md p-2.5 flex items-center justify-between">
+            <div class="flex-1 pr-2">
+              <div class="flex items-center gap-1.5 mb-0.5">
+                <span class="w-2 h-2 rounded-full bg-green-700 border border-ink inline-block"></span>
+                <span class="font-mono text-[10px] font-black text-ink tracking-wider">HAVERI APMC · SPOT RATE</span>
+              </div>
+              <h3 class="font-headline font-bold text-sm text-ink leading-tight">Paddy (IR64 / Sona Masoori)</h3>
+              <p class="font-body text-xs text-stone-700 mt-0.5">Arrivals: 420 Bags Today · Grade A</p>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="font-headline font-black text-xl text-ink">₹2,180</div>
+              <span class="inline-block bg-pastel-mint border border-ink px-1.5 py-0.5 rounded font-mono text-[10px] font-bold text-green-900">+₹40 ↑ (+1.8%)</span>
+            </div>
+          </div>
+
+          <!-- MSP Benchmark Strip -->
+          <div class="bg-pastel-butter/70 border border-ink rounded px-2.5 py-1.5 flex items-center justify-between">
+            <span class="font-mono text-xs font-bold text-ink">Govt MSP: ₹2,183/qtl</span>
+            <span class="font-mono text-xs font-semibold text-ink">Spread: -₹3 vs MSP</span>
+          </div>
+
+          <!-- Regional Mandi 3-Column Comparison Grid -->
+          <div class="grid grid-cols-3 gap-1.5 text-center">
+            <div class="bg-cream border border-ink rounded p-1.5">
+              <div class="font-mono text-[10px] font-bold text-stone-600">Davangere</div>
+              <div class="font-mono text-xs font-black text-ink">₹2,210 (+₹70)</div>
+            </div>
+            <div class="bg-cream border border-ink rounded p-1.5">
+              <div class="font-mono text-[10px] font-bold text-stone-600">Shimoga</div>
+              <div class="font-mono text-xs font-black text-ink">₹2,160 (=)</div>
+            </div>
+            <div class="bg-cream border border-ink rounded p-1.5">
+              <div class="font-mono text-[10px] font-bold text-stone-600">Ranebennur</div>
+              <div class="font-mono text-xs font-black text-ink">₹2,195 (+₹25)</div>
+            </div>
+          </div>
+
+          <!-- Full Width Action CTA -->
+          <button class="w-full bg-cream border border-ink rounded py-2 px-3 shadow-sticker-sm font-mono text-xs font-bold text-ink flex items-center justify-center gap-1.5 active:translate-x-0.5 active:translate-y-0.5">
+            <span class="material-symbols-outlined text-sm">storefront</span>
+            <span>View All 14 APMC Mandis &amp; Mill Payment Delays →</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Bottom Spacer to clear floating assistant & bottom bar -->
+      <div class="h-16"></div>
+    </main>
+
+    <!-- Floating AI Assistant (In Idle State: Sunken 90% into edge, 10% visible peek tab) -->
+    <div id="ai-assistant-tab" class="absolute bottom-20 right-0 z-40 transition-transform duration-300 translate-x-[48px] cursor-pointer" title="Click to expand AI Assistant">
+      <div class="w-14 h-14 rounded-full bg-hot-coral border-2 border-ink shadow-sticker flex items-center justify-center relative">
+        <!-- Inward-pointing chevron for peek tab -->
+        <span class="material-symbols-outlined text-ink text-xl font-bold -translate-x-4">chevron_left</span>
+      </div>
+    </div>
+
+    <!-- Shared Bottom Navigation Bar (5 Tabs) -->
+    <nav class="bg-white border-t border-ink px-2 py-1.5 shadow-sticker sticky bottom-0 z-30">
+      <div class="grid grid-cols-5 gap-1 text-center font-mono text-[10px] font-bold">
+        <!-- Home (Active) -->
+        <a class="bg-pastel-butter border border-ink rounded py-1.5 px-0.5 shadow-sticker-sm flex flex-col items-center justify-center text-ink" href="#home">
+          <span class="material-symbols-outlined text-lg leading-none">home</span>
+          <span class="mt-0.5">Home</span>
+        </a>
+
+        <!-- Scan -->
+        <a class="py-1.5 px-0.5 flex flex-col items-center justify-center text-stone-600 hover:text-ink" href="#scan">
+          <span class="material-symbols-outlined text-lg leading-none">photo_camera</span>
+          <span class="mt-0.5">Scan</span>
+        </a>
+
+        <!-- Plan -->
+        <a class="py-1.5 px-0.5 flex flex-col items-center justify-center text-stone-600 hover:text-ink" href="#plan">
+          <span class="material-symbols-outlined text-lg leading-none">calendar_today</span>
+          <span class="mt-0.5">Plan</span>
+        </a>
+
+        <!-- Market -->
+        <a class="py-1.5 px-0.5 flex flex-col items-center justify-center text-stone-600 hover:text-ink" href="#market">
+          <span class="material-symbols-outlined text-lg leading-none">storefront</span>
+          <span class="mt-0.5">Market</span>
+        </a>
+
+        <!-- Alerts -->
+        <a class="py-1.5 px-0.5 flex flex-col items-center justify-center text-stone-600 hover:text-ink relative" href="#alerts">
+          <span class="material-symbols-outlined text-lg leading-none">notifications</span>
+          <span class="absolute top-1 right-3 w-4 h-4 rounded-full bg-hot-coral border border-ink text-white font-mono text-[9px] flex items-center justify-center">3</span>
+          <span class="mt-0.5">Alerts</span>
+        </a>
+      </div>
+    </nav>
+
+  </div>
+
+  <!-- Interactive script to demonstrate tap-to-appear for Stitch prototype preview -->
+  <script>
+    const tab = document.getElementById('ai-assistant-tab');
+    let isSunken = true;
+    tab.addEventListener('click', () => {
+      isSunken = !isSunken;
+      if (isSunken) {
+        tab.classList.add('translate-x-[48px]');
+        tab.classList.remove('translate-x-0');
+      } else {
+        tab.classList.remove('translate-x-[48px]');
+        tab.classList.add('translate-x-0');
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+
+<html lang="en" style=""><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>TREE OF LIFE — Expert Portal</title>
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:ital,wght@0,500;0,700;0,800;1,400&amp;family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&amp;family=Public+Sans:wght@500;700;800;900&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS with form plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            cream: "#F4F0E8",
+            ink: "#1A1A1A",
+            coral: "#FF5A7A",
+            pinkPastel: "#FFBAC7",
+            mintPastel: "#C4F3D0",
+            lavenderPastel: "#D6C7FF",
+            peachPastel: "#FFD29D",
+            butterPastel: "#FFE79A",
+          },
+          borderRadius: {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          fontFamily: {
+            headline: ["Playfair Display", "serif"],
+            display: ["Playfair Display", "serif"],
+            body: ["Inter", "sans-serif"],
+            label: ["JetBrains Mono", "monospace"],
+            mono: ["JetBrains Mono", "monospace"],
+            serif: ["Playfair Display", "serif"],
+          },
+          boxShadow: {
+            'retro': '3px 3px 0px 0px #1A1A1A',
+            'retro-sm': '2px 2px 0px 0px #1A1A1A',
+            'retro-lg': '4px 4px 0px 0px #1A1A1A',
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      background-color: #F4F0E8;
+      color: #1A1A1A;
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    
+    /* Hard retro lines and active shifts */
+    .retro-border {
+      border: 1px solid #1A1A1A;
+    }
+    .retro-card {
+      border: 1px solid #1A1A1A;
+      box-shadow: 3px 3px 0px 0px #1A1A1A;
+    }
+    .retro-btn {
+      border: 1px solid #1A1A1A;
+      box-shadow: 2px 2px 0px 0px #1A1A1A;
+      transition: all 0.08s ease-in-out;
+    }
+    .retro-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 0px 0px 0px 0px #1A1A1A;
+    }
+
+    /* Standard icon chip requirement */
+    .icon-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border: 1px solid #1A1A1A;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+    .icon-chip .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 20;
+      font-size: 20px;
+      color: #1A1A1A;
+      line-height: 1;
+    }
+
+    /* Monospace tabular figures */
+    .font-mono-numbers {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-cream text-ink min-h-screen flex flex-col selection:bg-pinkPastel selection:text-ink">
+<!-- TOP BAR (Retro-OS style with 1px border and sticker accents) -->
+<header class="w-full bg-cream border-b border-ink px-4 md:px-8 py-3 flex items-center justify-between sticky top-0 z-50">
+<!-- Left Section -->
+<div class="flex items-center gap-3">
+<div class="flex items-center gap-2">
+<span class="w-3.5 h-3.5 bg-coral rounded-sm border border-ink shadow-[1px_1px_0px_#1A1A1A]"></span>
+<span class="font-label font-black text-xl tracking-tight text-ink uppercase">TREE OF LIFE</span>
+</div>
+<span class="bg-mintPastel text-ink text-[11px] font-label font-bold px-2 py-0.5 border border-ink rounded shadow-retro-sm">
+        EXPERT PORTAL
+      </span>
+<span class="hidden lg:inline-block font-label text-xs text-ink/70 tracking-wide border-l border-ink/40 pl-3">
+        NODE: UAS_DHARWAD_04
+      </span>
+</div>
+<!-- Right Section -->
+<div class="flex items-center gap-3">
+<!-- 2FA Status Chip -->
+<div class="hidden sm:flex items-center gap-1.5 bg-mintPastel px-2.5 py-1 rounded border border-ink shadow-retro-sm">
+<span class="w-2 h-2 rounded-full bg-[#008744] border border-ink animate-pulse"></span>
+<span class="font-label text-xs font-bold text-ink uppercase tracking-wider">SSO VERIFIED · 2FA</span>
+</div>
+<!-- Notification Bell -->
+<button class="relative icon-chip bg-butterPastel shadow-retro-sm hover:bg-peachPastel transition-colors" title="System alerts">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute -top-1.5 -right-1.5 bg-coral text-ink font-label text-[10px] font-black w-4 h-4 rounded-full border border-ink flex items-center justify-center">
+          3
+        </span>
+</button>
+<!-- Pathologist Profile Pill -->
+<div class="flex items-center gap-2 bg-white px-2.5 py-1 rounded border border-ink shadow-retro-sm">
+<div class="w-7 h-7 rounded-sm border border-ink bg-peachPastel flex items-center justify-center font-label font-bold text-xs">
+          MK
+        </div>
+<div class="text-left leading-tight hidden md:block">
+<div class="flex items-center gap-1">
+<span class="font-label text-xs font-bold text-ink">Dr. Meena K.</span>
+<span class="font-label text-[11px] text-emerald-800 font-bold">✓</span>
+</div>
+<span class="font-body text-[11px] text-ink/75 block">Sr. Pathologist, UAS Dharwad</span>
+</div>
+</div>
+</div>
+</header>
+<!-- MAIN WRAPPER: SIDEBAR + CONTENT -->
+<div class="flex flex-1 overflow-hidden">
+<!-- LEFT SIDEBAR -->
+<aside class="w-60 bg-cream border-r border-ink flex flex-col justify-between p-4 shrink-0 hidden md:flex">
+<div class="space-y-6">
+<!-- Scope Badge -->
+<div class="bg-lavenderPastel border border-ink p-2.5 rounded shadow-retro-sm">
+<div class="flex items-center justify-between">
+<span class="font-label text-[10px] font-bold uppercase tracking-wider text-ink">JURISDICTION</span>
+<span class="font-label text-[10px] font-bold bg-white px-1 border border-ink">KARNATAKA</span>
+</div>
+<div class="font-label text-xs font-bold text-ink mt-1">Davangere · Haveri · Mudhol</div>
+</div>
+<!-- Navigation Links -->
+<nav class="space-y-2">
+<div class="font-label text-[10px] font-bold text-ink/60 uppercase tracking-widest px-1">Navigation</div>
+<!-- Active: Queue -->
+<a class="flex items-center justify-between px-2 py-1.5 bg-mintPastel border border-ink rounded font-label text-xs font-bold shadow-retro-sm text-ink group" href="#">
+<div class="flex items-center gap-2">
+<span class="icon-chip bg-mintPastel">
+<span class="material-symbols-outlined">format_list_bulleted</span>
+</span>
+<span class="">QUEUE</span>
+</div>
+<span class="bg-coral text-ink px-1.5 py-0.5 rounded text-[10px] font-bold border border-ink">12</span>
+</a>
+<!-- My Cases -->
+<a class="flex items-center justify-between px-2 py-1.5 bg-white/70 hover:bg-white border border-ink rounded font-label text-xs font-bold text-ink transition-colors group" href="#">
+<div class="flex items-center gap-2">
+<span class="icon-chip bg-cream">
+<span class="material-symbols-outlined">inventory_2</span>
+</span>
+<span class="">MY CASES</span>
+</div>
+<span class="bg-butterPastel text-ink px-1.5 py-0.5 rounded text-[10px] font-bold border border-ink">24</span>
+</a>
+<!-- Genome DB -->
+<a class="flex items-center justify-between px-2 py-1.5 bg-white/70 hover:bg-white border border-ink rounded font-label text-xs font-bold text-ink transition-colors group" href="#">
+<div class="flex items-center gap-2">
+<span class="icon-chip bg-cream">
+<span class="material-symbols-outlined">biotech</span>
+</span>
+<span class="">GENOME DB</span>
+</div>
+<span class="font-mono text-xs text-ink/70">↗</span>
+</a>
+<!-- Stats & Accuracy -->
+<a class="flex items-center justify-between px-2 py-1.5 bg-white/70 hover:bg-white border border-ink rounded font-label text-xs font-bold text-ink transition-colors group" href="#">
+<div class="flex items-center gap-2">
+<span class="icon-chip bg-cream">
+<span class="material-symbols-outlined">monitoring</span>
+</span>
+<span class="">STATS &amp; ACCURACY</span>
+</div>
+<span class="text-[10px] font-mono text-emerald-800 font-bold">98.4%</span>
+</a>
+</nav>
+</div>
+<!-- Bottom Sidebar Utility -->
+<div class="space-y-3 pt-4 border-t border-ink">
+<!-- Kannada Audio Mode Toggle -->
+<div class="bg-white border border-ink rounded p-2.5 shadow-retro-sm">
+<div class="flex items-center justify-between mb-1.5">
+<div class="flex items-center gap-1.5">
+<span class="icon-chip bg-cream">
+<span class="material-symbols-outlined">volume_up</span>
+</span>
+<span class="font-label text-[10px] font-bold uppercase tracking-wider text-ink">ಕನ್ನಡ AUDIO MODE</span>
+</div>
+<span class="w-2 h-2 rounded-full bg-emerald-600 border border-ink"></span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-body text-xs text-ink/75">Auto-voice response</span>
+<span class="font-label text-[10px] font-bold bg-mintPastel px-1.5 py-0.5 rounded border border-ink">ON</span>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<button class="flex items-center justify-center gap-1.5 py-1.5 bg-white border border-ink rounded font-label text-[11px] font-bold hover:bg-butterPastel transition-colors">
+<span class="icon-chip bg-white border-0 !w-5 !h-5">
+<span class="material-symbols-outlined !text-[18px]">settings</span>
+</span>
+<span class="">SETTINGS</span>
+</button>
+<button class="flex items-center justify-center gap-1.5 py-1.5 bg-white border border-ink rounded font-label text-[11px] font-bold hover:bg-coral transition-colors">
+<span class="icon-chip bg-white border-0 !w-5 !h-5">
+<span class="material-symbols-outlined !text-[18px]">logout</span>
+</span>
+<span class="">EXIT</span>
+</button>
+</div>
+</div>
+</aside>
+<!-- MAIN CONTENT AREA -->
+<main class="flex-1 overflow-y-auto p-4 md:p-8 space-y-6">
+<!-- Top Header -->
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-ink/20 pb-4">
+<div>
+<div class="flex items-center gap-2 mb-1">
+<span class="font-label text-xs uppercase tracking-widest text-ink/70">CLINICAL TRIAGE · REGIONAL DESK</span>
+<span class="bg-coral text-ink font-label text-[10px] font-bold px-1.5 rounded border border-ink">LIVE APMC</span>
+</div>
+<h1 class="font-serif text-3xl md:text-4xl font-bold tracking-tight text-ink">
+            Active <em class="italic font-normal">Cases</em>
+</h1>
+<p class="font-body text-sm text-ink/80 mt-1">
+            Real-time pathogen escalation queue from Davangere, Haveri, and Mudhol field units.
+          </p>
+</div>
+<div class="flex items-center gap-2">
+<button class="retro-btn bg-white px-3 py-1.5 rounded font-label text-xs font-bold text-ink flex items-center gap-2">
+<span class="icon-chip bg-cream">
+<span class="material-symbols-outlined">sync</span>
+</span>
+<span class="">SYNC (30s)</span>
+</button>
+</div>
+</div>
+<!-- STATS CARDS (Pastel Bento Row) -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+<!-- Card 1: Pink Pending -->
+<div class="bg-pinkPastel retro-card p-4 rounded-md flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label text-xs font-bold uppercase tracking-wider text-ink">PENDING VERIFICATION</span>
+<span class="icon-chip bg-pinkPastel">
+<span class="material-symbols-outlined">pending_actions</span>
+</span>
+</div>
+<div class="my-2">
+<span class="font-label text-4xl font-black text-ink">12</span>
+<span class="font-label text-xs font-bold ml-1 text-ink/80">cases</span>
+</div>
+<div class="bg-white/80 border border-ink rounded px-2 py-1 flex items-center gap-1.5 text-xs font-label">
+<span class="w-2 h-2 rounded-full bg-coral border border-ink animate-ping"></span>
+<span class="font-bold text-coral">4 high urgency</span>
+<span class="text-ink/70">(&lt;3h SLA)</span>
+</div>
+</div>
+<!-- Card 2: Mint Reviewed Today -->
+<div class="bg-mintPastel retro-card p-4 rounded-md flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label text-xs font-bold uppercase tracking-wider text-ink">REVIEWED TODAY</span>
+<span class="icon-chip bg-mintPastel">
+<span class="material-symbols-outlined">check_circle</span>
+</span>
+</div>
+<div class="my-2">
+<span class="font-label text-4xl font-black text-ink">8</span>
+<span class="font-label text-xs font-bold ml-1 text-ink/80">resolved</span>
+</div>
+<div class="bg-white/80 border border-ink rounded px-2 py-1 flex items-center justify-between text-xs font-label">
+<span class="text-ink/80 font-medium">Field agreement:</span>
+<span class="font-bold text-ink bg-butterPastel px-1 border border-ink rounded">98.4% target</span>
+</div>
+</div>
+<!-- Card 3: Lavender Avg Response -->
+<div class="bg-lavenderPastel retro-card p-4 rounded-md flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label text-xs font-bold uppercase tracking-wider text-ink">AVG RESPONSE TIME</span>
+<span class="icon-chip bg-lavenderPastel">
+<span class="material-symbols-outlined">hourglass_top</span>
+</span>
+</div>
+<div class="my-2">
+<span class="font-label text-4xl font-black text-ink">3.2<span class="text-2xl font-bold">h</span></span>
+</div>
+<div class="bg-white/80 border border-ink rounded px-2 py-1 flex items-center justify-between text-xs font-label">
+<span class="text-ink/80 font-medium">SLA target benchmark:</span>
+<span class="font-bold text-ink">&lt;6.0h max</span>
+</div>
+</div>
+</div>
+<!-- CONTROLS & FILTER BAR -->
+<div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-white p-2.5 rounded-md border border-ink shadow-retro-sm flex-wrap">
+<!-- Segmented urgency tabs -->
+<div class="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 flex-wrap">
+<button class="bg-butterPastel font-label text-xs font-bold px-3 py-1.5 rounded border border-ink shadow-retro-sm text-ink whitespace-nowrap">
+            All (12)
+          </button>
+<button class="hover:bg-coral/20 font-label text-xs font-bold px-3 py-1.5 rounded border border-ink text-ink whitespace-nowrap transition-colors flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-coral border border-ink"></span>
+            High Urgency (4)
+          </button>
+<button class="hover:bg-butterPastel/50 font-label text-xs font-bold px-3 py-1.5 rounded border border-ink text-ink whitespace-nowrap transition-colors">
+            Medium Urgency (6)
+          </button>
+<button class="hover:bg-mintPastel/50 font-label text-xs font-bold px-3 py-1.5 rounded border border-ink text-ink whitespace-nowrap transition-colors">
+            Field Re-check (2)
+          </button>
+</div>
+<!-- Filter Controls -->
+<div class="flex items-center gap-2">
+<!-- Search input with search icon chip -->
+<div class="relative flex-1 md:w-64 flex items-center"><span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-ink/60 !text-[18px] pointer-events-none select-none">search</span>
+<input class="w-full pl-9 pr-3 py-1.5 text-xs font-body border border-ink rounded bg-cream focus:bg-white focus:outline-none focus:ring-0 text-ink placeholder:text-ink/50" placeholder="Search Case ID, pathogen, taluk..." type="text"/></div>
+<!-- District selector dropdown -->
+<div class="relative inline-flex items-center">
+<select class="appearance-none bg-white border border-[#1A1A1A] rounded px-3 py-2 pr-9 font-mono text-xs font-bold text-[#1A1A1A] shadow-[2px_2px_0px_0px_rgba(26,26,26,1)] focus:outline-none cursor-pointer">
+<option value="all">District: All Karnataka</option>
+<option value="haveri">Haveri District</option>
+<option value="davangere">Davangere District</option>
+<option value="mudhol">Mudhol / Bagalkot</option>
+</select>
+<span class="material-symbols-outlined pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[18px] text-[#1A1A1A]">expand_more</span>
+</div>
+</div>
+</div>
+<!-- RETRO-OS WINDOW: CASE QUEUE TABLE -->
+<div class="bg-white rounded-md border border-ink shadow-retro-lg overflow-hidden">
+<!-- Retro Window Header Bar -->
+<div class="bg-cream border-b border-ink px-3 py-2 flex items-center justify-between select-none">
+<div class="flex items-center gap-2">
+<!-- 3 Dots -->
+<div class="flex items-center gap-1.5">
+<span class="w-3 h-3 rounded-full bg-coral border border-ink"></span>
+<span class="w-3 h-3 rounded-full bg-butterPastel border border-ink"></span>
+<span class="w-3 h-3 rounded-full bg-mintPastel border border-ink"></span>
+</div>
+<span class="font-label text-xs font-bold uppercase tracking-wider text-ink ml-2">
+              CASE QUEUE · LIVE FEED // APMC KARNATAKA NETWORK
+            </span>
+</div>
+<div class="flex items-center gap-3">
+<span class="font-label text-[11px] font-bold text-ink bg-mintPastel px-2 py-0.5 border border-ink rounded">
+              SYNCED
+            </span>
+<span class="font-label text-xs text-ink/60 hidden sm:inline">V2.4.9</span>
+</div>
+</div>
+<!-- Scrollable Table -->
+<div class="overflow-x-auto">
+<table class="w-full table-fixed text-left border-collapse"><colgroup class=""><col class="w-[10%]"/><col class="w-[9%]"/><col class="w-[15%]"/><col class="w-[16%]"/><col class="w-[25%]"/><col class="w-[15%]"/><col class="w-[10%]"/></colgroup><thead><tr class="bg-cream/60 border-b border-ink font-label text-[11px] font-black uppercase tracking-wider text-ink"><th class="py-3 px-3 border-r border-ink/20">CASE ID</th><th class="py-3 px-3 border-r border-ink/20">URGENCY</th><th class="py-3 px-3 border-r border-ink/20">CROP &amp; VARIETY</th><th class="py-3 px-3 border-r border-ink/20">DISTRICT / TALUK</th><th class="py-3 px-3 border-r border-ink/20">AI PREDICTION &amp; TARGET ACCURACY</th><th class="py-3 px-3 border-r border-ink/20">SLA REMAINING</th><th class="py-3 px-3 text-right pr-4">ACTION</th></tr></thead><tbody class="divide-y divide-ink text-xs font-body"><tr class="hover:bg-pinkPastel/15 transition-colors"><td class="py-3 px-3 font-label font-bold text-ink border-r border-ink/20 whitespace-nowrap"><div class="flex items-center gap-1.5"><span class="text-coral font-mono">✦</span><span class="font-mono">A-0142</span></div></td><td class="py-3 px-3 border-r border-ink/20"><span class="bg-coral text-ink font-label font-bold text-[10px] px-2 py-0.5 rounded border border-ink shadow-retro-sm inline-block">HIGH</span></td><td class="py-3 px-3 font-semibold text-ink border-r border-ink/20 break-words">Paddy / Rice <span class="font-normal text-ink/70">(IR64/BPT-5204)</span></td><td class="py-3 px-3 border-r border-ink/20 break-words"><span class="font-medium text-ink">Haveri</span> <span class="text-ink/60">/ Savanur</span></td><td class="py-3 px-3 border-r border-ink/20 break-words"><div class="flex items-center justify-between gap-1"><span class="font-bold text-ink">Rice Blast <span class="italic text-ink/70 text-[11px] font-normal">(Magnaporthe)</span></span><span class="font-label text-[11px] font-bold bg-cream px-1.5 py-0.5 border border-ink rounded shrink-0 ml-1">87%</span></div></td><td class="py-3 px-3 font-label font-bold text-coral border-r border-ink/20"><div class="flex items-center gap-2"><span class="icon-chip bg-pinkPastel"><span class="material-symbols-outlined">hourglass_top</span></span><span class="font-mono">1h 42m left</span></div></td><td class="py-3 px-3 text-right pr-4"><button class="retro-btn bg-coral font-label font-bold text-xs text-ink px-2.5 py-1.5 rounded inline-flex items-center justify-center gap-1 min-w-[72px]">Open <span class="font-mono font-bold">→</span></button></td></tr><tr class="bg-cream/20 hover:bg-pinkPastel/15 transition-colors"><td class="py-3 px-3 font-label font-bold text-ink border-r border-ink/20 whitespace-nowrap"><div class="flex items-center gap-1.5"><span class="text-coral font-mono">✦</span><span class="font-mono">A-0143</span></div></td><td class="py-3 px-3 border-r border-ink/20"><span class="bg-coral text-ink font-label font-bold text-[10px] px-2 py-0.5 rounded border border-ink shadow-retro-sm inline-block">HIGH</span></td><td class="py-3 px-3 font-semibold text-ink border-r border-ink/20 break-words">Sugarcane <span class="font-normal text-ink/70">(Co 86032)</span></td><td class="py-3 px-3 border-r border-ink/20 break-words"><span class="font-medium text-ink">Mudhol</span> <span class="text-ink/60">/ Bagalkot</span></td><td class="py-3 px-3 border-r border-ink/20 break-words"><div class="flex items-center justify-between gap-1"><span class="font-bold text-ink">Red Rot <span class="italic text-ink/70 text-[11px] font-normal">(Colletotrichum)</span></span><span class="font-label text-[11px] font-bold bg-cream px-1.5 py-0.5 border border-ink rounded shrink-0 ml-1">72%</span></div></td><td class="py-3 px-3 font-label font-bold text-coral border-r border-ink/20"><div class="flex items-center gap-2"><span class="icon-chip bg-pinkPastel"><span class="material-symbols-outlined">hourglass_top</span></span><span class="font-mono">2h 14m left</span></div></td><td class="py-3 px-3 text-right pr-4"><button class="retro-btn bg-coral font-label font-bold text-xs text-ink px-2.5 py-1.5 rounded inline-flex items-center justify-center gap-1 min-w-[72px]">Open <span class="font-mono font-bold">→</span></button></td></tr><tr class="hover:bg-butterPastel/20 transition-colors"><td class="py-3 px-3 font-label font-bold text-ink border-r border-ink/20 whitespace-nowrap"><div class="flex items-center gap-1.5"><span class="text-ink/40 font-mono">✦</span><span class="font-mono">B-0891</span></div></td><td class="py-3 px-3 border-r border-ink/20"><span class="bg-butterPastel text-ink font-label font-bold text-[10px] px-2 py-0.5 rounded border border-ink inline-block">MEDIUM</span></td><td class="py-3 px-3 font-semibold text-ink border-r border-ink/20 break-words">Cotton <span class="font-normal text-ink/70">(Bt RCH-2)</span></td><td class="py-3 px-3 border-r border-ink/20 break-words"><span class="font-medium text-ink">Davangere</span> <span class="text-ink/60">/ Honnali</span></td><td class="py-3 px-3 border-r border-ink/20 break-words"><div class="flex items-center justify-between gap-1"><span class="font-bold text-ink">Bacterial Blight <span class="italic text-ink/70 text-[11px] font-normal">(Xanthomonas)</span></span><span class="font-label text-[11px] font-bold bg-cream px-1.5 py-0.5 border border-ink rounded shrink-0 ml-1">91%</span></div></td><td class="py-3 px-3 font-label font-bold text-ink border-r border-ink/20"><div class="flex items-center gap-2"><span class="icon-chip bg-butterPastel"><span class="material-symbols-outlined">hourglass_top</span></span><span class="font-mono">4h 10m left</span></div></td><td class="py-3 px-3 text-right pr-4"><button class="retro-btn bg-coral font-label font-bold text-xs text-ink px-2.5 py-1.5 rounded inline-flex items-center justify-center gap-1 min-w-[72px]">Open <span class="font-mono font-bold">→</span></button></td></tr><tr class="bg-cream/20 hover:bg-butterPastel/20 transition-colors"><td class="py-3 px-3 font-label font-bold text-ink border-r border-ink/20 whitespace-nowrap"><div class="flex items-center gap-1.5"><span class="text-ink/40 font-mono">✦</span><span class="font-mono">B-0892</span></div></td><td class="py-3 px-3 border-r border-ink/20"><span class="bg-butterPastel text-ink font-label font-bold text-[10px] px-2 py-0.5 rounded border border-ink inline-block">MEDIUM</span></td><td class="py-3 px-3 font-semibold text-ink border-r border-ink/20 break-words">Maize <span class="font-normal text-ink/70">(NK 6240)</span></td><td class="py-3 px-3 border-r border-ink/20 break-words"><span class="font-medium text-ink">Haveri</span> <span class="text-ink/60">/ Ranebennur</span></td><td class="py-3 px-3 border-r border-ink/20 break-words"><div class="flex items-center justify-between gap-1"><span class="font-bold text-ink">Fall Armyworm Lesion <span class="italic text-ink/70 text-[11px] font-normal">(Spodoptera)</span></span><span class="font-label text-[11px] font-bold bg-cream px-1.5 py-0.5 border border-ink rounded shrink-0 ml-1">84%</span></div></td><td class="py-3 px-3 font-label font-bold text-ink border-r border-ink/20"><div class="flex items-center gap-2"><span class="icon-chip bg-butterPastel"><span class="material-symbols-outlined">hourglass_top</span></span><span class="font-mono">5h 32m left</span></div></td><td class="py-3 px-3 text-right pr-4"><button class="retro-btn bg-coral font-label font-bold text-xs text-ink px-2.5 py-1.5 rounded inline-flex items-center justify-center gap-1 min-w-[72px]">Open <span class="font-mono font-bold">→</span></button></td></tr><tr class="bg-pinkPastel/10 hover:bg-pinkPastel/25 transition-colors"><td class="py-3 px-3 font-label font-bold text-ink border-r border-ink/20 whitespace-nowrap"><div class="flex items-center gap-1.5"><span class="text-coral font-mono">✦</span><span class="font-mono">A-0144</span></div></td><td class="py-3 px-3 border-r border-ink/20"><span class="bg-coral text-ink font-label font-bold text-[10px] px-2 py-0.5 rounded border border-ink shadow-retro-sm inline-block">HIGH</span></td><td class="py-3 px-3 font-semibold text-ink border-r border-ink/20 break-words">Chilli <span class="font-normal text-ink/70">(Byadgi KDL)</span></td><td class="py-3 px-3 border-r border-ink/20 break-words"><span class="font-medium text-ink">Haveri</span> <span class="text-ink/60">/ Byadgi</span></td><td class="py-3 px-3 border-r border-ink/20 break-words"><div class="flex items-center justify-between gap-1"><span class="font-bold text-ink">Anthracnose Fruit Rot <span class="italic text-ink/70 text-[11px] font-normal">(Colletotrichum)</span></span><span class="font-label text-[11px] font-bold bg-cream px-1.5 py-0.5 border border-ink rounded shrink-0 ml-1">94%</span></div></td><td class="py-3 px-3 border-r border-ink/20"><div class="bg-coral text-ink font-label font-bold text-xs px-2 py-1 rounded border border-ink animate-pulse inline-flex items-center gap-2"><span class="icon-chip bg-white/80 !w-6 !h-6"><span class="material-symbols-outlined !text-[16px]">warning</span></span><span class="font-mono">0h 48m left</span></div></td><td class="py-3 px-3 text-right pr-4"><button class="retro-btn bg-coral font-label font-bold text-xs text-ink px-2.5 py-1.5 rounded inline-flex items-center justify-center gap-1 min-w-[72px]">Open <span class="font-mono font-bold">→</span></button></td></tr><tr class="bg-cream/20 hover:bg-butterPastel/20 transition-colors"><td class="py-3 px-3 font-label font-bold text-ink border-r border-ink/20 whitespace-nowrap"><div class="flex items-center gap-1.5"><span class="text-ink/40 font-mono">✦</span><span class="font-mono">B-0895</span></div></td><td class="py-3 px-3 border-r border-ink/20"><span class="bg-butterPastel text-ink font-label font-bold text-[10px] px-2 py-0.5 rounded border border-ink inline-block">MEDIUM</span></td><td class="py-3 px-3 font-semibold text-ink border-r border-ink/20 break-words">Groundnut <span class="font-normal text-ink/70">(TMV-2)</span></td><td class="py-3 px-3 border-r border-ink/20 break-words"><span class="font-medium text-ink">Davangere</span> <span class="text-ink/60">/ Harapanahalli</span></td><td class="py-3 px-3 border-r border-ink/20 break-words"><div class="flex items-center justify-between gap-1"><span class="font-bold text-ink">Tikka Leaf Spot <span class="italic text-ink/70 text-[11px] font-normal">(Cercospora)</span></span><span class="font-label text-[11px] font-bold bg-cream px-1.5 py-0.5 border border-ink rounded shrink-0 ml-1">79%</span></div></td><td class="py-3 px-3 font-label font-bold text-ink border-r border-ink/20"><div class="flex items-center gap-2"><span class="icon-chip bg-butterPastel"><span class="material-symbols-outlined">hourglass_top</span></span><span class="font-mono">6h 15m left</span></div></td><td class="py-3 px-3 text-right pr-4"><button class="retro-btn bg-coral font-label font-bold text-xs text-ink px-2.5 py-1.5 rounded inline-flex items-center justify-center gap-1 min-w-[72px]">Open <span class="font-mono font-bold">→</span></button></td></tr><tr class="hover:bg-mintPastel/15 transition-colors"><td class="py-3 px-3 font-label font-bold text-ink border-r border-ink/20 whitespace-nowrap"><div class="flex items-center gap-1.5"><span class="text-ink/40 font-mono">✦</span><span class="font-mono">C-0210</span></div></td><td class="py-3 px-3 border-r border-ink/20"><span class="bg-mintPastel text-ink font-label font-bold text-[10px] px-2 py-0.5 rounded border border-ink inline-block">ROUTINE</span></td><td class="py-3 px-3 font-semibold text-ink border-r border-ink/20 break-words">Paddy <span class="font-normal text-ink/70">(JGL 1798)</span></td><td class="py-3 px-3 border-r border-ink/20 break-words"><span class="font-medium text-ink">Mudhol</span> <span class="text-ink/60">/ Lokapur</span></td><td class="py-3 px-3 border-r border-ink/20 break-words"><div class="flex items-center justify-between gap-1"><span class="font-bold text-ink">Nutrient Deficiency (Zn) <span class="italic text-ink/70 text-[11px] font-normal">(Physiological)</span></span><span class="font-label text-[11px] font-bold bg-cream px-1.5 py-0.5 border border-ink rounded shrink-0 ml-1">88%</span></div></td><td class="py-3 px-3 font-label font-bold text-ink border-r border-ink/20"><div class="flex items-center gap-2"><span class="icon-chip bg-mintPastel"><span class="material-symbols-outlined">hourglass_top</span></span><span class="font-mono">11h 00m left</span></div></td><td class="py-3 px-3 text-right pr-4"><button class="retro-btn bg-coral font-label font-bold text-xs text-ink px-2.5 py-1.5 rounded inline-flex items-center justify-center gap-1 min-w-[72px]">Open <span class="font-mono font-bold">→</span></button></td></tr></tbody></table>
+</div>
+<!-- Window Table Footer with Pagination -->
+<div class="bg-cream/40 border-t border-ink px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3 select-none">
+<div class="font-label text-xs font-bold text-ink">
+            Showing <span class="underline">1-7</span> of 12 escalation cases
+          </div>
+<div class="flex items-center gap-1 font-label text-xs">
+<button class="retro-btn bg-white px-2.5 py-1 rounded font-bold text-ink disabled:opacity-50" disabled="">
+              ← Prev
+            </button>
+<button class="retro-btn bg-coral px-2.5 py-1 rounded font-black text-ink">
+              1
+            </button>
+<button class="retro-btn bg-white hover:bg-butterPastel px-2.5 py-1 rounded font-bold text-ink transition-colors">
+              2
+            </button>
+<button class="retro-btn bg-white hover:bg-butterPastel px-2.5 py-1 rounded font-bold text-ink transition-colors">
+              Next →
+            </button>
+</div>
+</div>
+</div>
+<!-- Quick Ticker Band with mb-6 (24px margin below) -->
+<div class="w-full bg-peachPastel border border-ink rounded-md p-2.5 flex items-center justify-between text-xs font-label overflow-hidden shadow-retro-sm mb-6">
+<div class="flex items-center gap-3">
+<span class="bg-ink text-white font-bold px-2 py-0.5 rounded text-[10px] tracking-wider shrink-0">ALERT TICKER</span>
+<span class="icon-chip bg-peachPastel">
+<span class="material-symbols-outlined">thunderstorm</span>
+</span>
+<span class="font-medium text-ink">Heavy rainfall reported across Savanur taluk (+42mm). High humidity indicates elevated Rice Blast risk. Prioritise Haveri cases.</span>
+</div>
+<span class="hidden md:inline-flex items-center gap-1 font-bold text-ink whitespace-nowrap ml-4">
+        APMC WEATHER FEED <span class="font-mono">✦</span>
+</span>
+</div>
+</main>
+</div>
+</body></html>

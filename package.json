@@ -1,0 +1,48 @@
+{
+  "name": "tree-of-life-krishi",
+  "version": "1.0.0",
+  "description": "Tree of Life (ಕೃಷಿ ಜ್ಞಾನ ವ್ಯವಸ್ಥೆ) - Full-Stack Precision Agronomy PWA for Karnataka Farmers",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:client": "vite --host 0.0.0.0 --port 3000",
+    "dev:server": "tsx server/src/server.ts",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --port 3000 --host 0.0.0.0",
+    "scrape": "tsx scraper/src/cli.ts",
+    "capture-fixture": "tsx scraper/src/capture-fixture.ts",
+    "seed:demo": "tsx scripts/seed-demo.ts",
+    "set-expert": "tsx scripts/set-expert.ts"
+  },
+  "dependencies": {
+    "@google/genai": "^3.1.0",
+    "axios": "^1.7.9",
+    "cheerio": "^1.0.0",
+    "commander": "^12.1.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "firebase": "^11.1.0",
+    "firebase-admin": "^12.7.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.28.1",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.10.2",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "concurrently": "^9.1.0",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7"
+  }
+}

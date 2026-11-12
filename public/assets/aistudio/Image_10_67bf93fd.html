@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Tree of Life — Scenario Compare</title>
+<!-- Google Fonts: Playfair Display, Inter, JetBrains Mono -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;700;800&amp;family=Playfair+Display:ital,wght@0,600;0,700;1,400;1,600&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              cream: "#F4F0E8",
+              ink: "#1A1A1A",
+              coral: "#FF5A7A",
+              pink: "#FF9DB5",
+              mint: "#A8F0B8",
+              lavender: "#C9BFF5",
+              peach: "#FFD0B5",
+              orange: "#FFA94D",
+              butter: "#FFE9A8",
+            }
+          },
+          borderRadius: {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          fontFamily: {
+            headline: ["'Playfair Display'", "serif"],
+            display: ["'Playfair Display'", "serif"],
+            serif: ["'Playfair Display'", "serif"],
+            body: ["'Inter'", "sans-serif"],
+            mono: ["'JetBrains Mono'", "monospace"],
+            label: ["'JetBrains Mono'", "monospace"]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      background-color: #F4F0E8;
+      color: #1A1A1A;
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined';
+      font-weight: normal;
+      font-style: normal;
+      font-size: 20px;
+      line-height: 1;
+      letter-spacing: normal;
+      text-transform: none;
+      display: inline-block;
+      white-space: nowrap;
+      word-wrap: normal;
+      direction: ltr;
+      -webkit-font-feature-settings: 'liga';
+      -webkit-font-smoothing: antialiased;
+    }
+    .sticker-shadow {
+      box-shadow: 3px 3px 0px 0px #1A1A1A;
+    }
+    .sticker-shadow-sm {
+      box-shadow: 2px 2px 0px 0px #1A1A1A;
+    }
+    .sticker-shadow-pressed:active {
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0px 0px #1A1A1A;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-[#F4F0E8] text-[#1A1A1A] flex justify-center min-h-screen">
+<!-- Mobile Frame Container (Max 390px) -->
+<div class="w-full max-w-[390px] min-h-screen flex flex-col bg-[#F4F0E8] border-x border-[#1A1A1A] relative pb-28">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-40 bg-[#F4F0E8] border-b border-[#1A1A1A] px-3.5 py-2.5 flex items-center justify-between shadow-[0px_2px_0px_0px_rgba(26,26,26,1)]">
+<div class="flex items-center gap-2.5">
+<button aria-label="Go back" class="w-8 h-8 rounded bg-white border border-[#1A1A1A] flex items-center justify-center sticker-shadow-sm sticker-shadow-pressed" type="button">
+<span class="material-symbols-outlined text-[#1A1A1A] text-lg">arrow_back</span>
+</button>
+<div>
+<h1 class="font-headline font-bold text-base leading-tight tracking-tight text-[#1A1A1A]">
+            Compare <span class="italic font-serif font-normal">scenarios</span>
+</h1>
+<p class="font-mono text-[10px] text-[#1A1A1A]/70 uppercase leading-none font-medium">ಸನ್ನಿವೇಶ ಹೋಲಿಕೆ</p>
+</div>
+</div>
+<button class="bg-[#FFE9A8] text-[#1A1A1A] border border-[#1A1A1A] px-2.5 py-1 rounded text-xs font-mono font-bold sticker-shadow-sm sticker-shadow-pressed flex items-center gap-1" type="button">
+<span class="material-symbols-outlined text-xs">translate</span>
+        EN / ಕನ್ನಡ
+      </button>
+</header>
+<!-- Context Marquee / Ticker -->
+<div class="bg-[#FF9DB5] border-b border-[#1A1A1A] px-3 py-1 flex items-center gap-2 overflow-x-hidden whitespace-nowrap">
+<span class="w-2 h-2 rounded-full bg-[#1A1A1A] animate-pulse"></span>
+<p class="font-mono text-[11px] font-bold tracking-tight text-[#1A1A1A]">
+        KHARIF 2025 • CASH FLOW SIMULATION • SAVANUR TALUK
+      </p>
+</div>
+<!-- Main Content Area -->
+<main class="p-3.5 flex flex-col gap-4">
+<!-- Intro Text Block -->
+<section class="bg-white border border-[#1A1A1A] rounded p-3 sticker-shadow-sm">
+<p class="text-[13px] leading-snug font-medium text-[#1A1A1A]">
+          See how strategic crop choices and direct market links stabilize your monthly farm cash flow.
+        </p>
+<p class="font-mono text-[11px] text-[#1A1A1A]/70 mt-1 border-t border-[#1A1A1A]/20 pt-1">
+          ಬೆಳೆ ಬದಲಾವಣೆ ನಿಮ್ಮ ಮಾಸಿಕ ಉಳಿತಾಯಕ್ಕೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡುತ್ತದೆ ಎಂದು ಪರಿಶೀಲಿಸಿ.
+        </p>
+</section>
+<!-- SCENARIO CARD 1: BASELINE -->
+<article class="bg-[#C9BFF5]/25 border-2 border-[#1A1A1A] rounded overflow-hidden sticker-shadow">
+<!-- Retro OS Title Bar -->
+<div class="bg-[#C9BFF5] border-b-2 border-[#1A1A1A] px-2.5 py-1.5 flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-[#FF5A7A] border border-[#1A1A1A]"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#FFE9A8] border border-[#1A1A1A]"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#A8F0B8] border border-[#1A1A1A]"></span>
+<span class="font-mono text-[11px] font-bold tracking-wider ml-1">CURRENT_PLAN.SIM</span>
+</div>
+<span class="font-mono text-[10px] font-bold uppercase bg-white px-1.5 py-0.5 rounded border border-[#1A1A1A]">SCENARIO A</span>
+</div>
+<div class="p-3 flex flex-col gap-2.5">
+<!-- Tag Header -->
+<div class="flex items-center justify-between">
+<div class="bg-[#FFE9A8] border border-[#1A1A1A] px-2 py-0.5 rounded font-mono text-[10px] font-bold tracking-tight inline-flex items-center gap-1">
+<span>●</span> BASELINE / ಪ್ರಸ್ತುತ
+            </div>
+<span class="text-[11px] font-mono text-[#1A1A1A]/80">Status Quo</span>
+</div>
+<p class="text-xs text-[#1A1A1A] font-medium leading-relaxed flex items-center gap-2"><span class="w-7 h-7 min-w-[28px] rounded border border-[#1A1A1A] bg-[#C9BFF5] flex items-center justify-center"><span class="material-symbols-outlined text-[#1A1A1A] text-[18px]">grass</span></span><span>2 acres rice (IR64) + 1 acre sugarcane + 2 dairy buffaloes</span></p>
+<!-- Key Metric Box -->
+<div class="bg-white border border-[#1A1A1A] rounded p-2.5 flex items-center justify-between">
+<div>
+<span class="font-mono text-[10px] font-bold text-[#1A1A1A]/70 uppercase block">JULY GAP (DEFICIT)</span>
+<span class="font-mono text-xl font-extrabold text-[#FF5A7A] leading-tight block">₹12,400</span>
+<span class="text-[10px] text-[#1A1A1A]/70">Fertilizer &amp; weeding spike</span>
+</div>
+<div class="flex flex-col items-end gap-1">
+<span class="bg-[#FF5A7A] text-[#1A1A1A] font-mono text-[10px] font-bold px-2 py-0.5 rounded border border-[#1A1A1A]">
+                HIGH RISK
+              </span>
+<span class="font-mono text-[10px] text-[#FF5A7A] font-bold">ಆರ್ಥಿಕ ಕೊರತೆ</span>
+</div>
+</div>
+<!-- Mini 12-Month Bar Chart -->
+<div class="bg-white border border-[#1A1A1A] rounded p-2.5">
+<div class="flex items-center justify-between mb-2">
+<span class="font-mono text-[10px] font-bold uppercase text-[#1A1A1A]/80">Cash Flow (Jun - May)</span>
+<span class="font-mono text-[10px] font-bold text-[#FF5A7A]">Dip in Jul (-₹12.4k)</span>
+</div>
+<!-- Bar visualization with 0-line -->
+<div class="relative h-16 w-full flex items-end justify-between px-1 pt-1 pb-4">
+<!-- Zero line -->
+<div class="absolute left-0 right-0 bottom-4 h-[1px] bg-[#1A1A1A] border-dashed border-t border-[#1A1A1A]/60"></div>
+<!-- Month 1: Jun -->
+<div class="flex flex-col items-center z-10 w-3">
+<div class="w-full bg-[#A8F0B8] border border-[#1A1A1A] rounded-t-sm" style="height: 18px;"></div>
+<span class="font-mono text-[9px] text-[#1A1A1A] absolute bottom-0 font-bold">J</span>
+</div>
+<!-- Month 2: Jul (Deficit DIP BELOW ZERO) -->
+<div class="flex flex-col items-center z-10 w-3.5 relative">
+<!-- Drop down bar -->
+<div class="w-full bg-[#FF5A7A] border border-[#1A1A1A] rounded-b-sm absolute top-0" style="height: 15px;"></div>
+<span class="font-mono text-[9px] text-[#FF5A7A] absolute bottom-0 font-black">J</span>
+</div>
+<!-- Month 3: Aug -->
+<div class="flex flex-col items-center z-10 w-3">
+<div class="w-full bg-[#A8F0B8] border border-[#1A1A1A] rounded-t-sm" style="height: 10px;"></div>
+<span class="font-mono text-[9px] text-[#1A1A1A] absolute bottom-0">A</span>
+</div>
+<!-- Month 4: Sep -->
+<div class="flex flex-col items-center z-10 w-3">
+<div class="w-full bg-[#A8F0B8] border border-[#1A1A1A] rounded-t-sm" style="height: 14px;"></div>
+<span class="font-mono text-[9px] text-[#1A1A1A] absolute bottom-0">S</span>
+</div>
+<!-- Month 5: Oct -->
+<div class="flex flex-col items-center z-10 w-3">
+<div class="w-full bg-[#A8F0B8] border border-[#1A1A1A] rounded-t-sm" style="height: 24px;"></div>
+<span class="font-mono text-[9px] text-[#1A1A1A] absolute bottom-0">O</span>
+</div>
+<!-- Month 6: Nov -->
+<div class="flex flex-col items-center z-10 w-3">
+<div class="w-full bg-[#A8F0B8] border border-[#1A1A1A] rounded-t-sm" style="height: 38px;"></div>
+<span class="font-mono text-[9px] text-[#1A1A1A] absolute bottom-0 font-bold">N</span>
+</div>
+<!-- Month 7: Dec -->
+<div class="flex flex-col items-center z-10 w-3">
+<div class="w-full bg-[#A8F0B8] border border-[#1A1A1A] rounded-t-sm" style="height: 28px;"></div>
+<span class="font-mono text-[9px] text-[#1A1A1A] absolute bottom-0">D</span>
+</div>
+<!-- Month 8: Jan -->
+<div class="flex flex-col items-center z-10 w-3">
+<div class="w-full bg-[#A8F0B8] border border-[#1A1A1A] rounded-t-sm" style="height: 12px;"></div>
+<span class="font-mono text-[9px] text-[#1A1A1A] absolute bottom-0">J</span>
+</div>
+<!-- Month 9: Feb -->
+<div class="flex flex-col items-center z-10 w-3">
+<div class="w-full bg-[#A8F0B8] border border-[#1A1A1A] rounded-t-sm" style="height: 15px;"></div>
+<span class="font-mono text-[9px] text-[#1A1A1A] absolute bottom-0">F</span>
+</div>
+<!-- Month 10: Mar -->
+<div class="flex flex-col items-center z-10 w-3">
+<div class="w-full bg-[#A8F0B8] border border-[#1A1A1A] rounded-t-sm" style="height: 20px;"></div>
+<span class="font-mono text-[9px] text-[#1A1A1A] absolute bottom-0">M</span>
+</div>
+<!-- Month 11: Apr -->
+<div class="flex flex-col items-center z-10 w-3">
+<div class="w-full bg-[#A8F0B8] border border-[#1A1A1A] rounded-t-sm" style="height: 12px;"></div>
+<span class="font-mono text-[9px] text-[#1A1A1A] absolute bottom-0">A</span>
+</div>
+<!-- Month 12: May -->
+<div class="flex flex-col items-center z-10 w-3">
+<div class="w-full bg-[#A8F0B8] border border-[#1A1A1A] rounded-t-sm" style="height: 16px;"></div>
+<span class="font-mono text-[9px] text-[#1A1A1A] absolute bottom-0">M</span>
+</div>
+</div>
+</div>
+<!-- Bottom Row Metrics -->
+<div class="flex items-center justify-between border-t border-[#1A1A1A]/30 pt-2 font-mono">
+<div>
+<span class="text-[10px] text-[#1A1A1A]/70 uppercase block">Annual Net Profit</span>
+<span class="font-bold text-sm text-[#1A1A1A]">₹1,84,000</span>
+</div>
+<div class="text-right">
+<span class="text-[10px] text-[#1A1A1A]/70 uppercase block">Liquidity Stress</span>
+<span class="text-xs font-bold text-[#FF5A7A]">High in Q2</span>
+</div>
+</div>
+</div>
+</article>
+<!-- SCENARIO CARD 2: VEGETABLE INTERCROP -->
+<article class="bg-[#A8F0B8]/20 border border-[#1A1A1A] rounded overflow-hidden sticker-shadow">
+<!-- Retro OS Title Bar -->
+<div class="bg-[#A8F0B8] border-b border-[#1A1A1A] px-2.5 py-1.5 flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-[#FF5A7A] border border-[#1A1A1A]"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#FFE9A8] border border-[#1A1A1A]"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#A8F0B8] border border-[#1A1A1A]"></span>
+<span class="font-mono text-[11px] font-bold tracking-wider ml-1">INTERCROP_TOMATO.EXE</span>
+</div>
+<span class="font-mono text-[10px] font-bold uppercase bg-white px-1.5 py-0.5 rounded border border-[#1A1A1A]">SCENARIO B</span>
+</div>
+<div class="p-3 flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<span class="bg-[#A8F0B8] border border-[#1A1A1A] text-[#1A1A1A] font-mono text-[10px] font-bold px-2 py-0.5 rounded flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">trending_down</span>
+              ↓ ₹8,200 LESS GAP
+            </span>
+<span class="font-mono text-[10px] font-bold bg-[#FFE9A8] px-1.5 py-0.5 rounded border border-[#1A1A1A]">BEST GAP REDUCER</span>
+</div>
+<p class="text-xs text-[#1A1A1A] font-medium leading-relaxed flex items-center gap-2"><span class="w-7 h-7 min-w-[28px] rounded border border-[#1A1A1A] bg-[#A8F0B8] flex items-center justify-center"><span class="material-symbols-outlined text-[#1A1A1A] text-[18px]">eco</span></span><span>Add 0.5 acre tomato intercrop in bund borders (short-cycle cash crop)</span></p>
+<!-- Key Metric Highlight Box -->
+<div class="bg-white border border-[#1A1A1A] rounded p-2.5 flex items-center justify-between">
+<div>
+<span class="font-mono text-[10px] font-bold text-[#1A1A1A]/70 uppercase block">JULY GAP</span>
+<div class="flex items-baseline gap-1.5">
+<span class="font-mono text-xl font-extrabold text-[#1A1A1A] leading-tight block">₹4,200</span>
+<span class="font-mono text-[10px] text-[#1A1A1A]/50 line-through">₹12,400</span>
+</div>
+<span class="font-mono text-[10px] font-bold text-[#1A1A1A] bg-[#A8F0B8] px-1 py-0.2 rounded mt-0.5 inline-block">✓ 66% deficit reduction</span>
+</div>
+<div class="flex flex-col items-end gap-1">
+<span class="bg-[#FFE9A8] text-[#1A1A1A] font-mono text-[10px] font-bold px-2 py-0.5 rounded border border-[#1A1A1A]">
+                MEDIUM RISK
+              </span>
+<span class="font-mono text-[10px] text-[#1A1A1A]/70">ನಿರ್ವಹಿಸಬಹುದಾದ ಕೊರತೆ</span>
+</div>
+</div>
+<!-- Mini 12-Month Bar Chart -->
+<div class="bg-white border border-[#1A1A1A] rounded p-2.5">
+<div class="flex items-center justify-between mb-2">
+<span class="font-mono text-[10px] font-bold uppercase text-[#1A1A1A]/80">Simulated Flow</span>
+<span class="font-mono text-[10px] font-bold text-[#1A1A1A] bg-[#FFE9A8] px-1 rounded">Buffered via Tomato Cash</span>
+</div>
+<div class="relative h-16 w-full flex items-end justify-between px-1 pt-1 pb-4">
+<div class="absolute left-0 right-0 bottom-4 h-[1px] bg-[#1A1A1A] border-dashed border-t border-[#1A1A1A]/60"></div>
+<div class="flex flex-col items-center z-10 w-3">
+<div class="w-full bg-[#A8F0B8] border border-[#1A1A1A] rounded-t-sm" style="height: 22px;"></div>
+<span class="font-mono text-[9px] text-[#1A1A1A] absolute bottom-0 font-bold">J</span>
+</div>
+<!-- Small July gap -->
+<div class="flex flex-col items-center z-10 w-3.5 relative">
+<div class="w-full bg-[#FFA94D] border border-[#1A1A1A] rounded-b-sm absolute top-0" style="height: 5px;"></div>
+<span class="font-mono text-[9px] text-[#1A1A1A] absolute bottom-0 font-black">J</span>
+</div>
+<div class="flex flex-col items-center z-10 w-3">
+<div class="w-full bg-[#A8F0B8] border border-[#1A1A1A] rounded-t-sm" style="height: 18px;"></div>
+<span class="font-mono text-[9px] text-[#1A1A1A] absolute bottom-0">A</span>
+</div>
+<div class="flex flex-col items-center z-10 w-3">
+<div class="w-full bg-[#A8F0B8] border border-[#1A1A1A] rounded-t-sm" style="height: 19px;"></div>
+<span class="font-mono text-[9px] text-[#1A1A1A] absolute bottom-0">S</span>
+</div>
+<div class="flex flex-col items-center z-10 w-3">
+<div class="w-full bg-[#A8F0B8] border border-[#1A1A1A] rounded-t-sm" style="height: 25px;"></div>
+<span class="font-mono text-[9px] text-[#1A1A1A] absolute bottom-0">O</span>
+</div>
+<div class="flex flex-col items-center z-10 w-3">
+<div class="w-full bg-[#A8F0B8] border border-[#1A1A1A] rounded-t-sm" style="height: 38px;"></div>
+<span class="font-mono text-[9px] text-[#1A1A1A] absolute bottom-0 font-bold">N</span>
+</div>
+<div class="flex flex-col items-center z-10 w-3">
+<div class="w-full bg-[#A8F0B8] border border-[#1A1A1A] rounded-t-sm" style="height: 28px;"></div>
+<span class="font-mono text-[9px] text-[#1A1A1A] absolute bottom-0">D</span>
+</div>
+<div class="flex flex-col items-center z-10 w-3">
+<div class="w-full bg-[#A8F0B8] border border-[#1A1A1A] rounded-t-sm" style="height: 12px;"></div>
+<span class="font-mono text-[9px] text-[#1A1A1A] absolute bottom-0">J</span>
+</div>
+<div class="flex flex-col items-center z-10 w-3">
+<div class="w-full bg-[#A8F0B8] border border-[#1A1A1A] rounded-t-sm" style="height: 15px;"></div>
+<span class="font-mono text-[9px] text-[#1A1A1A] absolute bottom-0">F</span>
+</div>
+<div class="flex flex-col items-center z-10 w-3">
+<div class="w-full bg-[#A8F0B8] border border-[#1A1A1A] rounded-t-sm" style="height: 20px;"></div>
+<span class="font-mono text-[9px] text-[#1A1A1A] absolute bottom-0">M</span>
+</div>
+<div class="flex flex-col items-center z-10 w-3">
+<div class="w-full bg-[#A8F0B8] border border-[#1A1A1A] rounded-t-sm" style="height: 12px;"></div>
+<span class="font-mono text-[9px] text-[#1A1A1A] absolute bottom-0">A</span>
+</div>
+<div class="flex flex-col items-center z-10 w-3">
+<div class="w-full bg-[#A8F0B8] border border-[#1A1A1A] rounded-t-sm" style="height: 16px;"></div>
+<span class="font-mono text-[9px] text-[#1A1A1A] absolute bottom-0">M</span>
+</div>
+</div>
+</div>
+<!-- Bottom Row Metrics -->
+<div class="flex items-center justify-between border-t border-[#1A1A1A]/30 pt-2 font-mono">
+<div>
+<span class="text-[10px] text-[#1A1A1A]/70 uppercase block">Annual Net Profit</span>
+<div class="flex items-center gap-1">
+<span class="font-bold text-sm text-[#1A1A1A]">₹2,12,000</span>
+<span class="text-[11px] font-bold text-[#1A1A1A] bg-[#A8F0B8] px-1 rounded border border-[#1A1A1A]">(+₹28,000)</span>
+</div>
+</div>
+<div class="text-right">
+<span class="text-[10px] text-[#1A1A1A]/70 uppercase block">Harvest Cycle</span>
+<span class="text-xs font-bold text-[#1A1A1A]">65 days</span>
+</div>
+</div>
+</div>
+</article>
+<!-- SCENARIO CARD 3: eNAM DIRECT TRADE -->
+<article class="bg-[#FFD0B5]/25 border border-[#1A1A1A] rounded overflow-hidden sticker-shadow">
+<!-- Retro OS Title Bar -->
+<div class="bg-[#FFD0B5] border-b border-[#1A1A1A] px-2.5 py-1.5 flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-[#FF5A7A] border border-[#1A1A1A]"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#FFE9A8] border border-[#1A1A1A]"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#A8F0B8] border border-[#1A1A1A]"></span>
+<span class="font-mono text-[11px] font-bold tracking-wider ml-1">ENAM_DIRECT_TRADE.DAT</span>
+</div>
+<span class="font-mono text-[10px] font-bold uppercase bg-white px-1.5 py-0.5 rounded border border-[#1A1A1A]">SCENARIO C</span>
+</div>
+<div class="p-3 flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<span class="bg-[#FFD0B5] border border-[#1A1A1A] text-[#1A1A1A] font-mono text-[10px] font-bold px-2 py-0.5 rounded">
+              MARKET CHANNEL SHIFT
+            </span>
+<span class="font-mono text-[10px] font-bold bg-[#A8F0B8] px-1.5 py-0.5 rounded border border-[#1A1A1A]">FASTER CASH</span>
+</div>
+<p class="text-xs text-[#1A1A1A] font-medium leading-relaxed flex items-center gap-2"><span class="w-7 h-7 min-w-[28px] rounded border border-[#1A1A1A] bg-[#FFD0B5] flex items-center justify-center"><span class="material-symbols-outlined text-[#1A1A1A] text-[18px]">storefront</span></span><span>Sell paddy directly on eNAM platform instead of village middleman</span></p>
+<!-- Key Metric Box -->
+<div class="bg-white border border-[#1A1A1A] rounded p-2.5 flex items-center justify-between">
+<div>
+<span class="font-mono text-[10px] font-bold text-[#1A1A1A]/70 uppercase block">JULY GAP</span>
+<span class="font-mono text-sm font-bold text-[#FF5A7A] block">₹12,400 <span class="text-[10px] font-normal text-[#1A1A1A]/70">(unchanged)</span></span>
+<span class="text-[10px] text-[#1A1A1A]/70">No direct mid-monsoon relief</span>
+</div>
+<div class="flex flex-col items-end gap-1">
+<span class="bg-[#FFE9A8] text-[#1A1A1A] font-mono text-[10px] font-bold px-2 py-0.5 rounded border border-[#1A1A1A]">
+                MEDIUM RISK
+              </span>
+<span class="font-mono text-[10px] text-[#1A1A1A]/70">ಮಂಡಿ ದರ ಲಾಭ</span>
+</div>
+</div>
+<!-- Advantage Chips -->
+<div class="flex flex-col gap-1.5">
+<div class="bg-[#A8F0B8] border border-[#1A1A1A] rounded px-2.5 py-1.5 flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[#1A1A1A] text-sm">check_circle</span>
+<span class="font-mono text-xs font-bold text-[#1A1A1A]">+₹120/qtl higher price</span>
+</div>
+<span class="font-mono text-[10px] text-[#1A1A1A]/80 font-semibold">IR64 grade</span>
+</div>
+<div class="bg-[#A8F0B8] border border-[#1A1A1A] rounded px-2.5 py-1.5 flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[#1A1A1A] text-sm">bolt</span>
+<span class="font-mono text-xs font-bold text-[#1A1A1A]">Payment in 15 days vs 45 days</span>
+</div>
+<span class="font-mono text-[10px] text-[#1A1A1A]/80 font-semibold">Direct DBT</span>
+</div>
+</div>
+<!-- Bottom Row Metrics -->
+<div class="flex items-center justify-between border-t border-[#1A1A1A]/30 pt-2 font-mono">
+<div>
+<span class="text-[10px] text-[#1A1A1A]/70 uppercase block">Annual Net Profit</span>
+<div class="flex items-center gap-1">
+<span class="font-bold text-sm text-[#1A1A1A]">₹1,96,000</span>
+<span class="text-[11px] font-bold text-[#1A1A1A] bg-[#A8F0B8] px-1 rounded border border-[#1A1A1A]">(+₹12,000)</span>
+</div>
+</div>
+<div class="text-right">
+<span class="text-[10px] text-[#1A1A1A]/70 uppercase block">Liquidity Speed</span>
+<span class="text-xs font-bold text-[#1A1A1A]">3x faster</span>
+</div>
+</div>
+</div>
+</article>
+<!-- COMPARISON SUMMARY CARD (RECOMMENDED STRATEGY) -->
+<section class="bg-[#FFE9A8] border-2 border-[#1A1A1A] rounded p-3.5 sticker-shadow flex flex-col gap-2 relative overflow-hidden">
+<!-- Stamp / Badge -->
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1 text-[#1A1A1A] font-mono text-[11px] font-extrabold uppercase"><span class="w-7 h-7 min-w-[28px] rounded border border-[#1A1A1A] bg-[#FFE9A8] flex items-center justify-center mr-1"><span class="material-symbols-outlined text-[#1A1A1A] text-[18px]">star</span></span><span>RECOMMENDED STRATEGY</span></div>
+<span class="font-mono text-[10px] bg-white border border-[#1A1A1A] px-1.5 py-0.5 rounded font-bold">
+            ಸೂಕ್ತ ತಂತ್ರ
+          </span>
+</div>
+<h3 class="font-bold text-base text-[#1A1A1A] leading-tight">
+          Best scenario: B + C combined
+        </h3>
+<div class="bg-white border border-[#1A1A1A] rounded p-2.5">
+<p class="font-mono text-xs font-bold text-[#1A1A1A] leading-normal">
+            ₹28,000 more annual income • ₹8,200 less liquidity gap
+          </p>
+<p class="text-[12px] text-[#1A1A1A]/80 mt-1 leading-snug">
+            Tomato intercrop solves the July fertilizer gap, while eNAM cuts credit delays for the November harvest.
+          </p>
+</div>
+</section>
+<!-- Action Buttons -->
+<div class="flex flex-col gap-2.5 pt-1">
+<button class="w-full bg-[#FF5A7A] text-[#1A1A1A] border-2 border-[#1A1A1A] py-3 px-4 rounded font-mono font-bold text-xs uppercase tracking-tight sticker-shadow sticker-shadow-pressed flex items-center justify-center gap-2" type="button">
+<span>Apply Scenario B / ತರಕಾರಿ ಬೆಳೆ ಸೇರಿಸಿ</span>
+<span class="material-symbols-outlined text-base">check</span>
+</button>
+<button class="w-full bg-white text-[#1A1A1A] border border-[#1A1A1A] py-2.5 px-4 rounded font-mono font-bold text-xs uppercase tracking-tight sticker-shadow-sm sticker-shadow-pressed hover:bg-[#F4F0E8] transition-colors flex items-center justify-center gap-1.5" type="button">
+<span>Apply Scenario C (eNAM)</span>
+<span class="material-symbols-outlined text-sm">open_in_new</span>
+</button>
+</div>
+</main>
+<!-- BottomNavBar (Shared Component Anchor) -->
+<!-- Destination 5: Home, Scan, Plan (ACTIVE), Market, Alerts -->
+<nav aria-label="Main Navigation" class="fixed bottom-0 left-0 right-0 w-full max-w-[390px] mx-auto z-50 flex justify-between items-center px-2 py-1 bg-[#F4F0E8] border-t border-[#1A1A1A] shadow-[0px_-2px_0px_0px_rgba(26,26,26,1)]">
+<!-- Home -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full text-[#1A1A1A]/70 p-1 hover:opacity-90 active:translate-x-[1px] active:translate-y-[1px] duration-100" href="#">
+<span class="material-symbols-outlined text-xl">home</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Home</span>
+</a>
+<!-- Scan -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full text-[#1A1A1A]/70 p-1 hover:opacity-90 active:translate-x-[1px] active:translate-y-[1px] duration-100" href="#">
+<span class="material-symbols-outlined text-xl">document_scanner</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Scan</span>
+</a>
+<!-- Plan (ACTIVE SCENARIO COMPARE DESTINATION) -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full bg-[#FFE9A8] text-[#1A1A1A] border border-[#1A1A1A] rounded shadow-[1px_1px_0px_0px_rgba(26,26,26,1)] p-1 active:translate-x-[1px] active:translate-y-[1px] duration-100 relative" href="#">
+<span class="absolute top-1 right-3 w-1.5 h-1.5 bg-[#FF5A7A] rounded-full"></span>
+<span class="material-symbols-outlined text-xl" style="font-variation-settings: 'FILL' 1;">calendar_today</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Plan</span>
+</a>
+<!-- Market -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full text-[#1A1A1A]/70 p-1 hover:opacity-90 active:translate-x-[1px] active:translate-y-[1px] duration-100" href="#">
+<span class="material-symbols-outlined text-xl">storefront</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Market</span>
+</a>
+<!-- Alerts -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full text-[#1A1A1A]/70 p-1 hover:opacity-90 active:translate-x-[1px] active:translate-y-[1px] duration-100" href="#">
+<span class="material-symbols-outlined text-xl">notifications</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Alerts</span>
+</a>
+</nav>
+</div>
+</body></html>

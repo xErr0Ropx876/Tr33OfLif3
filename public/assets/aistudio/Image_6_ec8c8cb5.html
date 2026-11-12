@@ -1,0 +1,484 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Tree of Life - Farm Plan</title>
+<!-- Google Fonts: Playfair Display, Inter, JetBrains Mono -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600;700;800&amp;family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&amp;family=Public+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            surface: "#F4F0E8",
+            "on-surface": "#1A1A1A",
+            "surface-variant": "#FFE9A8",
+            "on-surface-variant": "#1A1A1A",
+            cream: "#F4F0E8",
+            ink: "#1A1A1A",
+            pastelPink: "#FF9DB5",
+            pastelMint: "#A8F0B8",
+            pastelLavender: "#C9BFF5",
+            pastelPeach: "#FFD0B5",
+            pastelOrange: "#FFA94D",
+            pastelButter: "#FFE9A8",
+            hotCoral: "#FF5A7A",
+          },
+          borderRadius: {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          fontFamily: {
+            headline: ["Public Sans", "sans-serif"],
+            display: ["Playfair Display", "serif"],
+            serif: ["Playfair Display", "serif"],
+            mono: ["JetBrains Mono", "monospace"],
+            body: ["Inter", "sans-serif"],
+            label: ["JetBrains Mono", "monospace"]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined';
+      font-weight: normal;
+      font-style: normal;
+      font-size: 20px;
+      line-height: 1;
+      display: inline-block;
+      text-transform: none;
+      letter-spacing: normal;
+      word-wrap: normal;
+      white-space: nowrap;
+      direction: ltr;
+      -webkit-font-smoothing: antialiased;
+    }
+    body {
+      background-color: #E2DDD5;
+      font-family: 'Inter', sans-serif;
+      color: #1A1A1A;
+    }
+    /* Subtle custom retro styling */
+    .retro-border {
+      border: 1px solid #1A1A1A;
+    }
+    .retro-shadow {
+      box-shadow: 3px 3px 0px 0px #1A1A1A;
+    }
+    .retro-shadow-sm {
+      box-shadow: 1.5px 1.5px 0px 0px #1A1A1A;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="min-h-screen flex justify-center items-start py-0 md:py-6 text-[#1A1A1A]">
+<!-- Mobile Container Screen 390px -->
+<div class="w-full max-w-[390px] min-h-screen bg-[#F4F0E8] border-x border-[#1A1A1A] relative flex flex-col pb-24 shadow-2xl overflow-x-hidden">
+<!-- 1. TOP APP BAR (Shared Component Anchor) -->
+<header class="bg-surface dark:bg-surface text-on-surface dark:text-on-surface border-b border-on-surface dark:border-on-surface shadow-[3px_3px_0px_0px_rgba(26,26,26,1)] flex justify-between items-center w-full px-4 h-14 max-w-[390px] sticky top-0 z-40 bg-[#F4F0E8]">
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 rounded-[4px] border border-[#1A1A1A] bg-[#A8F0B8] flex items-center justify-center shadow-[1.5px_1.5px_0px_0px_#1A1A1A]">
+<span class="material-symbols-outlined text-[#1A1A1A] text-lg">potted_plant</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-baseline gap-1">
+<span class="font-serif text-lg font-bold tracking-tight text-[#1A1A1A]">Farm <span class="italic font-normal">plan</span></span>
+<span class="text-[10px] font-mono text-[#1A1A1A]/70 uppercase font-semibold">| ಯೋಜನೆ</span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<!-- Language Toggle -->
+<button class="px-2 py-0.5 rounded-[4px] border border-[#1A1A1A] bg-[#F4F0E8] text-[10px] font-mono font-bold tracking-tight text-[#1A1A1A] shadow-[1px_1px_0px_0px_#1A1A1A] active:translate-x-[1px] active:translate-y-[1px] transition-transform">
+          EN / ಕನ್ನಡ
+        </button>
+<!-- Hot Coral Add Button -->
+<button class="flex items-center gap-1 px-2.5 py-1 rounded-[4px] border border-[#1A1A1A] bg-[#FF5A7A] text-[11px] font-mono font-bold tracking-wide text-[#1A1A1A] shadow-[2px_2px_0px_0px_#1A1A1A] hover:opacity-95 active:translate-x-[1px] active:translate-y-[1px]">
+<span class="">+ Add</span>
+<span class="text-[9px] opacity-80">/ ಸೇರಿಸಿ</span>
+</button>
+</div>
+</header>
+<!-- Marquee Ticker Strip -->
+<div class="w-full bg-[#FFE9A8] border-b border-[#1A1A1A] py-1 px-2 overflow-hidden whitespace-nowrap flex items-center">
+<div class="text-[10px] font-mono uppercase tracking-widest font-bold flex gap-4 animate-marquee text-[#1A1A1A]">
+<span class="">✦ KHARIF 2025 ALLOCATIONS</span>
+<span class="">✦ SOIL MOISTURE OPTIMAL (DAVANGERE)</span>
+<span class="">✦ HARVEST CASHFLOW FORECAST LIVE</span>
+<span class="">✦ APMC BUFFER UPDATED</span>
+</div>
+</div>
+<!-- MAIN SCROLLABLE CONTENT CANVAS -->
+<main class="p-3.5 space-y-4">
+<!-- 2. ACTIVITY LIST RETRO-OS WINDOW -->
+<section class="border border-[#1A1A1A] bg-[#F4F0E8] rounded-[5px] shadow-[3px_3px_0px_0px_#1A1A1A] overflow-hidden">
+<!-- OS Title Bar -->
+<div class="bg-[#FFE9A8] px-3 py-1.5 border-b border-[#1A1A1A] flex items-center justify-between">
+<div class="flex items-center gap-2">
+<!-- 3 Dots -->
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-[#FF5A7A] border border-[#1A1A1A] inline-block"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#FFE9A8] border border-[#1A1A1A] inline-block"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#A8F0B8] border border-[#1A1A1A] inline-block"></span>
+</div>
+<span class="font-mono text-[11px] font-bold tracking-wider uppercase">YOUR_ACTIVITIES.DAT</span>
+</div>
+<span class="bg-[#1A1A1A] text-[#F4F0E8] font-mono text-[9px] px-1.5 py-0.5 rounded-[3px] font-bold tracking-tight">3 ACTIVE</span>
+</div>
+<!-- OS Window Body: Cards -->
+<div class="p-2.5 space-y-2.5 bg-[#FAF8F5]">
+<!-- Card 1: Rice IR64 -->
+<div class="border border-[#1A1A1A] rounded-[4px] bg-white p-2.5 relative border-l-[6px] border-l-[#A8F0B8] shadow-[2px_2px_0px_0px_#1A1A1A]">
+<div class="flex items-start justify-between gap-1 mb-1">
+<div>
+<h3 class="font-bold text-[14px] leading-tight text-[#1A1A1A] flex items-center gap-1"><span class="w-[28px] h-[28px] min-w-[28px] inline-flex items-center justify-center border border-[#1A1A1A] rounded-[4px] bg-[#A8F0B8] mr-1"><span class="material-symbols-outlined text-[18px] text-[#1A1A1A]">grass</span></span><span class="">Rice (IR64)</span></h3>
+<p class="text-xs text-[#1A1A1A]/70 font-medium">2 acres · Kharif 2025</p>
+</div>
+<span class="font-mono text-[10px] uppercase font-bold px-1.5 py-0.5 border border-[#1A1A1A] bg-[#A8F0B8] rounded-[3px]">CROP</span>
+</div>
+<div class="text-[11px] text-[#1A1A1A]/80 font-mono mt-1 mb-2">
+              Sown Jun · Harvest Nov
+            </div>
+<!-- Small status alert pill -->
+<div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] border border-[#1A1A1A] bg-[#FFE9A8] text-[10px] font-mono font-bold text-[#1A1A1A]"><span class="w-[18px] h-[18px] inline-flex items-center justify-center border border-[#1A1A1A] rounded-[2px] bg-[#FAF8F5] mr-1"><span class="material-symbols-outlined text-[12px] text-[#1A1A1A]">warning</span></span><span class="">Blast treatment active (D-4)</span></div>
+</div>
+<!-- Card 2: Sugarcane -->
+<div class="border border-[#1A1A1A] rounded-[4px] bg-white p-2.5 relative border-l-[6px] border-l-[#FFD0B5] shadow-[2px_2px_0px_0px_#1A1A1A]">
+<div class="flex items-start justify-between gap-1 mb-1">
+<div>
+<h3 class="font-bold text-[14px] leading-tight text-[#1A1A1A] flex items-center gap-1"><span class="w-[28px] h-[28px] min-w-[28px] inline-flex items-center justify-center border border-[#1A1A1A] rounded-[4px] bg-[#FFD0B5] mr-1"><span class="material-symbols-outlined text-[18px] text-[#1A1A1A]">grass</span></span><span class="">Sugarcane</span></h3>
+<p class="text-xs text-[#1A1A1A]/70 font-medium">1 acre · Annual rotation</p>
+</div>
+<span class="font-mono text-[10px] uppercase font-bold px-1.5 py-0.5 border border-[#1A1A1A] bg-[#FFD0B5] rounded-[3px]">CROP</span>
+</div>
+<div class="text-[11px] text-[#1A1A1A]/80 font-mono mt-1 mb-2">
+              Planted Feb · Harvest Jan+1
+            </div>
+<!-- Note chip -->
+<div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] border border-[#1A1A1A] bg-[#FFE9A8] text-[10px] font-mono font-bold text-[#1A1A1A]"><span class="w-[18px] h-[18px] inline-flex items-center justify-center border border-[#1A1A1A] rounded-[2px] bg-[#FAF8F5] mr-1"><span class="material-symbols-outlined text-[12px] text-[#1A1A1A]">settings</span></span><span class="">Jaggery mill processing contracted</span></div>
+</div>
+<!-- Card 3: Buffaloes -->
+<div class="border border-[#1A1A1A] rounded-[4px] bg-white p-2.5 relative border-l-[6px] border-l-[#C9BFF5] shadow-[2px_2px_0px_0px_#1A1A1A]">
+<div class="flex items-start justify-between gap-1 mb-1">
+<div>
+<h3 class="font-bold text-[14px] leading-tight text-[#1A1A1A] flex items-center gap-1"><span class="w-[28px] h-[28px] min-w-[28px] inline-flex items-center justify-center border border-[#1A1A1A] rounded-[4px] bg-[#C9BFF5] mr-1"><span class="material-symbols-outlined text-[18px] text-[#1A1A1A]">pets</span></span><span class="">Buffaloes</span></h3>
+<p class="text-xs text-[#1A1A1A]/70 font-medium">2 animals (Murrah cross)</p>
+</div>
+<span class="font-mono text-[10px] uppercase font-bold px-1.5 py-0.5 border border-[#1A1A1A] bg-[#C9BFF5] rounded-[3px]">LIVESTOCK</span>
+</div>
+<div class="flex items-center justify-between mt-1 pt-1 border-t border-[#1A1A1A]/10">
+<div class="text-[11px] text-[#1A1A1A]/90 font-mono font-bold">
+                Milk income: <span class="bg-[#A8F0B8] px-1 border border-[#1A1A1A] rounded-[2px]">₹4,800/mo</span>
+</div>
+<span class="text-[10px] font-mono text-[#1A1A1A]/60">Daily dairy route</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. 12-MONTH CASH-FLOW CHART RETRO-OS WINDOW -->
+<section class="border border-[#1A1A1A] bg-[#F4F0E8] rounded-[5px] shadow-[3px_3px_0px_0px_#1A1A1A] overflow-hidden">
+<!-- Window title bar -->
+<div class="bg-[#C9BFF5] px-3 py-1.5 border-b border-[#1A1A1A] flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-[#FF5A7A] border border-[#1A1A1A] inline-block"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#FFE9A8] border border-[#1A1A1A] inline-block"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#A8F0B8] border border-[#1A1A1A] inline-block"></span>
+</div>
+<span class="font-mono text-[10.5px] font-bold tracking-wider uppercase">CASH_FLOW.EXE · 2025-26</span>
+</div>
+<span class="bg-[#1A1A1A] text-[#A8F0B8] font-mono text-[9px] px-1.5 py-0.5 rounded-[3px] font-bold tracking-tight">ANNUAL PROJECTION</span>
+</div>
+<!-- Summary Metric Header -->
+<div class="p-3 bg-white border-b border-[#1A1A1A]">
+<div class="flex items-center justify-between">
+<div>
+<div class="text-[10px] font-mono uppercase tracking-wider text-[#1A1A1A]/70 font-semibold">Forecast Net Farm Income</div>
+<div class="text-xl font-mono font-extrabold text-[#1A1A1A] flex items-center gap-1.5">
+<span class="bg-[#A8F0B8] px-1.5 py-0.5 border border-[#1A1A1A] rounded-[3px] shadow-[1px_1px_0px_0px_#1A1A1A]">+₹1,42,800</span>
+</div>
+</div>
+<!-- Legend Pill -->
+<div class="flex flex-col gap-1 items-end text-[9px] font-mono font-bold">
+<div class="flex items-center gap-1">
+<span class="w-2.5 h-2.5 bg-[#A8F0B8] border border-[#1A1A1A] rounded-[2px] inline-block"></span>
+<span class="">SURPLUS</span>
+</div>
+<div class="flex items-center gap-1">
+<span class="w-2.5 h-2.5 bg-[#FF5A7A] border border-[#1A1A1A] rounded-[2px] inline-block"></span>
+<span class="">DEFICIT</span>
+</div>
+</div>
+</div>
+</div>
+<!-- 12-Month Bar Chart Visual Area -->
+<div class="p-3 bg-[#F4F0E8] relative">
+<!-- Callout Badge for July Liquidity Gap -->
+<div class="mb-2 flex justify-start pl-6">
+<div class="bg-[#FF5A7A] text-[#1A1A1A] border border-[#1A1A1A] px-2 py-0.5 rounded-[3px] shadow-[1.5px_1.5px_0px_0px_#1A1A1A] font-mono text-[10px] font-bold flex items-center gap-1 animate-pulse"><span class="w-[18px] h-[18px] inline-flex items-center justify-center border border-[#1A1A1A] rounded-[2px] bg-white"><span class="material-symbols-outlined text-[12px] text-[#1A1A1A]">warning</span></span><span class="">July: ₹12,400 gap</span><span class="text-[8px] bg-white px-1 border border-[#1A1A1A] rounded-[2px]">FERTILIZER</span></div>
+</div>
+<!-- Y-axis reference levels + Grid Canvas -->
+<div class="relative h-44 w-full bg-[#FAF8F5] border border-[#1A1A1A] rounded-[4px] p-2 flex flex-col justify-between overflow-hidden">
+<!-- Y Benchmark Guide Lines -->
+<div class="absolute inset-x-0 top-3 border-b border-[#1A1A1A]/10 flex justify-between px-1">
+<span class="text-[8px] font-mono text-[#1A1A1A]/50">+₹40k</span>
+</div>
+<!-- Zero Line -->
+<div class="absolute inset-x-0 top-[52%] border-b-2 border-dashed border-[#1A1A1A] z-10 pointer-events-none"></div>
+<div class="absolute right-1 top-[46%] text-[8px] font-mono font-bold text-[#1A1A1A] bg-[#FFE9A8] px-1 rounded-[2px] border border-[#1A1A1A]">₹0.0</div>
+<div class="absolute inset-x-0 bottom-6 border-b border-[#1A1A1A]/10 flex justify-between px-1">
+<span class="text-[8px] font-mono text-[#1A1A1A]/50">-₹15k</span>
+</div>
+<!-- The 12 Column Bars Flex Grid -->
+<div class="h-full w-full flex items-center justify-between gap-[3px] pt-2 pb-5 z-20">
+<!-- 1. JUN: Small Surplus -->
+<div class="flex-1 flex flex-col items-center h-full justify-center relative">
+<!-- Positive side -->
+<div class="h-[52%] w-full flex items-end justify-center">
+<div class="w-full max-w-[18px] h-[35%] bg-[#A8F0B8] border border-[#1A1A1A] rounded-t-[2px]"></div>
+</div>
+<!-- Negative side empty -->
+<div class="h-[48%] w-full"></div>
+<span class="absolute bottom-[-18px] text-[8px] font-mono font-bold">JUN</span>
+</div>
+<!-- 2. JUL: Large Coral Deficit (Highlight) -->
+<div class="flex-1 flex flex-col items-center h-full justify-center relative">
+<div class="h-[52%] w-full"></div>
+<!-- Negative side -->
+<div class="h-[48%] w-full flex items-start justify-center">
+<div class="w-full max-w-[18px] h-[85%] bg-[#FF5A7A] border border-[#1A1A1A] rounded-b-[2px] shadow-[1px_1px_0px_0px_#1A1A1A]"></div>
+</div>
+<span class="absolute bottom-[-18px] text-[8px] font-mono font-extrabold text-[#FF5A7A]">JUL</span>
+</div>
+<!-- 3. AUG: Tiny surplus / break-even -->
+<div class="flex-1 flex flex-col items-center h-full justify-center relative">
+<div class="h-[52%] w-full flex items-end justify-center">
+<div class="w-full max-w-[18px] h-[18%] bg-[#A8F0B8] border border-[#1A1A1A] rounded-t-[2px]"></div>
+</div>
+<div class="h-[48%] w-full"></div>
+<span class="absolute bottom-[-18px] text-[8px] font-mono font-bold">AUG</span>
+</div>
+<!-- 4. SEP: Mild surplus -->
+<div class="flex-1 flex flex-col items-center h-full justify-center relative">
+<div class="h-[52%] w-full flex items-end justify-center">
+<div class="w-full max-w-[18px] h-[30%] bg-[#A8F0B8] border border-[#1A1A1A] rounded-t-[2px]"></div>
+</div>
+<div class="h-[48%] w-full"></div>
+<span class="absolute bottom-[-18px] text-[8px] font-mono font-bold">SEP</span>
+</div>
+<!-- 5. OCT: Small coral bar (pesticide/irrigation costs) -->
+<div class="flex-1 flex flex-col items-center h-full justify-center relative">
+<div class="h-[52%] w-full"></div>
+<div class="h-[48%] w-full flex items-start justify-center">
+<div class="w-full max-w-[18px] h-[40%] bg-[#FF5A7A] border border-[#1A1A1A] rounded-b-[2px]"></div>
+</div>
+<span class="absolute bottom-[-18px] text-[8px] font-mono font-bold text-[#FF5A7A]">OCT</span>
+</div>
+<!-- 6. NOV: Largest positive mint bar (Paddy harvest payout) -->
+<div class="flex-1 flex flex-col items-center h-full justify-center relative">
+<div class="h-[52%] w-full flex items-end justify-center">
+<div class="w-full max-w-[18px] h-[95%] bg-[#A8F0B8] border border-[#1A1A1A] rounded-t-[2px] shadow-[1px_0px_0px_0px_#1A1A1A] relative">
+<span class="absolute -top-3.5 left-1/2 -translate-x-1/2 text-[7px] font-mono font-bold bg-white px-0.5 border border-[#1A1A1A] rounded">✦</span>
+</div>
+</div>
+<div class="h-[48%] w-full"></div>
+<span class="absolute bottom-[-18px] text-[8px] font-mono font-extrabold text-[#1A1A1A]">✦</span>
+</div>
+<!-- 7. DEC: Modest dairy surplus -->
+<div class="flex-1 flex flex-col items-center h-full justify-center relative">
+<div class="h-[52%] w-full flex items-end justify-center">
+<div class="w-full max-w-[18px] h-[25%] bg-[#A8F0B8] border border-[#1A1A1A] rounded-t-[2px]"></div>
+</div>
+<div class="h-[48%] w-full"></div>
+<span class="absolute bottom-[-18px] text-[8px] font-mono font-bold">DEC</span>
+</div>
+<!-- 8. JAN: Sugarcane first advance -->
+<div class="flex-1 flex flex-col items-center h-full justify-center relative">
+<div class="h-[52%] w-full flex items-end justify-center">
+<div class="w-full max-w-[18px] h-[65%] bg-[#A8F0B8] border border-[#1A1A1A] rounded-t-[2px]"></div>
+</div>
+<div class="h-[48%] w-full"></div>
+<span class="absolute bottom-[-18px] text-[8px] font-mono font-bold">JAN</span>
+</div>
+<!-- 9. FEB: Modest surplus -->
+<div class="flex-1 flex flex-col items-center h-full justify-center relative">
+<div class="h-[52%] w-full flex items-end justify-center">
+<div class="w-full max-w-[18px] h-[35%] bg-[#A8F0B8] border border-[#1A1A1A] rounded-t-[2px]"></div>
+</div>
+<div class="h-[48%] w-full"></div>
+<span class="absolute bottom-[-18px] text-[8px] font-mono font-bold">FEB</span>
+</div>
+<!-- 10. MAR: Small seed prep cost deficit -->
+<div class="flex-1 flex flex-col items-center h-full justify-center relative">
+<div class="h-[52%] w-full"></div>
+<div class="h-[48%] w-full flex items-start justify-center">
+<div class="w-full max-w-[18px] h-[28%] bg-[#FF9DB5] border border-[#1A1A1A] rounded-b-[2px]"></div>
+</div>
+<span class="absolute bottom-[-18px] text-[8px] font-mono font-bold">MAR</span>
+</div>
+<!-- 11. APR: Dairy steady baseline -->
+<div class="flex-1 flex flex-col items-center h-full justify-center relative">
+<div class="h-[52%] w-full flex items-end justify-center">
+<div class="w-full max-w-[18px] h-[25%] bg-[#A8F0B8] border border-[#1A1A1A] rounded-t-[2px]"></div>
+</div>
+<div class="h-[48%] w-full"></div>
+<span class="absolute bottom-[-18px] text-[8px] font-mono font-bold">APR</span>
+</div>
+<!-- 12. MAY: Pre-monsoon fertilizer cost -->
+<div class="flex-1 flex flex-col items-center h-full justify-center relative">
+<div class="h-[52%] w-full"></div>
+<div class="h-[48%] w-full flex items-start justify-center">
+<div class="w-full max-w-[18px] h-[35%] bg-[#FF5A7A] border border-[#1A1A1A] rounded-b-[2px]"></div>
+</div>
+<span class="absolute bottom-[-18px] text-[8px] font-mono font-bold">MAY</span>
+</div>
+</div>
+</div>
+<!-- Bottom Micro-insight -->
+<div class="mt-4 flex items-center justify-between text-[10px] font-mono text-[#1A1A1A]/80 bg-[#FAF8F5] p-2 border border-[#1A1A1A] rounded-[4px]">
+<span class="">Peak Month: <strong>NOV (Paddy)</strong></span>
+<span class="text-[#FF5A7A] font-bold">Critical: JUL (Fertilizer)</span>
+</div>
+</div>
+</section>
+<!-- 4. ADVISORY FLAGS SECTION -->
+<section class="space-y-2.5">
+<div class="flex items-center justify-between px-1">
+<div class="flex items-center gap-1.5">
+<span class="font-mono text-xs font-extrabold uppercase tracking-wider text-[#1A1A1A]">ADVISORY FLAGS</span>
+<span class="bg-[#FF5A7A] text-[#1A1A1A] text-[10px] font-mono font-bold px-1.5 py-0.2 border border-[#1A1A1A] rounded-full">(3)</span>
+</div>
+<span class="text-[10px] font-mono text-[#1A1A1A]/70 uppercase">Action required</span>
+</div>
+<!-- Flag Card 1 (Liquidity Gap July) -->
+<div class="border border-[#1A1A1A] bg-[#FF9DB5] rounded-[5px] p-3 shadow-[3px_3px_0px_0px_#1A1A1A] flex gap-2.5">
+<div class="w-[28px] h-[28px] min-w-[28px] inline-flex items-center justify-center border border-[#1A1A1A] rounded-[4px] bg-[#FFA94D] shadow-[2px_2px_0px_0px_#1A1A1A]"><span class="material-symbols-outlined text-[#1A1A1A] text-[18px]">warning</span></div>
+<div class="space-y-1 flex-1">
+<div class="flex items-center justify-between">
+<h4 class="font-bold text-[13px] text-[#1A1A1A]">Liquidity gap in July</h4>
+<span class="bg-white/80 border border-[#1A1A1A] text-[9px] font-mono font-bold px-1 py-0.5 rounded">URGENT</span>
+</div>
+<p class="text-xs text-[#1A1A1A] leading-relaxed">
+              You need <strong>₹12,400</strong> more than expected income. Consider: advance milk sale or KCC drawdown.
+            </p>
+<div class="pt-1">
+<button class="inline-flex items-center gap-1 px-2 py-1 bg-white border border-[#1A1A1A] rounded-[3px] text-[10px] font-mono font-bold tracking-tight shadow-[1.5px_1.5px_0px_0px_#1A1A1A] active:translate-x-[1px] active:translate-y-[1px]">
+<span class="">Explore KCC Drawdown →</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Flag Card 2 (Concentration Risk Sugarcane) -->
+<div class="border border-[#1A1A1A] bg-[#FFA94D] bg-opacity-30 rounded-[5px] p-3 shadow-[3px_3px_0px_0px_#1A1A1A] flex gap-2.5">
+<div class="w-[28px] h-[28px] min-w-[28px] inline-flex items-center justify-center border border-[#1A1A1A] rounded-[4px] bg-[#FFA94D] shadow-[2px_2px_0px_0px_#1A1A1A]"><span class="material-symbols-outlined text-[#1A1A1A] text-[18px]">warning</span></div>
+<div class="space-y-1 flex-1">
+<div class="flex items-center justify-between">
+<h4 class="font-bold text-[13px] text-[#1A1A1A]">Concentration risk</h4>
+<span class="bg-[#FFE9A8] border border-[#1A1A1A] text-[9px] font-mono font-bold px-1 py-0.5 rounded">PORTFOLIO</span>
+</div>
+<p class="text-xs text-[#1A1A1A] leading-relaxed">
+<strong>65% income</strong> depends on sugarcane. Diversify with short pulse crop to reduce mono-harvest risk.
+            </p>
+<div class="pt-1">
+<button class="inline-flex items-center gap-1 px-2 py-1 bg-white border border-[#1A1A1A] rounded-[3px] text-[10px] font-mono font-bold tracking-tight shadow-[1.5px_1.5px_0px_0px_#1A1A1A] active:translate-x-[1px] active:translate-y-[1px]">
+<span class="">Intercropping Guide →</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Flag Card 3 (Payment delay) -->
+<div class="border border-[#1A1A1A] bg-[#FFE9A8] rounded-[5px] p-3 shadow-[3px_3px_0px_0px_#1A1A1A] flex gap-2.5">
+<div class="w-[28px] h-[28px] min-w-[28px] inline-flex items-center justify-center border border-[#1A1A1A] rounded-[4px] bg-white/80 shadow-[1px_1px_0px_0px_#1A1A1A]"><span class="material-symbols-outlined text-[#1A1A1A] text-[18px]">hourglass_top</span></div>
+<div class="space-y-1 flex-1">
+<div class="flex items-center justify-between">
+<h4 class="font-bold text-[13px] text-[#1A1A1A]">Payment delay advisory</h4>
+<span class="bg-white/80 border border-[#1A1A1A] text-[9px] font-mono font-bold px-1 py-0.5 rounded">TIMELINE</span>
+</div>
+<p class="text-xs text-[#1A1A1A] leading-relaxed">
+              Sugarcane mills typically pay 8 months late in Mudhol/Haveri circle. Maintain buffer.
+            </p>
+<div class="pt-1">
+<button class="inline-flex items-center gap-1 px-2 py-1 bg-white border border-[#1A1A1A] rounded-[3px] text-[10px] font-mono font-bold tracking-tight shadow-[1.5px_1.5px_0px_0px_#1A1A1A] active:translate-x-[1px] active:translate-y-[1px]">
+<span class="">APMC Buffer Rule →</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- 5. PRIVACY & ACTIONS -->
+<section class="space-y-3 pt-1">
+<!-- Mint privacy strip banner -->
+<div class="border border-[#1A1A1A] bg-[#A8F0B8] rounded-[4px] px-3 py-2 flex items-center justify-center gap-2 shadow-[2px_2px_0px_0px_#1A1A1A]">
+<span class="w-[28px] h-[28px] min-w-[28px] inline-flex items-center justify-center border border-[#1A1A1A] rounded-[4px] bg-white shadow-[1px_1px_0px_0px_#1A1A1A]"><span class="material-symbols-outlined text-[16px] text-[#1A1A1A]">lock</span></span>
+<span class="font-mono text-[10.5px] uppercase font-bold tracking-wider text-[#1A1A1A]">
+            STORED ONLY ON THIS PHONE · ZERO CLOUD TELEMETRY
+          </span>
+</div>
+<!-- Export Backup Button -->
+<button class="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-white border border-[#1A1A1A] rounded-[5px] shadow-[3px_3px_0px_0px_#1A1A1A] active:translate-x-[1px] active:translate-y-[1px] hover:bg-[#FAF8F5] transition-all">
+<span class="w-[28px] h-[28px] min-w-[28px] inline-flex items-center justify-center border border-[#1A1A1A] rounded-[4px] bg-[#FAF8F5] shadow-[1px_1px_0px_0px_#1A1A1A]"><span class="material-symbols-outlined text-[16px] text-[#1A1A1A]">download</span></span>
+<span class="font-mono text-xs uppercase font-extrabold tracking-wider">Export backup / ಡೌನ್‌ಲೋಡ್</span>
+</button>
+</section>
+<!-- Giant Pixel Wordmark Footer Block (Design System mandate) -->
+<footer class="mt-6 border border-[#1A1A1A] bg-[#FF5A7A] rounded-[5px] p-4 text-center shadow-[3px_3px_0px_0px_#1A1A1A]">
+<div class="font-mono font-extrabold text-2xl tracking-tighter text-[#1A1A1A]">
+          TREE OF LIFE
+        </div>
+<div class="font-mono text-[9px] uppercase tracking-widest text-[#1A1A1A]/80 mt-1">
+          ಕೃಷಿ ಜ್ಞಾನ ವ್ಯವಸ್ಥೆ · VER 2.4.1 · RETRO OS
+        </div>
+</footer>
+</main>
+<!-- 6. BOTTOM NAV BAR (Shared Component Anchor) -->
+<!-- Destination 3 "Plan" is ACTIVE as this is the Farm Plan screen -->
+<nav class="fixed bottom-0 left-0 right-0 w-full max-w-[390px] mx-auto z-50 flex justify-between items-center px-2 py-1 bg-surface dark:bg-surface text-on-surface dark:text-on-surface border-t border-on-surface dark:border-on-surface shadow-[0px_-2px_0px_0px_rgba(26,26,26,1)] bg-[#F4F0E8]">
+<!-- Tab 1: Home -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full text-on-surface-variant dark:text-on-surface-variant p-1 hover:bg-surface-variant dark:hover:bg-surface-variant active:translate-x-[1px] active:translate-y-[1px] duration-100" href="#home">
+<span class="material-symbols-outlined">home</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold">Home</span>
+</a>
+<!-- Tab 2: Scan -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full text-on-surface-variant dark:text-on-surface-variant p-1 hover:bg-surface-variant dark:hover:bg-surface-variant active:translate-x-[1px] active:translate-y-[1px] duration-100" href="#scan">
+<span class="material-symbols-outlined">document_scanner</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold">Scan</span>
+</a>
+<!-- Tab 3: Plan (ACTIVE TAB) -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full bg-surface-variant dark:bg-surface-variant text-on-surface dark:text-on-surface border border-on-surface dark:border-on-surface rounded shadow-[1px_1px_0px_0px_rgba(26,26,26,1)] p-1 relative bg-[#FFE9A8]" href="#plan">
+<!-- Active indicator hot coral dot -->
+<span class="absolute top-1 right-2 w-1.5 h-1.5 rounded-full bg-[#FF5A7A] border border-[#1A1A1A]"></span>
+<span class="material-symbols-outlined font-bold text-[#1A1A1A]">calendar_today</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold text-[#1A1A1A]">Plan</span>
+</a>
+<!-- Tab 4: Market -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full text-on-surface-variant dark:text-on-surface-variant p-1 hover:bg-surface-variant dark:hover:bg-surface-variant active:translate-x-[1px] active:translate-y-[1px] duration-100" href="#market">
+<span class="material-symbols-outlined">storefront</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold">Market</span>
+</a>
+<!-- Tab 5: Alerts -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full text-on-surface-variant dark:text-on-surface-variant p-1 hover:bg-surface-variant dark:hover:bg-surface-variant active:translate-x-[1px] active:translate-y-[1px] duration-100" href="#alerts">
+<span class="material-symbols-outlined">notifications</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold">Alerts</span>
+</a>
+</nav>
+</div>
+
+
+
+
+</body></html>

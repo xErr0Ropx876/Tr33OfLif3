@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+
+<html lang="en" style="width: 390px; height: 1626px; overflow: hidden; position: relative;"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Tree of Life — Alerts Feed</title>
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;700;800&amp;family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&amp;family=Public+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,500,0,0" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,500,0,0" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            cream: "#F4F0E8",
+            ink: "#1A1A1A",
+            "pastel-pink": "#FF9DB5",
+            "pastel-mint": "#A8F0B8",
+            "pastel-lavender": "#C9BFF5",
+            "pastel-peach": "#FFD0B5",
+            "pastel-orange": "#FFA94D",
+            "pastel-butter": "#FFE9A8",
+            "hot-coral": "#FF5A7A",
+            surface: "#F4F0E8",
+            "on-surface": "#1A1A1A",
+            "surface-variant": "#FFE9A8",
+            "on-surface-variant": "#55524E",
+          },
+          borderRadius: {
+            "DEFAULT": "0.125rem",
+            "sm": "0.25rem",
+            "md": "0.375rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          fontFamily: {
+            headline: ["Public Sans", "sans-serif"],
+            display: ["Playfair Display", "serif"],
+            mono: ["JetBrains Mono", "monospace"],
+            body: ["Inter", "sans-serif"],
+            label: ["Public Sans", "sans-serif"]
+          },
+          boxShadow: {
+            'sticker': '3px 3px 0px 0px #1A1A1A',
+            'sticker-sm': '2px 2px 0px 0px #1A1A1A',
+            'sticker-inset': 'inset 1px 1px 0px #1A1A1A',
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    /* Custom utility overrides matching Tree of Life retro aesthetic */
+    body {
+      background-color: #F4F0E8;
+      color: #1A1A1A;
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .material-symbols-outlined {
+      font-size: 20px;
+      line-height: 1;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-cream text-ink min-h-screen flex justify-center selection:bg-hot-coral selection:text-white">
+<!-- Mobile Viewport Constraint: max-w-[390px] -->
+<div class="w-full max-w-[390px] min-h-screen bg-cream border-x border-ink relative pb-28 flex flex-col">
+<!-- TOP APP BAR (from Shared Components JSON specifications) -->
+<header class="bg-surface text-on-surface border-b border-on-surface shadow-[3px_3px_0px_0px_rgba(26,26,26,1)] sticky top-0 z-40">
+<div class="flex justify-between items-center w-full px-4 h-14 max-w-[390px] mx-auto">
+<!-- Leading Plant Icon & Brand -->
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 rounded border border-ink bg-pastel-mint shadow-sticker-sm flex items-center justify-center active:translate-x-[1px] active:translate-y-[1px]">
+<span class="material-symbols-outlined text-ink" data-icon="potted_plant">potted_plant</span>
+</div>
+<span class="font-headline text-lg font-bold tracking-tight text-on-surface">Tree of Life</span>
+</div>
+<!-- Trailing Language Action Button -->
+<button class="flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono font-bold uppercase rounded border border-ink bg-white shadow-sticker-sm hover:opacity-90 active:translate-x-[1px] active:translate-y-[1px] duration-100">
+<span class="">EN / ಕನ್ನಡ</span>
+</button>
+</div>
+</header>
+<!-- MAIN ALERTS FEED CANVAS -->
+<main class="px-3.5 pt-3.5 space-y-3.5">
+<!-- RETRO OS WINDOW HEADER: Page Title & System Status -->
+<section class="border border-ink rounded-md bg-[#FAF7F2] shadow-sticker overflow-hidden">
+<!-- OS Window Title Bar -->
+<div class="bg-cream border-b border-ink px-3 py-1.5 flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-[#FF5F56] border border-ink inline-block"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#FFBD2E] border border-ink inline-block"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#27C93F] border border-ink inline-block"></span>
+<span class="font-mono text-[10px] font-bold text-ink uppercase tracking-wider ml-1">FEED // NODE_HAVERI_04</span>
+</div>
+<span class="font-mono text-[9px] font-semibold uppercase bg-pastel-peach px-1.5 py-0.5 border border-ink rounded">LIVE ✦</span>
+</div>
+<!-- Title Block Inside Window -->
+<div class="p-3 bg-white">
+<div class="flex items-start justify-between gap-2">
+<div>
+<h1 class="font-display text-2xl font-bold tracking-tight text-ink">
+                Farm <em class="italic font-normal">Alerts</em>
+</h1>
+<p class="font-mono text-[11px] text-stone-600 font-medium mt-0.5">
+                ಎಚ್ಚರಿಕೆಗಳು • Realtime Krishi Pulse
+              </p>
+</div>
+<!-- Unread Badge -->
+<div class="bg-hot-coral text-white font-mono text-[11px] font-bold px-2 py-0.5 border border-ink rounded shadow-sticker-sm flex items-center gap-1">
+<span class="">[ 3 NEW ]</span>
+</div>
+</div>
+<!-- Quick Action Bar -->
+<div class="mt-3 pt-2.5 border-t border-dashed border-ink flex items-center justify-between">
+<button class="flex items-center gap-1 text-[11px] font-mono font-bold text-ink hover:text-stone-700 active:translate-x-[1px]">
+<span class="material-symbols-outlined text-[15px]" data-icon="volume_up">volume_up</span>
+<span class="">ಧ್ವನಿ ಕೇಳಿ (Listen)</span>
+</button>
+<button class="font-mono text-[10px] uppercase font-bold text-stone-600 underline hover:text-ink active:translate-x-[1px]">
+              Mark all read
+            </button>
+</div>
+</div>
+</section>
+<!-- TICKER MARQUEE STRIP -->
+<div class="my-3 bg-[#FFE9A8] border border-[#1A1A1A] rounded-[4px] shadow-[2px_2px_0px_#1A1A1A] p-3 min-h-[56px] flex items-center gap-2.5 cursor-pointer relative" onclick="window.location.href='#alerts'">
+<div class="w-7 h-7 flex-shrink-0 bg-[#FFA94D] border border-[#1A1A1A] rounded-[4px] flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px] text-[#1A1A1A]">campaign</span>
+</div>
+<div class="flex-1 min-w-0 overflow-hidden">
+<div class="flex items-center gap-1.5 leading-none mb-1">
+<span class="font-mono text-[10px] font-bold tracking-wider uppercase text-[#1A1A1A]">ADVISORY</span>
+<span class="w-2 h-2 rounded-full bg-[#FF5A7A] inline-block animate-pulse"></span>
+<span class="font-mono text-[9px] font-bold text-[#FF5A7A] tracking-wider uppercase">LIVE</span>
+</div>
+<div class="relative overflow-hidden" style="mask-image: linear-gradient(to right, transparent, black 12px, black calc(100% - 12px), transparent); -webkit-mask-image: linear-gradient(to right, transparent, black 12px, black calc(100% - 12px), transparent);">
+<style>
+        @keyframes advisory-marquee {
+          0% { transform: translateX(0); }
+          100% { transform: translateX(-50%); }
+        }
+        .marquee-track {
+          display: inline-flex;
+          white-space: nowrap;
+          animation: advisory-marquee 40s linear infinite;
+        }
+        .marquee-track:hover {
+          animation-play-state: paused;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .marquee-track {
+            animation: none;
+            white-space: normal;
+          }
+        }
+      </style>
+<div class="marquee-track">
+<span class="font-mono text-[13px] text-[#1A1A1A] font-medium pr-1">Haveri APMC open till 4 PM today ✦ Rice Blast risk high in Haveri this week. Check your crop ✦ Heavy rain expected Saturday. Delay spraying 2 days ✦ </span>
+<span aria-hidden="true" class="font-mono text-[13px] text-[#1A1A1A] font-medium pr-1">Haveri APMC open till 4 PM today ✦ Rice Blast risk high in Haveri this week. Check your crop ✦ Heavy rain expected Saturday. Delay spraying 2 days ✦ </span>
+</div>
+</div>
+</div>
+<button class="w-9 flex-shrink-0 bg-white border border-[#1A1A1A] rounded-[4px] shadow-[2px_2px_0px_#1A1A1A] flex flex-col items-center justify-center py-1 cursor-pointer transition-colors active:bg-[#A8F0B8]" onclick="event.stopPropagation(); this.classList.toggle('bg-[#A8F0B8]'); const icon = this.querySelector('.vol-icon'); icon.textContent = icon.textContent === 'volume_up' ? 'stop' : 'volume_up';" type="button">
+<span class="material-symbols-outlined text-[20px] text-[#1A1A1A] vol-icon">volume_up</span>
+<span class="font-mono text-[9px] font-bold text-[#1A1A1A] leading-tight mt-0.5">ಕೇಳಿ</span>
+</button>
+</div>
+<!-- FILTER CHIPS (Horizontal Scrollable with 40-48px touch clearance) -->
+<section class="overflow-x-auto no-scrollbar py-0.5 -mx-1 px-1">
+<div class="flex items-center gap-2 min-w-max"><!-- Active Filter: All -->
+<button class="flex items-center gap-1.5 px-3 py-2 bg-pastel-mint border border-ink rounded shadow-sticker-sm active:translate-x-[1px] active:translate-y-[1px]">
+<span class="font-mono text-xs font-bold uppercase text-ink">All</span>
+<span class="w-4 h-4 rounded-full bg-ink text-pastel-mint font-mono text-[10px] font-bold flex items-center justify-center">6</span>
+</button>
+<!-- Filter: Weather -->
+<button class="flex items-center gap-1.5 px-3 py-2 bg-white border border-ink rounded shadow-sticker-sm hover:bg-pastel-pink/40 active:translate-x-[1px] active:translate-y-[1px]">
+<span class="material-symbols-outlined text-[16px] text-ink leading-none" data-icon="thunderstorm">thunderstorm</span>
+<span class="font-mono text-xs font-semibold uppercase text-ink">Weather</span>
+</button>
+<!-- Filter: Price -->
+<button class="flex items-center gap-1.5 px-3 py-2 bg-white border border-ink rounded shadow-sticker-sm hover:bg-pastel-mint/40 active:translate-x-[1px] active:translate-y-[1px]">
+<span class="material-symbols-outlined text-[16px] text-ink leading-none" data-icon="trending_up">trending_up</span>
+<span class="font-mono text-xs font-semibold uppercase text-ink">Price</span>
+</button>
+<!-- Filter: Disease -->
+<button class="flex items-center gap-1.5 px-3 py-2 bg-white border border-ink rounded shadow-sticker-sm hover:bg-pastel-orange/40 active:translate-x-[1px] active:translate-y-[1px]">
+<span class="material-symbols-outlined text-[16px] text-ink leading-none" data-icon="bug_report">bug_report</span>
+<span class="font-mono text-xs font-semibold uppercase text-ink">Disease</span>
+</button>
+<!-- Filter: Cash flow -->
+<button class="flex items-center gap-1.5 px-3 py-2 bg-white border border-ink rounded shadow-sticker-sm hover:bg-pastel-peach/40 active:translate-x-[1px] active:translate-y-[1px]">
+<span class="material-symbols-outlined text-[16px] text-ink leading-none" data-icon="payments">payments</span>
+<span class="font-mono text-xs font-semibold uppercase text-ink">Cash</span>
+</button>
+<!-- Filter: Insurance -->
+<button class="flex items-center gap-1.5 px-3 py-2 bg-white border border-ink rounded shadow-sticker-sm hover:bg-pastel-butter/40 active:translate-x-[1px] active:translate-y-[1px]">
+<span class="material-symbols-outlined text-[16px] text-ink leading-none" data-icon="verified_user">verified_user</span>
+<span class="font-mono text-xs font-semibold uppercase text-ink">Insurance</span>
+</button>
+<!-- Filter: Follow-up -->
+<button class="flex items-center gap-1.5 px-3 py-2 bg-white border border-ink rounded shadow-sticker-sm hover:bg-pastel-lavender/40 active:translate-x-[1px] active:translate-y-[1px]">
+<span class="material-symbols-outlined text-[16px] text-ink leading-none" data-icon="autorenew">autorenew</span>
+<span class="font-mono text-xs font-semibold uppercase text-ink">Follow-up</span>
+</button></div>
+</section>
+<!-- ALERT CARDS CONTAINER / LIST -->
+<section class="space-y-3.5">
+<!-- ALERT 1 (UNREAD - Weather) -->
+<article class="relative bg-white border border-ink border-l-[6px] border-l-pastel-pink rounded-md p-3 shadow-sticker transition-transform hover:-translate-y-0.5">
+<div class="flex items-center justify-between mb-1.5">
+<div class="flex items-center gap-2">
+<span class="bg-pastel-pink text-ink font-mono text-[10px] font-bold uppercase px-2 py-0.5 border border-ink rounded">
+                WEATHER
+              </span>
+<span class="font-mono text-xs text-stone-500">2 hours ago</span>
+</div>
+<!-- Unread Dot Indicator -->
+<div class="flex items-center gap-1">
+<span class="w-3 h-3 rounded-full bg-hot-coral border border-ink inline-block" title="Unread"></span>
+</div>
+</div>
+<div class="flex items-start gap-2.5 mt-2"><div class="w-7 h-7 min-w-[28px] min-h-[28px] rounded border border-ink bg-pastel-pink flex items-center justify-center mt-0.5 shadow-sticker-sm shrink-0">
+<span class="material-symbols-outlined text-[20px] text-ink leading-none" data-icon="thunderstorm">thunderstorm</span>
+</div>
+<div class="flex-1">
+<h2 class="font-body font-bold text-sm text-ink leading-tight">Heavy rain forecast — next 3 days</h2>
+<p class="font-body text-xs text-stone-700 leading-relaxed mt-1">
+IMD warns 60-80mm rainfall in Haveri. Delay pesticide application. Risk of fungal spread.
+</p>
+<!-- Micro Footer / Action Button -->
+<div class="mt-2.5 pt-2 border-t border-stone-200 flex items-center justify-between">
+<span class="font-mono text-[10px] text-stone-500">ಮಳೆ ಮುನ್ಸೂಚನೆ</span>
+<a class="inline-flex items-center gap-1 font-mono text-xs font-bold text-ink bg-pastel-pink/30 hover:bg-pastel-pink px-2 py-1 border border-ink rounded shadow-sticker-sm active:translate-x-[1px] active:translate-y-[1px]" href="#radar">
+<span class="">View Weather Radar</span>
+<span class="material-symbols-outlined text-[14px] text-ink" data-icon="arrow_forward">arrow_forward</span>
+</a>
+</div>
+</div></div>
+</article>
+<!-- ALERT 2 (UNREAD - Price) -->
+<article class="relative bg-white border border-ink border-l-[6px] border-l-pastel-mint rounded-md p-3 shadow-sticker transition-transform hover:-translate-y-0.5">
+<div class="flex items-center justify-between mb-1.5">
+<div class="flex items-center gap-2">
+<span class="bg-pastel-mint text-ink font-mono text-[10px] font-bold uppercase px-2 py-0.5 border border-ink rounded">
+                PRICE
+              </span>
+<span class="font-mono text-xs text-stone-500">5 hours ago</span>
+</div>
+<!-- Unread Indicator -->
+<span class="w-3 h-3 rounded-full bg-hot-coral border border-ink inline-block" title="Unread"></span>
+</div>
+<div class="flex items-start gap-2.5 mt-2"><div class="w-7 h-7 min-w-[28px] min-h-[28px] rounded border border-ink bg-pastel-mint flex items-center justify-center mt-0.5 shadow-sticker-sm shrink-0">
+<span class="material-symbols-outlined text-[20px] text-ink leading-none" data-icon="trending_up">trending_up</span>
+</div>
+<div class="flex-1">
+<h2 class="font-body font-bold text-sm text-ink leading-tight">Rice price up +₹40 at Haveri APMC</h2>
+<p class="font-body text-xs text-stone-700 leading-relaxed mt-1">
+₹2,180/qtl today. Consider selling if you have stored stock.
+</p>
+<!-- Action Link -->
+<div class="mt-2.5 pt-2 border-t border-stone-200 flex items-center justify-between">
+<span class="font-mono text-[10px] text-stone-500">ಬೆಲೆ ಏರಿಕೆ: IR64</span>
+<a class="inline-flex items-center gap-1 font-mono text-xs font-bold text-ink bg-pastel-mint px-2 py-1 border border-ink rounded shadow-sticker-sm active:translate-x-[1px] active:translate-y-[1px]" href="#mandi">
+<span class="">Compare Mandis</span>
+<span class="material-symbols-outlined text-[14px] text-ink" data-icon="arrow_forward">arrow_forward</span>
+</a>
+</div>
+</div></div>
+</article>
+<!-- ALERT 3 (UNREAD - Disease Outbreak) -->
+<article class="relative bg-white border border-ink border-l-[6px] border-l-pastel-orange rounded-md p-3 shadow-sticker transition-transform hover:-translate-y-0.5">
+<div class="flex items-center justify-between mb-1.5">
+<div class="flex items-center gap-2">
+<span class="bg-pastel-orange text-ink font-mono text-[10px] font-bold uppercase px-2 py-0.5 border border-ink rounded">
+                REGIONAL DISEASE
+              </span>
+<span class="font-mono text-xs text-stone-500">Yesterday</span>
+</div>
+<!-- Unread Indicator -->
+<span class="w-3 h-3 rounded-full bg-hot-coral border border-ink inline-block" title="Unread"></span>
+</div>
+<div class="flex items-start gap-2.5 mt-2"><div class="w-7 h-7 min-w-[28px] min-h-[28px] rounded border border-ink bg-pastel-orange flex items-center justify-center mt-0.5 shadow-sticker-sm shrink-0">
+<span class="material-symbols-outlined text-[20px] text-ink leading-none" data-icon="bug_report">bug_report</span>
+</div>
+<div class="flex-1">
+<h2 class="font-body font-bold text-sm text-ink leading-tight">Rice Blast outbreak — Haveri district</h2>
+<p class="font-body text-xs text-stone-700 leading-relaxed mt-1">
+12 new cases reported this week. Apply preventive Tricyclazole if not already treated.
+</p>
+<!-- Action Link -->
+<div class="mt-2.5 pt-2 border-t border-stone-200 flex items-center justify-between">
+<span class="font-mono text-[10px] text-stone-500">ಬೆಂಕಿ ರೋಗ ಎಚ್ಚರಿಕೆ</span>
+<a class="inline-flex items-center gap-1 font-mono text-xs font-bold text-ink bg-pastel-orange hover:bg-pastel-peach px-2 py-1 border border-ink rounded shadow-sticker-sm active:translate-x-[1px] active:translate-y-[1px]" href="#subsidy"><span class="">Find subsidy info</span><span class="material-symbols-outlined text-[14px] text-ink" data-icon="arrow_forward">arrow_forward</span></a>
+</div>
+</div></div>
+</article>
+<!-- ALERT 4 (READ - Cash Flow) -->
+<article class="relative bg-[#FAF7F2] border border-ink border-l-[6px] border-l-hot-coral rounded-md p-3 shadow-sticker opacity-95">
+<div class="flex items-center justify-between mb-1.5">
+<div class="flex items-center gap-2">
+<span class="bg-pastel-peach text-ink font-mono text-[10px] font-bold uppercase px-2 py-0.5 border border-ink rounded">
+                CASH FLOW
+              </span>
+<span class="font-mono text-xs text-stone-500">2 days ago</span>
+</div>
+<span class="font-mono text-[10px] uppercase text-stone-400 font-bold">READ</span>
+</div>
+<div class="flex items-start gap-2.5 mt-2"><div class="w-7 h-7 min-w-[28px] min-h-[28px] rounded border border-ink bg-pastel-peach flex items-center justify-center mt-0.5 shadow-sticker-sm shrink-0">
+<span class="material-symbols-outlined text-[20px] text-ink leading-none" data-icon="payments">payments</span>
+</div>
+<div class="flex-1">
+<h2 class="font-body font-bold text-sm text-ink leading-tight">Liquidity gap approaching — July</h2>
+<p class="font-body text-xs text-stone-700 leading-relaxed mt-1">
+Your farm plan shows ₹12,400 shortfall in July. Tap to explore scenarios.
+</p>
+<!-- Action Link -->
+<div class="mt-2.5 pt-2 border-t border-stone-200 flex items-center justify-between">
+<span class="font-mono text-[10px] text-stone-500">ಹಣಕಾಸು ಯೋಜನೆ</span>
+<a class="inline-flex items-center gap-1 font-mono text-xs font-bold text-ink bg-white hover:bg-pastel-peach px-2 py-1 border border-ink rounded shadow-sticker-sm active:translate-x-[1px] active:translate-y-[1px]" href="#finance">
+<span class="">Simulate Solutions</span>
+<span class="material-symbols-outlined text-[14px] text-ink" data-icon="arrow_forward">arrow_forward</span>
+</a>
+</div>
+</div></div>
+</article>
+<!-- ALERT 5 (READ - Insurance) -->
+<article class="relative bg-[#FAF7F2] border border-ink border-l-[6px] border-l-pastel-butter rounded-md p-3 shadow-sticker opacity-95">
+<div class="flex items-center justify-between mb-1.5">
+<div class="flex items-center gap-2">
+<span class="bg-pastel-butter text-ink font-mono text-[10px] font-bold uppercase px-2 py-0.5 border border-ink rounded">
+                INSURANCE
+              </span>
+<span class="font-mono text-xs text-stone-500">3 days ago</span>
+</div>
+<span class="font-mono text-[10px] uppercase text-stone-400 font-bold">READ</span>
+</div>
+<div class="flex items-start gap-2.5 mt-2"><div class="w-7 h-7 min-w-[28px] min-h-[28px] rounded border border-ink bg-pastel-butter flex items-center justify-center mt-0.5 shadow-sticker-sm shrink-0">
+<span class="material-symbols-outlined text-[20px] text-ink leading-none" data-icon="verified_user">verified_user</span>
+</div>
+<div class="flex-1">
+<h2 class="font-body font-bold text-sm text-ink leading-tight">PMFBY enrollment deadline — 15 days left</h2>
+<p class="font-body text-xs text-stone-700 leading-relaxed mt-1">
+Kharif rice insurance premium: ₹900 for 2 acres. Enroll at your bank or CSC.
+</p>
+<!-- Action Link -->
+<div class="mt-2.5 pt-2 border-t border-stone-200 flex items-center justify-between">
+<span class="font-mono text-[10px] text-stone-500">ಬೆಳೆ ವಿಮೆ ಕಂತು</span>
+<a class="inline-flex items-center gap-1 font-mono text-xs font-bold text-ink bg-white hover:bg-pastel-butter px-2 py-1 border border-ink rounded shadow-sticker-sm active:translate-x-[1px] active:translate-y-[1px]" href="#insurance">
+<span class="">Download Form / Details</span>
+<span class="material-symbols-outlined text-[14px] text-ink" data-icon="download">download</span>
+</a>
+</div>
+</div></div>
+</article>
+<!-- ALERT 6 (READ - Follow-up) -->
+<article class="relative bg-[#FAF7F2] border border-ink border-l-[6px] border-l-pastel-lavender rounded-md p-3 shadow-sticker opacity-95">
+<div class="flex items-center justify-between mb-1.5">
+<div class="flex items-center gap-2">
+<span class="bg-pastel-lavender text-ink font-mono text-[10px] font-bold uppercase px-2 py-0.5 border border-ink rounded">
+                FOLLOW-UP
+              </span>
+<span class="font-mono text-xs text-stone-500">5 days ago</span>
+</div>
+<span class="font-mono text-[10px] uppercase text-stone-400 font-bold">READ</span>
+</div>
+<div class="flex items-start gap-2.5 mt-2"><div class="w-7 h-7 min-w-[28px] min-h-[28px] rounded border border-ink bg-pastel-lavender flex items-center justify-center mt-0.5 shadow-sticker-sm shrink-0">
+<span class="material-symbols-outlined text-[20px] text-ink leading-none" data-icon="autorenew">autorenew</span>
+</div>
+<div class="flex-1">
+<h2 class="font-body font-bold text-sm text-ink leading-tight">Recheck treated rice field</h2>
+<p class="font-body text-xs text-stone-700 leading-relaxed mt-1">
+7 days since Tricyclazole application. Scan again to monitor recovery.
+</p>
+<!-- Action Button in Retro Butter/Pink -->
+<div class="mt-2.5 pt-2 border-t border-stone-200 flex items-center justify-between">
+<span class="font-mono text-[10px] text-stone-500">ಫಲಿತಾಂಶ ಪರಿಶೀಲನೆ</span>
+<button class="inline-flex items-center gap-1 font-mono text-xs font-bold text-ink bg-pastel-butter hover:bg-pastel-pink px-2.5 py-1 border border-ink rounded shadow-sticker-sm active:translate-x-[1px] active:translate-y-[1px]">
+<span class="material-symbols-outlined text-[15px] text-ink" data-icon="photo_camera">photo_camera</span>
+<span class="">Open Leaf Camera</span>
+</button>
+</div>
+</div></div>
+</article>
+</section>
+<!-- NOTIFICATION CONTROLS OS BOX -->
+<section class="border border-ink rounded-md bg-white shadow-sticker p-3 mt-4">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 rounded border border-ink bg-pastel-butter flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-ink" data-icon="sms">sms</span>
+</div>
+<div>
+<p class="font-mono text-xs font-bold text-ink uppercase leading-none">SMS &amp; WhatsApp Sync: ON</p>
+<p class="font-mono text-[10px] text-stone-500 mt-1">Haveri KVK Krishi Broadcast Hub</p>
+</div>
+</div>
+<!-- Retro Toggle Switch -->
+<div class="w-11 h-6 bg-pastel-mint border border-ink rounded flex items-center px-0.5 justify-end shadow-sticker-sm cursor-pointer">
+<div class="w-4 h-4 bg-ink rounded-sm"></div>
+</div>
+</div>
+</section>
+</main>
+<!-- FIXED BOTTOM NAVIGATION BAR (Strictly from Shared Components JSON) -->
+<!--
+      "label_texts": ["Home", "Scan", "Plan", "Market", "Alerts"]
+      "icons": ["home", "document_scanner", "calendar_today", "storefront", "notifications"]
+      Active Destination: "Alerts" (Current screen is Alerts Feed)
+    -->
+<nav class="fixed bottom-0 left-0 right-0 w-full max-w-[390px] mx-auto z-50 flex justify-between items-center px-2 py-1 bg-surface border-t border-on-surface shadow-[0px_-2px_0px_0px_rgba(26,26,26,1)]">
+<!-- Tab 1: Home (Inactive) -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full text-on-surface-variant p-1 hover:bg-surface-variant transition-opacity active:translate-x-[1px] active:translate-y-[1px] duration-100" href="#home">
+<span class="material-symbols-outlined" data-icon="home">home</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Home</span>
+</a>
+<!-- Tab 2: Scan (Inactive) -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full text-on-surface-variant p-1 hover:bg-surface-variant transition-opacity active:translate-x-[1px] active:translate-y-[1px] duration-100" href="#scan">
+<span class="material-symbols-outlined" data-icon="document_scanner">document_scanner</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Scan</span>
+</a>
+<!-- Tab 3: Plan (Inactive) -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full text-on-surface-variant p-1 hover:bg-surface-variant transition-opacity active:translate-x-[1px] active:translate-y-[1px] duration-100" href="#plan">
+<span class="material-symbols-outlined" data-icon="calendar_today">calendar_today</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Plan</span>
+</a>
+<!-- Tab 4: Market (Inactive) -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full text-on-surface-variant p-1 hover:bg-surface-variant transition-opacity active:translate-x-[1px] active:translate-y-[1px] duration-100" href="#market">
+<span class="material-symbols-outlined" data-icon="storefront">storefront</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Market</span>
+</a>
+<!-- Tab 5: Alerts (ACTIVE STATE) -->
+<a class="flex flex-col items-center justify-center min-h-[48px] w-full bg-surface-variant text-on-surface border border-on-surface rounded shadow-[1px_1px_0px_0px_rgba(26,26,26,1)] p-1 relative active:translate-x-[1px] active:translate-y-[1px] duration-100" href="#alerts">
+<!-- Badge Indicator for 3 New Alerts -->
+<span class="absolute top-1 right-2.5 w-3.5 h-3.5 bg-hot-coral text-white font-mono text-[9px] font-bold rounded-full border border-ink flex items-center justify-center">3</span>
+<span class="material-symbols-outlined" data-icon="notifications" data-weight="fill" style="font-variation-settings: 'FILL' 1;">notifications</span>
+<span class="font-label text-[10px] tracking-tight uppercase font-bold mt-0.5">Alerts</span>
+</a>
+</nav>
+</div>
+<div aria-hidden="true" data-snapdom-sandbox="true" id="snapdom-sandbox" style="position: absolute; left: -9999px; top: -9999px; width: 0px; height: 0px; overflow: hidden;"></div>
+</body></html>

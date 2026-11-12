@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>Tree of Life — Screen Design Directory (All 13 Stitch Studio Prototypes)</title>
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Public+Sans:wght@600;700;800&display=swap" rel="stylesheet"/>
+  <!-- Material Symbols Outlined -->
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            cream: "#FFFBEA",
+            ink: "#1A1A1A",
+            "pastel-pink": "#FFD1DC",
+            "pastel-mint": "#C7F3D6",
+            "pastel-lavender": "#E5DEFF",
+            "pastel-peach": "#FFD8B8",
+            "pastel-butter": "#FFE9A8",
+            "hot-coral": "#FF6B6B",
+            surface: "#FFFBEA",
+            "surface-variant": "#FFE9A8"
+          },
+          fontFamily: {
+            headline: ["Public Sans", "sans-serif"],
+            display: ["Playfair Display", "serif"],
+            mono: ["JetBrains Mono", "monospace"],
+            body: ["Inter", "sans-serif"],
+            label: ["Public Sans", "sans-serif"]
+          },
+          boxShadow: {
+            'sticker': '4px 4px 0px 0px #1A1A1A',
+            'sticker-sm': '2px 2px 0px 0px #1A1A1A'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #EAE6DC;
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      padding: 32px 16px;
+      display: flex;
+      justify-content: center;
+    }
+    .hub-container {
+      max-width: 950px;
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="hub-container space-y-6">
+
+    <!-- HEADER CARD -->
+    <header class="p-6 bg-cream border-2 border-ink rounded-2xl shadow-sticker">
+      <div class="flex items-center justify-between flex-wrap gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-14 h-14 rounded-xl bg-pastel-mint border-2 border-ink flex items-center justify-center text-ink shadow-sticker-sm">
+            <span class="material-symbols-outlined text-[36px]">nature</span>
+          </div>
+          <div>
+            <h1 class="font-headline font-extrabold text-2xl text-ink">Tree of Life — Screens Hub</h1>
+            <p class="font-mono text-xs text-[#555] mt-0.5">All 13 Screens in Stitch Studio Prototype Format (390px Viewport)</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="px-3 py-1.5 bg-pastel-mint border-2 border-ink text-ink font-mono text-xs font-bold rounded shadow-sticker-sm">
+            &check; ALL 13 SCREENS COMPLETE
+          </span>
+        </div>
+      </div>
+
+      <!-- INSTRUCTIONS ON HOW TO IMPORT INTO GOOGLE STITCH -->
+      <div class="mt-5 p-4 bg-pastel-lavender/40 border-2 border-ink rounded-xl">
+        <div class="font-mono text-xs font-bold text-ink flex items-center gap-1.5 mb-1.5">
+          <span class="material-symbols-outlined text-[18px]">info</span>
+          HOW TO IMPORT THESE SCREENS INTO GOOGLE STITCH STUDIOS:
+        </div>
+        <ol class="text-xs text-[#444] font-body space-y-1 list-decimal list-inside leading-relaxed">
+          <li>Click any screen below to preview it directly in your browser.</li>
+          <li>Right-click &gt; <strong>View Page Source</strong> (or open the <code>.html</code> file in your editor).</li>
+          <li>Copy the entire HTML code and paste it into Stitch Studio's code editor or prompt canvas to update your prototype!</li>
+        </ol>
+      </div>
+    </header>
+
+    <!-- 13 SCREENS GRID (1-to-1 MAPPING TO KOTLIN SCREENS) -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+      <!-- Screen 01: HomeScreen.kt -->
+      <a href="01_home_screen.html" class="p-4 bg-white border-2 border-ink rounded-xl shadow-sticker hover:translate-y-[-2px] transition-transform block">
+        <div class="flex items-center justify-between font-mono text-xs mb-2">
+          <span class="px-2 py-0.5 bg-pastel-butter border border-ink text-ink font-bold rounded">SCREEN 01</span>
+          <span class="font-mono text-[10px] text-[#555]">HomeScreen.kt</span>
+        </div>
+        <h2 class="font-headline font-bold text-base text-ink">01. Home Dashboard</h2>
+        <p class="text-xs text-[#666] mt-1 font-body">
+          Farmer profile (Ramesh Gowda), Quick Action Cards, Diagnosis Log with Rx box, Cash Flow pulse, 3-column APMC spot rate &amp; MSP benchmark strip, 10% sunken edge assistant peek tab.
+        </p>
+      </a>
+
+      <!-- Screen 02: LeafCameraScreen.kt -->
+      <a href="02_leaf_camera_screen.html" class="p-4 bg-white border-2 border-ink rounded-xl shadow-sticker hover:translate-y-[-2px] transition-transform block">
+        <div class="flex items-center justify-between font-mono text-xs mb-2">
+          <span class="px-2 py-0.5 bg-pastel-mint border border-ink text-ink font-bold rounded">SCREEN 02</span>
+          <span class="font-mono text-[10px] text-[#555]">LeafCameraScreen.kt</span>
+        </div>
+        <h2 class="font-headline font-bold text-base text-ink">02. Leaf Camera Viewfinder</h2>
+        <p class="text-xs text-[#666] mt-1 font-body">
+          Full retro-OS camera interface, 3-angle capture sequence stepper, corner reticle target, real-time sharpness HUD (92%), torch &amp; grid toggles, shutter ring.
+        </p>
+      </a>
+
+      <!-- Screen 03: VarietySelectionScreen.kt -->
+      <a href="03_variety_selection_screen.html" class="p-4 bg-white border-2 border-ink rounded-xl shadow-sticker hover:translate-y-[-2px] transition-transform block">
+        <div class="flex items-center justify-between font-mono text-xs mb-2">
+          <span class="px-2 py-0.5 bg-pastel-pink border border-ink text-ink font-bold rounded">SCREEN 03</span>
+          <span class="font-mono text-[10px] text-[#555]">VarietySelectionScreen.kt</span>
+        </div>
+        <h2 class="font-headline font-bold text-base text-ink">03. Variety Selection Wizard</h2>
+        <p class="text-xs text-[#666] mt-1 font-body">
+          Auto-detected AI variety (82% confidence BPT-5204), seed packet barcode OCR scanner button, and 50+ Karnataka regional crop varieties registry search.
+        </p>
+      </a>
+
+      <!-- Screen 04: AnalysingScreen.kt -->
+      <a href="04_analysing_screen.html" class="p-4 bg-white border-2 border-ink rounded-xl shadow-sticker hover:translate-y-[-2px] transition-transform block">
+        <div class="flex items-center justify-between font-mono text-xs mb-2">
+          <span class="px-2 py-0.5 bg-pastel-butter border border-ink text-ink font-bold rounded">SCREEN 04</span>
+          <span class="font-mono text-[10px] text-[#555]">AnalysingScreen.kt</span>
+        </div>
+        <h2 class="font-headline font-bold text-base text-ink">04. Neural Analysis Pipeline</h2>
+        <p class="text-xs text-[#666] mt-1 font-body">
+          Rotating radar scan graphic, 3-stage execution telemetry logs (foliar isolation, variety matrix, chemical dosage), and zero-cloud on-device privacy certificate.
+        </p>
+      </a>
+
+      <!-- Screen 05: DiagnosisResultScreen.kt -->
+      <a href="05_diagnosis_result_screen.html" class="p-4 bg-white border-2 border-ink rounded-xl shadow-sticker hover:translate-y-[-2px] transition-transform block">
+        <div class="flex items-center justify-between font-mono text-xs mb-2">
+          <span class="px-2 py-0.5 bg-pastel-peach border border-ink text-ink font-bold rounded">SCREEN 05</span>
+          <span class="font-mono text-[10px] text-[#555]">DiagnosisResultScreen.kt</span>
+        </div>
+        <h2 class="font-headline font-bold text-base text-ink">05. Diagnosis &amp; Rx Report</h2>
+        <p class="text-xs text-[#666] mt-1 font-body">
+          Pathogen breakdown (Rice Blast 94%), Kannada voice advisory audio button, Economic Balance Sheet (+₹11,600 protected), Tricyclazole 75 WP protocol, and specialist escalation.
+        </p>
+      </a>
+
+      <!-- Screen 06: FarmPlanScreen.kt -->
+      <a href="06_farm_plan_screen.html" class="p-4 bg-white border-2 border-ink rounded-xl shadow-sticker hover:translate-y-[-2px] transition-transform block">
+        <div class="flex items-center justify-between font-mono text-xs mb-2">
+          <span class="px-2 py-0.5 bg-pastel-mint border border-ink text-ink font-bold rounded">SCREEN 06</span>
+          <span class="font-mono text-[10px] text-[#555]">FarmPlanScreen.kt</span>
+        </div>
+        <h2 class="font-headline font-bold text-base text-ink">06. 12-Month Farm Plan</h2>
+        <p class="text-xs text-[#666] mt-1 font-body">
+          Activities log, 12-month bottom-aligned cash flow bar chart, fixed non-wrapping horizontal badges (URGENT, PORTFOLIO, TIMELINE), and local JSON export button.
+        </p>
+      </a>
+
+      <!-- Screen 07: ScenarioCompareScreen.kt -->
+      <a href="07_scenario_compare_screen.html" class="p-4 bg-white border-2 border-ink rounded-xl shadow-sticker hover:translate-y-[-2px] transition-transform block">
+        <div class="flex items-center justify-between font-mono text-xs mb-2">
+          <span class="px-2 py-0.5 bg-pastel-lavender border border-ink text-ink font-bold rounded">SCREEN 07</span>
+          <span class="font-mono text-[10px] text-[#555]">ScenarioCompareScreen.kt</span>
+        </div>
+        <h2 class="font-headline font-bold text-base text-ink">07. Scenario Simulator</h2>
+        <p class="text-xs text-[#666] mt-1 font-body">
+          Interactive strategy comparison resolving July deficit: (A) KCC credit limit drawdown, (B) Tomato intercrop, and (C) Dairy cooperative advance.
+        </p>
+      </a>
+
+      <!-- Screen 08: MarketScreen.kt -->
+      <a href="08_market_screen.html" class="p-4 bg-white border-2 border-ink rounded-xl shadow-sticker hover:translate-y-[-2px] transition-transform block">
+        <div class="flex items-center justify-between font-mono text-xs mb-2">
+          <span class="px-2 py-0.5 bg-pastel-butter border border-ink text-ink font-bold rounded">SCREEN 08</span>
+          <span class="font-mono text-[10px] text-[#555]">MarketScreen.kt</span>
+        </div>
+        <h2 class="font-headline font-bold text-base text-ink">08. APMC Mandi Intelligence</h2>
+        <p class="text-xs text-[#666] mt-1 font-body">
+          Haveri spot rate card, Govt MSP benchmark comparison, 14 nearby Karnataka mandis list (Byadgi, Ranebennur, etc.), and sugar mill payment delay monitor.
+        </p>
+      </a>
+
+      <!-- Screen 09: AlertsScreen.kt -->
+      <a href="09_alerts_screen.html" class="p-4 bg-white border-2 border-ink rounded-xl shadow-sticker hover:translate-y-[-2px] transition-transform block">
+        <div class="flex items-center justify-between font-mono text-xs mb-2">
+          <span class="px-2 py-0.5 bg-pastel-pink border border-ink text-ink font-bold rounded">SCREEN 09</span>
+          <span class="font-mono text-[10px] text-[#555]">AlertsScreen.kt</span>
+        </div>
+        <h2 class="font-headline font-bold text-base text-ink">09. Regional Alerts &amp; Telemetry</h2>
+        <p class="text-xs text-[#666] mt-1 font-body">
+          Pre-monsoon weather warnings (42mm rain), Byadgi blast outbreak notifications, audio playback in Kannada, and Kharif MSP registration announcements.
+        </p>
+      </a>
+
+      <!-- Screen 10: ExpertPortalScreen.kt -->
+      <a href="10_expert_portal_screen.html" class="p-4 bg-white border-2 border-ink rounded-xl shadow-sticker hover:translate-y-[-2px] transition-transform block">
+        <div class="flex items-center justify-between font-mono text-xs mb-2">
+          <span class="px-2 py-0.5 bg-ink text-cream font-bold rounded">SCREEN 10</span>
+          <span class="font-mono text-[10px] text-[#555]">ExpertPortalScreen.kt</span>
+        </div>
+        <h2 class="font-headline font-bold text-base text-ink">10. Expert Agronomist Portal</h2>
+        <p class="text-xs text-[#666] mt-1 font-body">
+          UAS Dharwad specialist console for escalated cases, priority review queue, direct farmer phone call integration, and treatment approval workflow.
+        </p>
+      </a>
+
+      <!-- Screen 11: AddActivityScreen.kt -->
+      <a href="11_add_activity_screen.html" class="p-4 bg-white border-2 border-ink rounded-xl shadow-sticker hover:translate-y-[-2px] transition-transform block">
+        <div class="flex items-center justify-between font-mono text-xs mb-2">
+          <span class="px-2 py-0.5 bg-pastel-mint border border-ink text-ink font-bold rounded">SCREEN 11</span>
+          <span class="font-mono text-[10px] text-[#555]">AddActivityScreen.kt</span>
+        </div>
+        <h2 class="font-headline font-bold text-base text-ink">11. Add Farm Activity</h2>
+        <p class="text-xs text-[#666] mt-1 font-body">
+          New farm activity entry form for crops, livestock, or dairy; sow/harvest month pickers, expected net monthly revenue, and instant farm plan sync.
+        </p>
+      </a>
+
+      <!-- Screen 12: ExpertConsentDialog.kt -->
+      <a href="12_expert_consent_dialog.html" class="p-4 bg-white border-2 border-ink rounded-xl shadow-sticker hover:translate-y-[-2px] transition-transform block">
+        <div class="flex items-center justify-between font-mono text-xs mb-2">
+          <span class="px-2 py-0.5 bg-pastel-lavender border border-ink text-ink font-bold rounded">SCREEN 12</span>
+          <span class="font-mono text-[10px] text-[#555]">ExpertConsentDialog.kt</span>
+        </div>
+        <h2 class="font-headline font-bold text-base text-ink">12. Expert Consent Dialog</h2>
+        <p class="text-xs text-[#666] mt-1 font-body">
+          End-to-end encrypted triage bottom sheet, E2EE relay architecture breakdown, explicit data disclosure specification, and scientist transmission approval.
+        </p>
+      </a>
+
+      <!-- Screen 13: SettingsScreen.kt -->
+      <a href="13_settings_screen.html" class="p-4 bg-white border-2 border-ink rounded-xl shadow-sticker hover:translate-y-[-2px] transition-transform block">
+        <div class="flex items-center justify-between font-mono text-xs mb-2">
+          <span class="px-2 py-0.5 bg-pastel-butter border border-ink text-ink font-bold rounded">SCREEN 13</span>
+          <span class="font-mono text-[10px] text-[#555]">SettingsScreen.kt</span>
+        </div>
+        <h2 class="font-headline font-bold text-base text-ink">13. App Settings &amp; Krishi OS</h2>
+        <p class="text-xs text-[#666] mt-1 font-body">
+          Language switcher (Kannada, English, Hindi, Telugu, Tamil, Marathi), granular push alert switches, quiet hours toggle, and local-first JSON data export.
+        </p>
+      </a>
+
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="p-4 bg-cream border-2 border-ink rounded-xl text-center font-mono text-xs text-[#666]">
+      Tree of Life • All 13 Screens Synchronized with Kotlin App Structure for Google Stitch Studio
+    </footer>
+
+  </div>
+
+</body>
+</html>
