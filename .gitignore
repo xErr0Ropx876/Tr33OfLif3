@@ -16,3 +16,10 @@
 local.properties
 .env
 debug.keystore
+node_modules
+dist
+.build-outputs
+*.tsbuildinfo
+.aistudio
+
+

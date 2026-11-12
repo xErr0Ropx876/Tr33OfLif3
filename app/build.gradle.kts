@@ -83,6 +83,11 @@ secrets {
   ignoreList.add("GEMINI_API_KEY")
   ignoreList.add("PORT")
   ignoreList.add("SCRAPER_RATE_LIMIT_MS")
+  ignoreList.add("GEMINI_MODEL_LIVE")
+  ignoreList.add("GEMINI_MODEL_CHAT")
+  ignoreList.add("GEMINI_MODEL_PLANNING")
+  ignoreList.add("GEMINI_MODEL_VISION")
+  ignoreList.add("GEMINI_MODEL_FALLBACK")
 }
 
 googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }

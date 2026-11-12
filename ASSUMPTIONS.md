@@ -36,9 +36,12 @@ This document outlines the design decisions and architectural assumptions made w
 ---
 
 ### 4. Gemini AI Architecture & Fallback Chains
-- **Free-Tier Resilience:**
-  - Model configurations are driven by environment variables (`GEMINI_MODEL_VISION`, `GEMINI_MODEL_CHAT`, `GEMINI_MODEL_FALLBACK`).
-  - The vision pipeline prioritizes `gemini-2.5-flash` or `gemini-1.5-flash`, and falls back to `gemini-1.5-pro` or flash-lite on 404/429.
+- **Multi-Model Specialization:**
+  - `gemini-3.8-live` powers the real-time farmer voice and chat interaction assistant.
+  - `gemini-3.5-flash-lite` powers 12-month farm cash planning, farmer preference synthesis, and liquidity scenario simulation.
+  - `gemini-3.6-flash` powers multimodal plant disease detection, pathogen classification, and seed certification tag OCR.
+  - Model configurations are driven by environment variables (`GEMINI_MODEL_VISION`, `GEMINI_MODEL_LIVE`, `GEMINI_MODEL_PLANNING`, `GEMINI_MODEL_FALLBACK`).
+  - The fallback chain cascades to `gemini-3.5-flash-lite` on 404/429.
   - If the Gemini API key is completely absent or exhausted, the system returns a typed error (`AI_SERVICE_UNAVAILABLE`) with structured fallback diagnostics rather than crashing. The rest of the app (Market, Plan, Activities, Alerts) remains 100% operational.
 - **Deterministic Economics & Prescriptions:**
   - The LLM **never** generates chemical dosages, pesticide application volumes, or economic loss formulas.

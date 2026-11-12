@@ -33,7 +33,10 @@ const opsTelemetry = {
   cacheHits: 0,
   latencies: [] as number[],
   lastErrors: [] as Array<{ time: string; endpoint: string; message: string }>,
-  modelInUse: process.env.GEMINI_MODEL_CHAT || 'gemini-2.5-flash-lite'
+  modelInUse: process.env.GEMINI_MODEL_LIVE || process.env.GEMINI_MODEL_CHAT || 'gemini-3.8-live',
+  liveModel: process.env.GEMINI_MODEL_LIVE || process.env.GEMINI_MODEL_CHAT || 'gemini-3.8-live',
+  planningModel: process.env.GEMINI_MODEL_PLANNING || 'gemini-3.5-flash-lite',
+  visionModel: process.env.GEMINI_MODEL_VISION || 'gemini-3.6-flash'
 };
 
 // Simple In-Memory / File-based demo store
@@ -175,9 +178,9 @@ Rules:
     if (process.env.GEMINI_API_KEY) {
       try {
         const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-        const chatModel = process.env.GEMINI_MODEL_CHAT || 'gemini-2.5-flash-lite';
+        const liveChatModel = process.env.GEMINI_MODEL_LIVE || process.env.GEMINI_MODEL_CHAT || 'gemini-3.8-live';
         const response = await ai.models.generateContent({
-          model: chatModel,
+          model: liveChatModel,
           contents: [{ text: userMessage || 'Hello' }],
           config: {
             systemInstruction,
@@ -215,6 +218,32 @@ app.post('/api/plan/generate', authMiddleware, async (req: AuthenticatedRequest,
     const flags = generateRuleBasedAdvisoryFlags(flow.months, activityList);
     const scenarios = getResolutionScenarios(flow.worstDeficitAmount);
 
+    let guidance = null;
+    if (process.env.GEMINI_API_KEY) {
+      try {
+        const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+        const planningModel = process.env.GEMINI_MODEL_PLANNING || 'gemini-3.5-flash-lite';
+        const response = await ai.models.generateContent({
+          model: planningModel,
+          contents: [{
+            text: `Analyze this 12-month farm cash schedule for a Karnataka farmer:
+Activities: ${JSON.stringify(activityList)}
+Applied Scenario: ${appliedScenario || 'None'}
+Worst Deficit Month: ${flow.worstDeficitMonth} (₹${flow.worstDeficitAmount})
+Flags: ${JSON.stringify(flags)}
+Provide 2 concise actionable sentences on crop sale timing and farm cash optimization.`
+          }],
+          config: {
+            systemInstruction: 'You are an agricultural economist specializing in Karnataka smallholder cash flow and farming preferences.',
+            responseMimeType: 'text/plain'
+          }
+        });
+        guidance = response.text;
+      } catch (err: any) {
+        console.warn(`[PLANNING AI gemini-3.5-flash-lite] ${err.message}`);
+      }
+    }
+
     return res.json({
       months: flow.months,
       worstDeficitMonth: flow.worstDeficitMonth,
@@ -222,6 +251,7 @@ app.post('/api/plan/generate', authMiddleware, async (req: AuthenticatedRequest,
       advisoryFlags: flags,
       scenarios,
       appliedScenario: appliedScenario || null,
+      guidance,
       generatedAt: new Date().toISOString()
     });
   } catch (err: any) {
@@ -426,8 +456,11 @@ app.get('/api/ops/stats', (req: Request, res: Response) => {
     geminiCallsToday: opsTelemetry.geminiCallsToday,
     cacheHitRatePct: cacheRate,
     averageLatencyMs: avgLatency,
-    currentModel: opsTelemetry.modelInUse,
-    fallbackModel: process.env.GEMINI_MODEL_FALLBACK || 'gemini-1.5-flash',
+    currentModel: opsTelemetry.liveModel,
+    liveModel: opsTelemetry.liveModel,
+    planningModel: opsTelemetry.planningModel,
+    visionModel: opsTelemetry.visionModel,
+    fallbackModel: process.env.GEMINI_MODEL_FALLBACK || 'gemini-3.5-flash-lite',
     lastErrors: opsTelemetry.lastErrors.slice(0, 10),
     serverTime: new Date().toISOString()
   });

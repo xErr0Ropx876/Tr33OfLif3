@@ -112,8 +112,8 @@ export class GeminiProvider implements DiagnosisProvider {
     if (apiKey) {
       this.client = new GoogleGenAI({ apiKey });
     }
-    this.primaryVisionModel = process.env.GEMINI_MODEL_VISION || 'gemini-2.5-flash';
-    this.fallbackVisionModel = process.env.GEMINI_MODEL_FALLBACK || 'gemini-1.5-flash';
+    this.primaryVisionModel = process.env.GEMINI_MODEL_VISION || 'gemini-3.6-flash';
+    this.fallbackVisionModel = process.env.GEMINI_MODEL_FALLBACK || 'gemini-3.5-flash-lite';
   }
 
   private computeHash(images: ImageInput[], ctx: DiagnosisContext): string {

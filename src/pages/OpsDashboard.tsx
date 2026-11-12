@@ -72,7 +72,7 @@ export const OpsDashboard: React.FC = () => {
           <div className="p-3 bg-pastel-mint border-2 border-ink rounded-lg shadow-sticker-sm">
             <div className="text-[10px] text-ink font-bold">MODEL IN USE</div>
             <div className="font-bold text-xs text-ink mt-1 truncate">
-              {stats?.currentModel || 'gemini-2.5-flash'}
+              {stats?.currentModel || 'gemini-3.8-live'}
             </div>
           </div>
         </div>
@@ -81,12 +81,13 @@ export const OpsDashboard: React.FC = () => {
         <section className="border-2 border-ink rounded-xl bg-white p-3 shadow-sticker space-y-1.5">
           <div className="font-bold text-ink text-[11px] flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-pastel-mint border border-ink animate-pulse"></span>
-            <span>MODEL FALLBACK CONFIGURATION</span>
+            <span>AI MODEL ARCHITECTURE</span>
           </div>
           <div className="text-[10px] text-[#555] space-y-1">
-            <div><strong>Primary Vision:</strong> gemini-2.5-flash</div>
-            <div><strong>Primary Chat:</strong> gemini-2.5-flash-lite</div>
-            <div><strong>Fallback Chain:</strong> {stats?.fallbackModel || 'gemini-1.5-flash'}</div>
+            <div><strong>Disease Detection:</strong> {stats?.visionModel || 'gemini-3.6-flash'}</div>
+            <div><strong>Farmer Interaction:</strong> {stats?.liveModel || 'gemini-3.8-live'}</div>
+            <div><strong>12-Month Planning &amp; Preferences:</strong> {stats?.planningModel || 'gemini-3.5-flash-lite'}</div>
+            <div><strong>Fallback Chain:</strong> {stats?.fallbackModel || 'gemini-3.5-flash-lite'}</div>
             <div><strong>Quota Circuit Breaker:</strong> Active (Input hash dedup enabled)</div>
           </div>
         </section>

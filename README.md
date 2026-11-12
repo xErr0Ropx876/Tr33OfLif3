@@ -91,21 +91,33 @@ npm run capture-fixture
 
 ---
 
-## Gemini AI Configuration & Cost Controls
+## Gemini AI Model Architecture & Cost Controls
+
+Tree of Life leverages three specialized Gemini models tailored to specific rural agricultural workloads:
+
+| Capability | Model | Role in Tree of Life |
+|---|---|---|
+| **Interaction through Farmer** | `gemini-3.8-live` | Real-time interactive voice & chat assistant in Kannada and English, screen-aware navigation, and verbal advisory guidance. |
+| **12-Month Farm Planning & Preferences** | `gemini-3.5-flash-lite` | Synthesis of 12-month cash schedules, farmer input preferences, liquidity deficit timing, and crop sale advisory. |
+| **Crop Disease Detection** | `gemini-3.6-flash` | Multimodal plant pathogen classification from 3 leaf camera angles (upper leaf, canopy, underside) and seed certification tag OCR. |
 
 Configure your environment variables in `.env` (copied from `.env.example`):
 ```env
 GEMINI_API_KEY=your_gemini_api_key_here
-GEMINI_MODEL_VISION=gemini-2.5-flash
-GEMINI_MODEL_CHAT=gemini-2.5-flash-lite
-GEMINI_MODEL_FALLBACK=gemini-1.5-flash
+
+# Specialized Models
+GEMINI_MODEL_VISION=gemini-3.6-flash          # Disease detection & leaf inspection
+GEMINI_MODEL_LIVE=gemini-3.8-live              # Real-time farmer voice & chat interaction
+GEMINI_MODEL_CHAT=gemini-3.8-live              # Backwards-compatible alias
+GEMINI_MODEL_PLANNING=gemini-3.5-flash-lite    # 12-month farm cash planning & preferences
+GEMINI_MODEL_FALLBACK=gemini-3.5-flash-lite    # Graceful fallback chain model
 ```
 
 ### Zero Quota Waste Safeguards
-1. **Input Hash Caching:** Identical leaf specimens and crop varieties are cached in memory/Firestore. Repeated inquiries return instant diagnostics with 0 API tokens consumed.
+1. **Input Hash Caching:** Identical leaf specimens and crop varieties are cached in memory/Firestore using SHA-256 hashes. Repeated inquiries return instant diagnostics with 0 API tokens consumed.
 2. **Client-side Compression:** Maximum 1024px long edge, JPEG 0.7 quality; requests exceeding 1.5MB are rejected by the server.
 3. **Deterministic Economics:** The LLM does **not** invent dosages or calculate financials. It classifies the pathogen and maps it to verified IDs in `reference/treatments`. Net economic savings (+₹11,600 protected) are computed strictly in TypeScript.
-4. **Resilient Degradation:** If the Gemini API key is missing or quota is exhausted, the app returns a typed `AI_BUSY` notification while Market, Farm Plan, Activities, and Alerts remain 100% operational.
+4. **Resilient Degradation:** If the Gemini API key is missing or quota is exhausted, the app gracefully falls back to `gemini-3.5-flash-lite` or returns a typed `AI_BUSY` notification while Market, Farm Plan, Activities, and Alerts remain 100% operational.
 
 ---
 
