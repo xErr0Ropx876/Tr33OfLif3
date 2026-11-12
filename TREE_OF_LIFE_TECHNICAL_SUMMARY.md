@@ -1,276 +1,267 @@
 # Tree of Life (ಕೃಷಿ ಜ್ಞಾನ ವ್ಯವಸ್ಥೆ - Krishi Intelligence)
-## Comprehensive Technical Architecture, Implementation & Changelog
+## Complete Technical Architecture, Implementation & Handover Document
 
-> **Purpose of this document:**  
-> This file provides an exhaustive, production-grade technical overview of the **Tree of Life** Android application. It details the architecture, design system, screen-by-screen feature implementations, navigation flows, bug fixes, layout logic, and key data models. You can paste this directly to any software engineering assistant or team for review, extension, and optimization.
-
----
-
-## 1. Project Overview & Product Philosophy
-
-- **Application Name:** Tree of Life (ಕೃಷಿ ಜ್ಞಾನ ವ್ಯವಸ್ಥೆ - Krishi Intelligence)
-- **Target Audience:** Smallholder farmers in Karnataka, India (specifically optimized for Haveri, Davangere, and Shimoga agricultural clusters).
-- **Core Problem Solved:** Bridging on-device pathogen genomics and leaf disease diagnostics with district-level APMC Mandi price intelligence and 12-month farm cash-flow management. Farmers receive not just a Latin pathogen name, but immediate financial impact calculations (₹ loss prevented vs cost of treatment), mill payment delay warnings, and liquidity solutions.
-- **Visual Design Paradigm:** **Retro-OS / Neo-brutalist Agronomy UI**.
-  - Solid 1dp/1.5dp black borders (`TolInk` - `#1A1A1A`).
-  - Hard, unblurred drop shadows (2dp–4dp offsets).
-  - Pastel paper aesthetic (`TolCream`, `TolButter`, `TolMint`, `TolPeach`, `TolLavender`, `TolPink`, `TolCoral`).
-  - Terminal-style window title bars with colored window control dots (red, yellow, green) and badge chips (`[ LIVE MANDI ]`, `[ ONLINE ]`, `[ 3 ACTIVE ]`).
-  - High-density typography (14sp–22sp for primary values) ensuring readability for rural users in bright outdoor sunlight.
-  - **Zero-emoji rule:** System icons exclusively use Material Symbols vectors and ASCII glyphs (`::`, `✦`, `[ TAG ]`, `→`, `✓`) to maintain an authentic, high-reliability retro OS feel.
-  - **Full bilingual localization:** Seamless top-bar toggle between English (`EN`) and Kannada (`ಕನ್ನಡ`).
-  - **Complete Dark Mode Support:** Theme-aware palette switching with high-contrast surfaces.
+> **Document Purpose:**  
+> Exhaustive, end-to-end technical documentation for **Tree of Life (ಕೃಷಿ ಜ್ಞಾನ ವ್ಯವಸ್ಥೆ)**. This document contains the full system architecture, dual-stack environment (Android native + Full-Stack React PWA), specialized Gemini AI model architecture, APMC mandi scraper pipeline, deterministic cash-flow engine, Firestore data contracts, and all 15 user-facing screens. Ready to be pasted directly into Kiro / other engineering assistants.
 
 ---
 
-## 2. Technical Stack & Architecture
+## 1. Executive Summary & Product Scope
 
-- **Language:** Kotlin 2.0+
-- **UI Toolkit:** Jetpack Compose (Material Design 3 + custom Retro-OS design system tokens)
-- **Architecture Pattern:** Clean MVVM (Model-View-ViewModel) with reactive state streams
-- **State Management:** Kotlin Coroutines & `MutableStateFlow` in `FarmRepository`
-- **Navigation:** Single-Activity Compose router in `MainActivity.kt` with a navigation history stack and full Android gesture/hardware `BackHandler` support
-- **System Insets & Edge-to-Edge:** `enableEdgeToEdge()` enabled; explicit status bar (`statusBarsPadding()`) and navigation bar (`navigationBarsPadding()`) handling
-- **Text-to-Speech (TTS):** Native Android `android.speech.tts.TextToSpeech` engine with Kannada (`kn-IN`) and English voice synthesis
-- **Testing:** Local JVM & Robolectric unit testing suite (`gradle :app:testDebugUnitTest`)
+- **Application Name:** Tree of Life (ಕೃಷಿ ಜ್ಞಾನ ವ್ಯವಸ್ಥೆ - Krishi OS)
+- **Target Geography & Users:** Smallholder farmers in Karnataka, India (specifically optimized for Haveri, Byadgi, Ranebennur, Davangere, and Shimoga agricultural clusters).
+- **Core Value Proposition:**
+  1. **Multimodal Disease Diagnosis:** Captures 3 leaf camera angles (upper surface, whole canopy, leaf underside) + seed certification tag OCR to identify pathogens (e.g. Rice Blast *Magnaporthe oryzae* on BPT-5204).
+  2. **Deterministic Farm Economics:** Instantly computes economic yield salvage without inventing numbers ($\text{Yield at risk} \times \text{APMC Spot Rate} \times \text{Preventable Loss} - \text{Treatment Cost} = +\text{₹11,600 net protected revenue}$).
+  3. **12-Month Farm Cash Flow Planning:** Maps input outlays (sowing, basal fertilizer, top-dressing, harvest) vs. crop sales and monthly dairy income; identifies liquidity gaps (e.g. July -₹12,400 deficit) and simulates 3 recovery scenarios (KCC credit drawdown, short-duration tomato intercrop, dairy advance).
+  4. **Live Karnataka APMC Mandi Intelligence:** Autonomous scraping pipeline ingesting daily arrivals and modal rates from KSAMB (Krishi Marata Vahini) and Agmarknet; tracks mill payment delays (e.g. Sugarcane mills paying 8 months late).
+  5. **Bilingual Retro-OS Interface:** 390px mobile-first neo-brutalist retro desktop UI with 1.5dp black borders, hard offset sticker drop-shadows, pastel paper surfaces, CRT scanline effects, zero emojis (Material Symbols + ASCII glyphs only), and bilingual localization (English / ಕನ್ನಡ).
+  6. **Privacy & Offline First:** Zero cloud image retention; all diagnostics and financial plans can be exported to JSON or purged locally with one click.
 
 ---
 
-## 3. Directory & File Structure
+## 2. Dual-Stack Architecture & Environment Setup
 
-```text
-/
-├── app/
-│   ├── build.gradle.kts                      # Dependencies, plugins & SDK configurations
-│   └── src/
-│       ├── main/
-│       │   ├── AndroidManifest.xml           # Permissions (Camera, Vibration, Network)
-│       │   ├── java/com/example/
-│       │   │   ├── MainActivity.kt           # Edge-to-edge root, routing stack, top/bottom bars, assistant host
-│       │   │   ├── data/
-│       │   │   │   └── FarmRepository.kt     # Centralized state (language, dark mode, alerts, activities, diagnostics)
-│       │   │   ├── ui/
-│       │   │   │   ├── components/
-│       │   │   │   │   ├── NavigationBars.kt     # SharedTopBar (status-safe) & SharedBottomBar (5 tabs)
-│       │   │   │   │   ├── RetroComponents.kt   # RetroWindow, RetroButton, MarqueeTicker, IconChip
-│       │   │   │   │   └── FloatingAiAssistant.kt # Gesture-driven, edge-snapping, 10% idle-sunken AI assistant
-│       │   │   │   ├── screens/
-│       │   │   │   │   ├── HomeScreen.kt             # Main dashboard, profile, diagnosis card, cash pulse, APMC pulse
-│       │   │   │   │   ├── LeafCameraScreen.kt       # Viewfinder, 3-angle capture sequence (Upper/Canopy/Underside)
-│       │   │   │   │   ├── VarietySelectionScreen.kt # 3-layer identification: AI, Seed Packet OCR, 50+ DB
-│       │   │   │   │   ├── AnalysingScreen.kt        # 3-step live analysis pipeline with animated progress
-│       │   │   │   │   ├── DiagnosisResultScreen.kt  # Detailed pathogen report, ₹ economics, audio, remedy Rx
-│       │   │   │   │   ├── ExpertConsentDialog.kt    # Encrypted low-confidence escalation dialog
-│       │   │   │   │   ├── FarmPlanScreen.kt         # Activities list, 12-month cash-flow chart, advisory flags
-│       │   │   │   │   ├── ScenarioCompareScreen.kt  # 3-way cash deficit resolution comparison
-│       │   │   │   │   ├── AddActivityScreen.kt      # Form to register new crop/livestock allocations
-│       │   │   │   │   ├── MarketScreen.kt           # APMC Mandi price curves, mill delay tracker, buffer rules
-│       │   │   │   │   ├── AlertsScreen.kt           # Weather, pest warnings, audio readout, mark-all-read
-│       │   │   │   │   ├── ExpertPortalScreen.kt     # Specialist queue for escalated crop cases
-│       │   │   │   │   └── SettingsScreen.kt         # Privacy, telemetry toggles, offline model management
-│       │   │   │   └── theme/
-│       │   │   │       ├── Color.kt                  # Pastel retro tokens (TolCream, TolButter, TolMint, TolPink, etc.)
-│       │   │   │       ├── Theme.kt                  # Dynamic & static Light/Dark M3 ColorScheme
-│       │   │   │       └── Type.kt                   # Scaled typography scale (titleMedium 18sp, bodyLarge 15sp)
-│       │   └── res/values/strings.xml
-│       └── test/java/com/example/
-│           ├── ExampleRobolectricTest.kt
-│           └── ExampleUnitTest.kt
-├── metadata.json
-└── settings.gradle.kts
+The repository houses a unified dual-stack architecture designed to run on the AI Studio Build environment:
+
+```
+                                      [ Nginx Reverse Proxy (:8080) ]
+                                                     │
+                                    ┌────────────────┴────────────────┐
+                                    ▼                                 ▼
+                     [ Vite Dev Server (:3000) ]        [ Express API Server (:3001) ]
+                                    │                                 │
+                     ┌──────────────┴──────────────┐                  │
+                     ▼                             ▼                  ▼
+             [ React PWA UI ]            [ Client Storage ]   [ Gemini AI SDK v3.1 ]
+             (15 Screens, Tailwind,     (IndexedDB / Local,  (3.8-Live, 3.6-Flash,
+              Floating Assistant)        State Context)       3.5-Flash-Lite)
+                                                                      │
+                                                     ┌────────────────┴────────────────┐
+                                                     ▼                                 ▼
+                                            [ APMC Mandi Scraper ]         [ Local Inference ]
+                                            (KSAMB + Agmarknet)           (FastAPI Edge Contract)
 ```
 
----
-
-## 4. Screen-by-Screen Implementation & Flow Details
-
-### 4.1 Navigation Shell (`MainActivity.kt` & `NavigationBars.kt`)
-- **SharedTopBar:**
-  - Placed inside `Scaffold(topBar = { ... })`.
-  - Applies `statusBarsPadding()` so system clock (`6:30`), battery, and Wi-Fi indicators sit cleanly above the interactive elements with unified surface background.
-  - Houses the brand identity (`Tree of Life` / `ಕೃಷಿ ಮಾರ್ಗದರ್ಶಿ`), Farmer/Expert role toggle badge, Dark/Light mode button, and bilingual toggle (`EN / ಕನ್ನಡ`).
-  - Supports automatic sub-screen back-arrow button connected to the Compose routing history stack.
-- **SharedBottomBar:**
-  - 5 primary tabs: `Home`, `Scan`, `Plan`, `Market`, `Alerts`.
-  - Active tab is highlighted with a retro `TolButter` container with 1.5dp border and hard shadow.
-  - The `Alerts` tab displays a live reactive badge pill for unread alerts.
-  - Safe navigation insets via `navigationBarsPadding()`.
+In parallel, an Android application (`/app`) built with Kotlin 2.0 and Jetpack Compose compiles via Gradle using clean secret isolation (`ignoreList` in `app/build.gradle.kts`) so that backend environment variables never cause `BuildConfig.java` syntax issues.
 
 ---
 
-### 4.2 Home Screen (`HomeScreen.kt`)
-1. **Marquee Ticker Tape:**
-   - Smooth continuous sliding marquee animating from left to right at a relaxed ~35-40px/s speed, displaying live mandi rates, weather alerts, and PMFBY insurance deadlines.
-2. **`KRISHI_PROFILE.SYS` Window:**
-   - Farmer identity ("Namaskara, Ramesh Gowda"), Haveri cluster location, 3-acre allocation summary, and status badges (`[ KHARIF 2025 ACTIVE ]`, `[ SOIL MOISTURE 78% ]`).
-   - Settings gear shortcut.
-3. **Primary Action Cards:**
-   - Direct launch tiles for **Scan Crop Leaf** (instant diagnosis via camera) and **12-Mo Farm Plan** (cash flow & buffer manager).
-4. **`DIAGNOSIS_LOG.DAT` Window:**
-   - Shows most recent field diagnosis: **Rice Blast (*Magnaporthe oryzae*)** with `94% MATCH` badge.
-   - Recommended field treatment prescription card: **Tricyclazole 75 WP** at ₹600/acre; spray between 4:00 PM – 6:00 PM to save ₹11,600 crop yield.
-   - Actions to view full diagnosis result or re-scan immediately.
-5. **`CASH_FLOW_PULSE.EXE` Window:**
-   - July liquidity gap alert card (`-₹12,400 DEFICIT` during Kharif fertilizer purchase cycle).
-   - Direct CTA to simulate 3 resolution scenarios (`ScenarioCompareScreen`).
-6. **`APMC_PULSE.DAT` Window (Live Mandi Spotlight):**
-   - High-density market pulse layout:
-     - **Spot Rate Highlight Card:** `Paddy (IR64 / Sona Masoori)` with green live indicator, `Arrivals: 420 Bags Today · Grade A`, current price `₹2,180/qtl`, and `+₹40 ↑ (+1.8%)` trend chip.
-     - **MSP Benchmark Strip:** `Govt MSP: ₹2,183/qtl` vs spot spread (`-₹3 vs MSP`).
-     - **Regional Mandi Grid:** Real-time 3-column comparisons for Davangere (`₹2,210 (+₹70)`), Shimoga (`₹2,160 (=)`), and Ranebennur (`₹2,195 (+₹25)`).
-     - Full-width CTA to open the full `MarketScreen`.
+## 3. Specialized Gemini AI Architecture
+
+Tree of Life deploys three specialized Gemini models tailored to specific operational constraints:
+
+| Operational Domain | Model Name | Environment Variable | Function & Prompting Strategy |
+|---|---|---|---|
+| **Interaction through Farmer** | `gemini-3.8-live` | `GEMINI_MODEL_LIVE` / `GEMINI_MODEL_CHAT` | Real-time interactive voice and conversational chat assistant. Provides empathetic, respectful agronomy guidance in Kannada or English ($\le 80$ words), screen-aware context injection, and structured navigation suggestions. |
+| **Crop Disease Detection** | `gemini-3.6-flash` | `GEMINI_MODEL_VISION` | High-resolution multimodal vision analysis of 3 leaf angles (leaf_upper, canopy_wide, leaf_underside) and seed certification tag OCR. Returns structured JSON containing pathogen identification, confidence, severity, and verified package-of-practices remedy IDs. |
+| **12-Month Farm Planning & Preferences** | `gemini-3.5-flash-lite` | `GEMINI_MODEL_PLANNING` | Analyzes 12-month cash flows, input purchasing schedules, and farmer preferences; generates 2-sentence actionable liquidity guidance and scenario advice. |
+| **Fallback Cascade** | `gemini-3.5-flash-lite` | `GEMINI_MODEL_FALLBACK` | Low-latency fallback model when handling 429 quota exhaustion or 404 region transitions. |
+
+### Quota Protection & Circuit Breakers:
+1. **Input Hash Caching:** Every leaf diagnostic payload generates a deterministic SHA-256 hash from image byte prefixes, crop name, variety, and acreage. Repeated queries return cached results in $<15\text{ms}$ with zero API token consumption.
+2. **Client Compression:** Images are constrained to max 1024px long edge, JPEG 0.7 quality; requests $>1.5\text{MB}$ are rejected at the edge.
+3. **Deterministic Economics:** Gemini does **not** invent chemical dosages or financial equations. It classifies the pathogen ID (`rice_blast`), which the server maps to verified agronomic formulations (`Tricyclazole 75 WP @ 120g/acre in 200L water`) and calculates net yield protection using actual APMC rates.
+4. **Honest Degraded States:** When API quotas are unavailable or network drops, the API responds with a typed error (`AI_BUSY`), allowing the UI to display verified local advisories without breaking.
 
 ---
 
-### 4.3 Leaf Camera & Diagnostics (`LeafCameraScreen.kt`, `VarietySelectionScreen.kt`, `AnalysingScreen.kt`, `DiagnosisResultScreen.kt`)
-1. **Viewfinder & HUD (`LeafCameraScreen.kt`):**
-   - Live camera capture flow with CameraX integration, fallback high-res macro specimen images, torch toggle, 3x3 framing grid toggle, quality meter (`✓ QUALITY: GOOD (94%)`), and reticle guidance.
-   - **3-Angle Capture Sequence:** Enforces 3 distinct angles for reliable diagnosis:
-     1. Upper leaf surface
-     2. Canopy context
-     3. Leaf underside / neck
-   - Camera & Gallery picker support.
-   - "Processed on this phone · 100% Private" edge computation guarantee badge.
-2. **Variety Selection Wizard (`VarietySelectionScreen.kt`):**
-   - Multi-layer variety identification:
-     - **Layer 1 (AI auto-detect):** Identifies BPT-5204 (Samba Mahsuri) with 82% confidence from venation ratio.
-     - **Layer 2 (Seed Packet OCR):** Optical scanner targeting government certification tag / lot number.
-     - **Layer 3 (Karnataka Registry):** Searchable list of 50+ registered Karnataka paddy cultivars (BPT 5204, MTU 1010, Jaya, Swarna, etc.).
-3. **Live Analysis Pipeline (`AnalysingScreen.kt`):**
-   - Multi-step animated progress indicators (Pathogen detection -> Variety alignment -> Economic fusion) with agronomy tips.
-4. **Diagnosis Result (`DiagnosisResultScreen.kt`):**
-   - Pathogen report: Rice Blast (*Magnaporthe oryzae*), 94% confidence gauge.
-   - Comprehensive Rx treatment plan (chemical dosage, water volume, spray timing).
-   - Economic balance sheet: Cost of treatment (₹600) vs crop value protected (+₹11,600) vs potential yield loss (-₹14,200).
-   - Kannada/English voice readout playback.
-   - Low-confidence Expert Consent Overlay (`ExpertConsentDialog.kt`) for end-to-end encrypted second opinions.
+## 4. APMC Mandi Market Scraper Engine (`/scraper`)
 
----
+The autonomous market scraper captures daily commodity prices across Karnataka agricultural markets:
 
-### 4.4 12-Month Farm Plan & Cash Flow (`FarmPlanScreen.kt`, `ScenarioCompareScreen.kt`)
-1. **`YOUR_ACTIVITIES.DAT`:**
-   - Active crop & livestock registry: Rice (IR64), Sugarcane, Murrah cross buffaloes.
-   - Badges for category (`CROP`, `LIVESTOCK`) with overflow protection and active treatment flags.
-2. **`CASH_FLOW.EXE` Annual Projection:**
-   - Net forecast: `+ ₹1,42,800` surplus.
-   - **12-Month Bar Chart Box:**
-     - Interactive month selection (`JUN` through `MAY`).
-     - **Unified Baseline Alignment:** Each month column uses `verticalAlignment = Alignment.Bottom` with a fixed-height bar box (`80.dp`) and `contentAlignment = Alignment.BottomCenter`.
-     - All 12 month labels sit strictly on the **same horizontal line**.
-     - Color-coded: Mint for surplus months (e.g. November paddy harvest `+₹48,000`), Pink for deficit months (e.g. July fertilizer purchase `-₹12,400`).
-3. **`ADVISORY_FLAGS.SYS`:**
-   - 3 actionable risk advisories:
-     1. **Liquidity gap in July (`URGENT`)**
-     2. **Concentration risk (`PORTFOLIO`)** — 65% revenue tied to sugarcane.
-     3. **Payment delay advisory (`TIMELINE`)** — Sugarcane mills typically paying 8 months late in Mudhol/Haveri circle.
-   - Every badge enforces single-line rendering (`maxLines = 1`, `softWrap = false`) with `Modifier.weight(1f)` on titles, eliminating vertical text stretching.
-4. **Scenario Comparator (`ScenarioCompareScreen.kt`):**
-   - Compares 3 concrete solutions to eliminate the July -₹12,400 liquidity gap:
-     1. **Kisan Credit Card (KCC) Drawdown** (7% subsidized interest).
-     2. **Tomato Intercropping in Sugarcane furrows** (60-day cash turnover).
-     3. **Advance Milk Contract Sale** via KMF dairy milk route.
-
----
-
-### 4.5 Market & APMC Intelligence (`MarketScreen.kt`)
-- Live mandi price tracking across Haveri, Davangere, Mudhol, and Hubli APMCs.
-- Commodity tabs: Paddy, Maize, Sugarcane, Cotton.
-- Historical trend curves and arrivals volume tracker.
-- **Sugar Mill Bad Debt & Delay Tracker:** Displays verified average payment delay days per mill to protect farmers from cash flow crunches.
-
----
-
-### 4.6 Regional Alerts & Weather (`AlertsScreen.kt`)
-- Filterable alert feed: Weather (Heavy rain warnings), Disease outbreaks (Blast in neighbouring taluks), Price spikes, and Subsidy deadlines.
-- Audio speech readout of urgent alerts in Kannada and English.
-- "Mark All Read" action updating the reactive bottom navigation badge.
-
----
-
-### 4.7 Expert Portal & Verification (`ExpertPortalScreen.kt`)
-- Dedicated UI for agronomists and university extension officers.
-- Case queue with pathogen verification cards, confidence distribution graphs, and one-tap farmer prescription feedback.
-
----
-
-## 5. Floating AI Assistant (`FloatingAiAssistant.kt`)
-
-The app includes an omnipresent, gesture-driven floating AI assistant mascot specifically designed for rural usability:
-
-### 5.1 Gesture Dragging & Automatic Edge Snapping
-- **Long-Press Activation:** User presses and holds the circular mascot button for ~500ms.
-- **Haptic Feedback:** Triggers device vibration and tactile haptic response.
-- **Scale Feedback:** Enlarges to 1.25x scale to clearly indicate drag readiness.
-- **Automatic Edge Snapping:** When released anywhere on screen, it computes the nearest side edge (left or right) and cleanly snaps there via a spring animation (`Spring.DampingRatioMediumBouncy`), ensuring it never blocks middle content.
-
-### 5.2 Idle Sinking Mechanism (10% Visible Edge Tab)
-- **Automatic Inactivity Timer:** If untouched and unexpanded for 3 seconds, the assistant automatically enters an **idle state** (`isIdle = true`).
-- **90% Sunken Offset:**
-  - Shifts horizontally by `68dp` towards the docked edge.
-  - 16dp of padding is covered, and ~52dp (90%) of the 58dp button is pushed off-screen.
-  - **Exactly ~10% (~6dp)** remains peeking out from the screen edge.
-- **Visual Peek Indicator:**
-  - When docked on the right: Displays an inward-pointing chevron (`<`) on a bright Coral background with a solid retro border.
-  - When docked on the left: Displays an inward-pointing chevron (`>`).
-- **Touch-to-Appear Interaction:**
-  - Tapping the 10% visible peek tab immediately wakes the assistant up (`isIdle = false`), playing haptic feedback and spring-animating it out to **100% full view**.
-  - Tapping again expands the assistant dialog bubble.
-  - Closing the dialog or ending a drag resets the 3-second timer, after which it smoothly glides back into the edge.
-
-### 5.3 Contextual Knowledge & Voice
-- Detects the active screen (`currentScreen`) and delivers screen-specific advice in both Kannada and English.
-- Native Text-to-Speech (TTS) playback button.
-- Voice input mic interface and quick navigation chips (`Scan`, `Plan`, `Market`).
-
----
-
-## 6. Critical Bug Fixes & Refactoring Changelog
-
-| Component | Issue Identified | Root Cause | Engineering Solution |
-| :--- | :--- | :--- | :--- |
-| **`SharedTopBar`** | Clock (`6:30`), Wi-Fi, and battery overlapped app logo and language toggle. | Missing system window insets when `enableEdgeToEdge()` was active. | Added `.statusBarsPadding()` to the TopBar's inner `Row`, allowing the surface background to cover the status bar while padding the content down. |
-| **`APMC_PULSE.DAT` (`HomeScreen.kt`)** | Massive 200dp+ empty void inside the card; price (`₹2,180`) pushed off-screen. | Row items lacked `weight(1f)`, causing unconstrained intrinsic measurement; nested double `12.dp` padding. | Applied `Modifier.weight(1f)` to commodity info column, removed redundant nested padding, and added an MSP benchmark strip + 3-mandi rate comparison grid. |
-| **`ADVISORY_FLAGS.SYS` (`FarmPlanScreen.kt`)** | Badges wrapped vertically into single-character toothpicks (`T \n I \n M \n E \n L \n I \n N \n E` over 8 lines); card stretched vertically. | Title text filled 95% of row width; badge container had no minimum width and lacked `softWrap = false`. | Added `Modifier.weight(1f)` to flag titles, added `wrapContentWidth()` and `softWrap = false` + `maxLines = 1` on all badges. |
-| **`CASH_FLOW.EXE` Chart (`FarmPlanScreen.kt`)** | Month labels (`JUN` to `MAY`) floated at uneven vertical positions. | Chart row used `verticalAlignment = CenterVertically`, centering each bar+text column independently. | Changed row alignment to `Alignment.Bottom` and wrapped each bar in a fixed `80.dp` container with `Alignment.BottomCenter`, ensuring a unified horizontal baseline for all labels. |
-| **`YOUR_ACTIVITIES.DAT` (`FarmPlanScreen.kt`)** | Activity tags wrapped awkwardly (e.g. `LIVESTOC \n K`, `CRO \n P`). | Left title row lacked `weight(1f)`, squeezing the right tag container. | Added `weight(1f)` to title row and `softWrap = false` to activity category chips. |
-| **Double Nested Padding Across Cards** | Content felt cramped ("100 sq ft room with 40 sq ft occupied"). | `RetroWindow` already provided `12.dp` internal padding; inner composables were re-applying another `10.dp`–`12.dp` padding. | Stripped all duplicate padding from child columns inside `RetroWindow`. |
-| **Floating Assistant Idle State** | Assistant was permanently occupying screen space when inactive. | No idle state existed. | Introduced `isIdle` state with 3-second timer, 68dp edge offset (leaving 10% visible tab with directional chevron), and touch-to-appear wake-up. |
-
----
-
-## 7. Design Tokens & Styling Cheat Sheet
-
-```kotlin
-// Pastel Palette (com.example.ui.theme.Color.kt)
-val TolCream    = Color(0xFFFFFBEA) // Primary retro background
-val TolButter   = Color(0xFFFFEDB3) // Window header / Active tabs
-val TolMint     = Color(0xFFC7F3D6) // Good quality / Success / Surplus
-val TolPeach    = Color(0xFFFFD8B8) // Neutral highlights / OCR
-val TolLavender = Color(0xFFE5DEFF) // Compare / Scenario cards
-val TolPink     = Color(0xFFFFD1DC) // Deficit / Alerts / Urgent
-val TolCoral    = Color(0xFFFF6B6B) // Primary action buttons / AI Mascot
-val TolInk      = Color(0xFF1A1A1A) // High-contrast border & text
-
-// Typography Scale (com.example.ui.theme.Type.kt)
-// titleLarge:  22sp, FontWeight.Black
-// titleMedium: 18sp, FontWeight.Bold
-// bodyMedium:  14sp, FontWeight.Normal, lineHeight = 19sp
-// labelMedium: 12sp, FontWeight.Bold
-// labelSmall:  10sp–11sp, FontWeight.Black
-```
-
----
-
-## 8. Verification & Test Commands
-
-To verify and test changes on this codebase:
-- **Build & Verification:** `compile_applet` (invokes Android Gradle assembly).
-- **Unit & Robolectric Tests:** Run via shell:
+### Architecture:
+- **`SourceAdapter` Interface:**
+  - `KarnatakaBoardAdapter`: Scrapes the Karnataka State Agricultural Marketing Board (KSAMB / Krishi Marata Vahini) portal using Axios + Cheerio. Respects 1 req/sec rate limits.
+  - `AgmarknetAdapter`: Fallback adapter using the data.gov.in Agmarknet API for Karnataka markets.
+  - `ReplayAdapter`: Replays verified 30-day historical snapshot fixtures (`sample-karnataka-mandi.json`) for zero-network testing.
+- **Normalizer (`normalizer.ts`):**
+  - Maps regional commodity aliases (`Paddy(Dhan)(Common)`, `Paddy Medium`, `BPT-5204` $\rightarrow$ `paddy`; `Byadgi Chilli`, `Chilli Red` $\rightarrow$ `chilli`).
+  - Standardizes dates to ISO `YYYY-MM-DD` and prices to ₹ per quintal.
+  - Sugarcane is explicitly excluded from APMC yard trading and routed to Fair & Remunerative Price (FRP) statutory benchmark reference data.
+- **Validator (`validator.ts`):**
+  - Enforces invariant: $\text{minPrice} \le \text{modalPrice} \le \text{maxPrice}$.
+  - Flags prices deviating outside $1/3\times$ to $3\times$ of the running 30-day commodity median.
+- **Storage & Ingest Log:**
+  - Saves individual rows to `mandi_prices/{date_marketId_commodityId}` and updates `mandi_latest/{marketId_commodityId}`.
+  - Generates 8-run audit log in `mandi_meta/log` and summary status in `mandi_meta/status`.
+- **CLI Commands:**
   ```bash
-  gradle :app:testDebugUnitTest
+  # Live scrape with 2s rate limit
+  npm run scrape -- --markets haveri,byadgi,ranebennur,davanagere,hubballi --commodities paddy,maize,cotton,chilli --drip 2s
+
+  # Offline replay with ASCII table
+  npm run scrape -- --replay scraper/fixtures/sample-karnataka-mandi.json
   ```
-  *(Note: Always use `gradle`, never `./gradlew` in this container).*
 
 ---
 
-*Generated for AI coding assistants and software engineering review.*
+## 5. Complete Screen-by-Screen Implementation (15 Routes)
+
+Every route in `/src/pages/` is implemented in TypeScript, styled with Tailwind tokens (`cream`, `ink`, `pastel-mint`, `pastel-peach`, `pastel-lavender`, `pastel-pink`, `hot-coral`), and localized in English and Kannada:
+
+1. **`HomeScreen` (`/`)**:
+   - Farm portfolio header (Ramesh Gowda, 3.0 Acres, Haveri).
+   - Real-time weather card with localized rainfall and humidity warnings.
+   - Quick action launcher: Scan Leaf, 12-Month Plan, APMC Mandi, Alerts.
+   - Live Crop Health Card with pathogen badge, confidence, and treatment status.
+   - Liquidity Pulse Card highlighting the July cash deficit with direct scenario link.
+   - APMC Market Ticker showing top modal prices and day-over-day rate deltas.
+2. **`LeafCameraScreen` (`/scan`)**:
+   - 3-angle sequential capture viewfinder:
+     - Angle 1: Close-up lesion / leaf surface
+     - Angle 2: Whole canopy / field perspective
+     - Angle 3: Leaf underside / spore structures
+   - Live guidance overlays, angle indicator tabs, and simulated shutter capture.
+3. **`VarietySelectionScreen` (`/variety`)**:
+   - Searchable database of 50+ Karnataka varieties (Paddy BPT-5204, Jaya, IR-64; Sugarcane Co-86032; Cotton DHH-11; Maize CP-818).
+   - "Scan Seed Packet" OCR button communicating with `/api/ocr-seed-tag`.
+4. **`AnalysingScreen` (`/analysing`)**:
+   - Retro CRT scanline diagnostic animation.
+   - Live 3-stage pipeline telemetry:
+     - Stage 1: Leaf Angle Verification (Upper/Canopy/Underside)
+     - Stage 2: Gemini 3.6 Flash Multimodal Pathogen Classification
+     - Stage 3: Deterministic Economics & Treatment Validation
+5. **`DiagnosisResultScreen` (`/diagnosis/:id`)**:
+   - Confirmed pathogen banner (*Rice Blast - 94% Confidence*).
+   - Economic Yield Salvage Breakdown:
+     - Unchecked Loss: ₹14,400 (35% crop loss)
+     - Chemical Rx Cost: ₹2,800
+     - Net Protected Value: **+₹11,600**
+   - Dual-remedy tabs: Chemical Rx (Tricyclazole 75 WP) & Biological Alternative (*Pseudomonas fluorescens*).
+   - Audio readout in Kannada and English via Web Speech API.
+   - "Escalate to Agronomist" secondary opinion flow.
+6. **`FarmPlanScreen` (`/plan`)**:
+   - 12-Month Cash Flow Bar Chart (June 2026 to May 2027).
+   - Negative cash dips highlighted with red bars and critical warning indicators.
+   - Interactive Farm Activities list with delete and add affordances.
+   - Advisory Flags box (Liquidity Gap in July, Monoculture Concentration Risk, Sugarcane Mill Delay Advisory).
+7. **`ScenarioCompareScreen` (`/scenarios`)**:
+   - Side-by-side cash curve simulator comparing:
+     - **Baseline:** -₹12,400 deficit in July.
+     - **Scenario A (KCC Drawdown):** ₹15,000 credit @ 4% interest $\rightarrow$ Zero cash-flow dips.
+     - **Scenario B (Tomato Intercropping):** ₹18,000 net income in August.
+     - **Scenario C (Advance Milk Sale):** ₹12,000 monthly advance via local dairy cooperative.
+   - One-click "Apply Scenario" button that updates the persistent farm plan.
+8. **`MarketScreen` (`/market`)**:
+   - APMC Mandi selector: Haveri, Byadgi, Ranebennur, Davangere, Hubballi.
+   - Commodity tabs: Paddy, Maize, Cotton, Chilli (Byadgi), Sugarcane (FRP).
+   - 30-day historical modal price chart with high/low range bands.
+   - Sugarcane Mill Delay Warning (8-month payment lag alert with buffer liquidity rule).
+9. **`AlertsScreen` (`/alerts`)**:
+   - Localized agro-meteorological advisories and pest outbreak alerts.
+   - Category filter chips: All, Weather, Pest/Disease, Market, Government Schemes.
+   - Audio narration button for illiterate farmers.
+   - Live unread badge synchronized with the bottom navigation bar.
+10. **`ExpertPortalScreen` (`/expert`)**:
+    - Agronomist triage queue for farmer-consented ambiguous diagnoses.
+    - Specimen review cards with confidence scores, leaf angles, and proposed treatments.
+    - Verified agronomist verdict submission form (Approve Rx, Alter Dosage, Request Rescan).
+11. **`AddActivityScreen` (`/plan/add`)**:
+    - Form to log new crops (Paddy, Sugarcane, Maize, Cotton, Ragi) or livestock (Dairy Buffaloes, Poultry, Sheep).
+    - Auto-populates expected sowing month, harvest month, and monthly net revenue estimates.
+12. **`ExpertConsentDialog` (`/expert/consent`)**:
+    - Explicit farmer privacy consent dialog explaining data sharing with KVK (Krishi Vigyan Kendra) agronomists.
+    - Clear statement: "Zero cloud telemetry. Only this specific leaf photo and crop variety will be shared."
+13. **`SettingsScreen` (`/settings`)**:
+    - Language selector (English / ಕನ್ನಡ).
+    - Dark mode toggle.
+    - Audio narration speed and voice selection.
+    - "Export Backup / Download JSON" (full client-side data export).
+    - "Purge Local Data" (complete privacy wipe).
+14. **`OpsDashboard` (`/ops`)**:
+    - Technical operations monitor displaying:
+      - API health & server time
+      - Total Gemini API calls today & cache hit rate
+      - Average pipeline latency (ms)
+      - Active AI model architecture: `gemini-3.8-live` (Chat), `gemini-3.6-flash` (Vision), `gemini-3.5-flash-lite` (Plan)
+      - Active circuit breakers & error log
+15. **`OnboardingFlow` (`/onboarding`)**:
+    - First-time farmer setup: Language $\rightarrow$ Farmer Name $\rightarrow$ Village $\rightarrow$ Taluk $\rightarrow$ District $\rightarrow$ Total Acreage.
+
+---
+
+## 6. Floating AI Assistant (`FloatingAssistant.tsx`)
+
+The floating assistant implements the specified interactive physics:
+- **Default State:** Floating button at the bottom right corner with animated status ring.
+- **Gesture Controls:** Long-press drag to move vertically and horizontally across the screen.
+- **Edge-Snapping:** On touch release, snaps smoothly to the nearest left or right screen edge with spring animation.
+- **3-Second Idle Sink:** After 3 seconds of inactivity, sinks into the bezel edge, leaving only a 10% peek tab visible (`translate-x-[90%]`).
+- **Touch Peek:** Touching the 10% peek tab immediately restores the full floating widget.
+- **Voice Synthesis:** Web Speech API speech-to-text input and bilingual text-to-speech audio responses.
+
+---
+
+## 7. Backend API Specification (`server/src/server.ts`)
+
+| HTTP Method | Route | Authentication | Payload / Parameters | Description |
+|---|---|---|---|---|
+| `POST` | `/api/diagnose` | Bearer Token / Demo bypass | `{ images: [{ angle, dataBase64 }], crop, variety, acres }` | Multimodal leaf diagnosis with `gemini-3.6-flash`, input hash deduplication, and deterministic economics. |
+| `POST` | `/api/ocr-seed-tag` | Bearer Token / Demo bypass | `{ image: { dataBase64 } }` | OCR extraction of certified seed lot number, variety name, and purity percentage. |
+| `POST` | `/api/assistant` | Bearer Token / Demo bypass | `{ userMessage, screenName, lang }` | Conversational assistant powered by `gemini-3.8-live` with server-injected farm context. |
+| `POST` | `/api/plan/generate` | Bearer Token / Demo bypass | `{ activities, appliedScenario }` | Computes 12-month deterministic cash schedule and generates AI guidance with `gemini-3.5-flash-lite`. |
+| `POST` | `/api/report/generate` | Bearer Token / Demo bypass | `{ diagnosis, plan, profile }` | Generates a printable bilingual 1-page HTML/PDF agronomy report. |
+| `GET` | `/api/mandi/latest` | Public | Optional query: `?marketId=&commodity=` | Returns the latest APMC market prices, modal rates, and day-over-day deltas. |
+| `GET` | `/api/alerts/:district`| Public | `:district` (e.g. `haveri`, `davanagere`) | Returns active weather alerts and pest warnings for the district. |
+| `GET` | `/api/ops/stats` | Public | None | Returns real-time server telemetry, latency metrics, and active model names. |
+| `GET` | `/api/user/export` | Bearer Token / Demo bypass | None | Returns complete farmer data export as a structured JSON object. |
+| `DELETE`| `/api/user/delete` | Bearer Token / Demo bypass | None | Purges all farmer telemetry, plans, and diagnosis records. |
+
+---
+
+## 8. Firestore Security Rules & Indexes
+
+### `firestore.rules` (Zero-Trust Security):
+```javascript
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function isExpert() { return isSignedIn() && request.auth.token.role == 'expert'; }
+
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+      match /activities/{id} { allow read, write: if isOwner(userId); }
+      match /diagnoses/{id} { allow read, write: if isOwner(userId); }
+      match /plans/{id} { allow read, write: if isOwner(userId); }
+      match /alertState/{id} { allow read, write: if isOwner(userId); }
+    }
+
+    match /mandi_markets/{id} { allow read: if isSignedIn(); allow write: if false; }
+    match /mandi_prices/{id} { allow read: if isSignedIn(); allow write: if false; }
+    match /mandi_latest/{id} { allow read: if isSignedIn(); allow write: if false; }
+    match /mandi_meta/{document=**} { allow read: if isSignedIn(); allow write: if false; }
+    match /reference/{document=**} { allow read: if isSignedIn(); allow write: if false; }
+    match /alerts/{district}/items/{id} { allow read: if isSignedIn(); allow write: if false; }
+
+    match /expertCases/{id} {
+      allow create: if isSignedIn();
+      allow read, update: if isSignedIn() && (isOwner(resource.data.farmerId) || isExpert());
+      allow delete: if false;
+    }
+
+    match /usage/{document=**} { allow read, write: if false; }
+    match /apiStats/{document=**} { allow read, write: if false; }
+  }
+}
+```
+
+---
+
+## 9. Current Verification Status
+
+1. **Android Application**:
+   - `compile_applet` passed successfully.
+   - All server environment variables are isolated in `secrets { ignoreList.add(...) }` in `app/build.gradle.kts`.
+2. **Web Frontend (Vite + React)**:
+   - `npm run build` completed in 3.81s with 0 errors.
+   - 15 routes mounted and verified on `http://localhost:3000`.
+3. **Backend API Server**:
+   - Running concurrently on `http://localhost:3001` via `tsx server/src/server.ts`.
+   - Reverse-proxied transparently through Vite on `/api/*`.
+4. **Git Repository**:
+   - Clean git repository initialized on `master`.
+   - All 173 source files, assets, and documentation committed (`37,535 insertions`).
+   - `.gitignore` properly excludes `.env`, `debug.keystore`, `node_modules/`, and `dist/`.

@@ -5,15 +5,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
-    "dev:client": "vite --host 0.0.0.0 --port 3000",
-    "dev:server": "tsx server/src/server.ts",
-    "build": "tsc -b && vite build",
-    "preview": "vite preview --port 3000 --host 0.0.0.0",
-    "scrape": "tsx scraper/src/cli.ts",
-    "capture-fixture": "tsx scraper/src/capture-fixture.ts",
-    "seed:demo": "tsx scripts/seed-demo.ts",
-    "set-expert": "tsx scripts/set-expert.ts"
+    "dev": "./node_modules/.bin/concurrently \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:client": "./node_modules/.bin/vite --host 0.0.0.0 --port 3000",
+    "dev:server": "./node_modules/.bin/tsx server/src/server.ts",
+    "build": "./node_modules/.bin/tsc -b && ./node_modules/.bin/vite build",
+    "preview": "./node_modules/.bin/vite preview --port 3000 --host 0.0.0.0",
+    "scrape": "./node_modules/.bin/tsx scraper/src/cli.ts",
+    "capture-fixture": "./node_modules/.bin/tsx scraper/src/capture-fixture.ts",
+    "seed:demo": "./node_modules/.bin/tsx scripts/seed-demo.ts",
+    "set-expert": "./node_modules/.bin/tsx scripts/set-expert.ts"
   },
   "dependencies": {
     "@google/genai": "^3.1.0",
@@ -28,7 +28,14 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.28.1",
-    "zod": "^3.24.1"
+    "zod": "^3.24.1",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7",
+    "concurrently": "^9.1.0",
+    "tailwindcss": "^3.4.17",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49"
   },
   "devDependencies": {
     "@types/cors": "^2.8.17",
@@ -36,13 +43,6 @@
     "@types/node": "^22.10.2",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
-    "@vitejs/plugin-react": "^4.3.4",
-    "autoprefixer": "^10.4.20",
-    "concurrently": "^9.1.0",
-    "postcss": "^8.4.49",
-    "tailwindcss": "^3.4.17",
-    "tsx": "^4.19.2",
-    "typescript": "^5.7.2",
-    "vite": "^6.0.7"
+    "@vitejs/plugin-react": "^4.3.4"
   }
 }

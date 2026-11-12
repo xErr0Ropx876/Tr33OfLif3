@@ -18,12 +18,15 @@ import com.example.ui.components.SharedTopBar
 import com.example.ui.screens.*
 import com.example.ui.theme.TreeOfLifeTheme
 
+import com.example.util.configureAppCheck
+
 class MainActivity : ComponentActivity() {
 
     private val repository = FarmRepository()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        configureAppCheck(this, intent)
         enableEdgeToEdge()
 
         setContent {

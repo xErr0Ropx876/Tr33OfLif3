@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "947100543381",
+    "project_id": "treeoflife-e1838",
+    "storage_bucket": "treeoflife-e1838.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:947100543381:android:3ee937152b8ae94487ae9c",
+        "android_client_info": {
+          "package_name": "com.aistudio.treeoflife.agrik"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD61MEZZyV46DOi6l4_Yh9VxNO-Yen57x0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

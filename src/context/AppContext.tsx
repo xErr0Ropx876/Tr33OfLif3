@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import enTranslations from '../i18n/en.json';
 import knTranslations from '../i18n/kn.json';
+import { auth, getAuthToken } from '../lib/firebase';
+import { onAuthStateChanged, signInAnonymously, User } from 'firebase/auth';
 
 export interface UserProfile {
   name: string;
@@ -48,6 +50,8 @@ export interface AppContextType {
   triggerMandiFlash: () => void;
   mandiData: any;
   setMandiData: (data: any) => void;
+  firebaseUser: User | null;
+  authToken: string | null;
 }
 
 const AppContext = createContext<AppContextType | null>(null);
@@ -56,6 +60,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [lang, setLang] = useState<'en' | 'kn'>('en');
   const [darkMode, setDarkMode] = useState<boolean>(false);
   const [role, setRole] = useState<'farmer' | 'expert'>('farmer');
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [authToken, setAuthToken] = useState<string | null>(null);
 
   // Default demo farmer
   const [profile, setProfile] = useState<UserProfile>({
@@ -117,6 +123,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setTimeout(() => setMandiFlash(false), 1200);
   };
 
+  // Initialize Firebase Auth session & token
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async user => {
+      setFirebaseUser(user);
+      if (user) {
+        try {
+          const token = await user.getIdToken();
+          setAuthToken(token);
+        } catch (_) {}
+      }
+    });
+
+    // Auto-authenticate anonymously if enabled
+    getAuthToken().then(token => setAuthToken(token)).catch(() => {});
+
+    return () => unsub();
+  }, []);
+
   // Poll or connect to real-time mandi updates
   useEffect(() => {
     const fetchMandi = async () => {
@@ -162,7 +186,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         mandiFlash,
         triggerMandiFlash,
         mandiData,
-        setMandiData
+        setMandiData,
+        firebaseUser,
+        authToken
       }}
     >
       <div className={darkMode ? 'dark' : ''}>{children}</div>
