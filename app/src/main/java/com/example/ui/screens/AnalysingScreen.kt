@@ -1,264 +1,320 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.core.*
+import android.app.Activity
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.DiagnosisUiState
 import com.example.data.FarmRepository
 import com.example.ui.components.RetroButton
 import com.example.ui.components.RetroWindow
 import com.example.ui.theme.*
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun AnalysingScreen(
     repository: FarmRepository,
     isKannada: Boolean,
-    onNavigate: (String) -> Unit
+    onNavigate: (String) -> Unit,
+    onBack: () -> Unit = { onNavigate("scan") }
 ) {
-    var secondsLeft by remember { mutableIntStateOf(5) }
-    var step1Done by remember { mutableStateOf(false) }
-    var step2Done by remember { mutableStateOf(false) }
-    var step3Done by remember { mutableStateOf(false) }
-
-    LaunchedEffect(Unit) {
-        delay(1200)
-        step1Done = true
-        secondsLeft = 4
-        delay(1400)
-        step2Done = true
-        secondsLeft = 2
-        delay(1400)
-        step3Done = true
-        secondsLeft = 0
-        delay(800)
-        onNavigate("diagnosis_result")
+    BackHandler {
+        repository.cancelDiagnosis()
+        onBack()
     }
 
-    // Rotating progress icon
-    val infiniteTransition = rememberInfiniteTransition(label = "spin")
-    val rotation by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1500, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "rotation"
-    )
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+
+    val uiState by repository.diagnosisUiState.collectAsState()
+    val traceLines by repository.traceLines.collectAsState()
+    val capturedPhotos by repository.capturedPhotos.collectAsState()
+    val signedInAccount by repository.signedInAccount.collectAsState()
+
+    var queueConsentChecked by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        repository.runDiagnosis()
+    }
+
+    LaunchedEffect(uiState) {
+        if (uiState is DiagnosisUiState.Success) {
+            onNavigate("diagnosis_result")
+        }
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .padding(16.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(Modifier.height(8.dp))
 
-        // Big Spinning Mascot / Compass Wheel
         Box(
             modifier = Modifier
-                .size(110.dp)
+                .size(88.dp)
                 .background(TolButter, CircleShape)
                 .border(2.dp, TolInk, CircleShape)
                 .shadow(4.dp, CircleShape, spotColor = TolInk),
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                Icons.Default.HourglassTop,
-                contentDescription = null,
+                imageVector = when (uiState) {
+                    is DiagnosisUiState.NotAPlant -> Icons.Default.NoPhotography
+                    is DiagnosisUiState.InsufficientEvidence -> Icons.Default.Warning
+                    is DiagnosisUiState.Error, is DiagnosisUiState.AiUnavailable -> Icons.Default.CloudOff
+                    else -> Icons.Default.Biotech
+                },
+                contentDescription = "Analysis Status",
                 tint = TolInk,
-                modifier = Modifier.size(54.dp)
+                modifier = Modifier.size(44.dp)
             )
         }
 
-        Text(
-            text = if (isKannada) "ಎಲೆ ರೋಗ ವಿಶ್ಲೇಷಣೆ ನಡೆಯುತ್ತಿದೆ..." else "Analysing Leaf Specimen...",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center
-        )
-
-        Text(
-            text = if (isKannada) "ಸ್ಥಳೀಯ ತಂತ್ರಜ್ಞಾನ · ಮುಕ್ತಾಯಕ್ಕೆ $secondsLeft ಸೆಕೆಂಡುಗಳು"
-            else "Local Edge Intelligence · Est. $secondsLeft seconds",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-        )
-
-        // 3-step live progress window
-        RetroWindow(
-            title = "PIPELINE_ENGINE.SH",
-            badgeText = "PROCESSING",
-            badgeColor = TolPink,
-            headerColor = TolMint
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // Step 1
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(24.dp)
-                            .background(if (step1Done) TolMint else TolButter, CircleShape)
-                            .border(1.dp, TolInk, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (step1Done) {
-                            Icon(Icons.Default.Check, contentDescription = null, tint = TolInk, modifier = Modifier.size(16.dp))
-                        } else {
-                            Text("1", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                    Column {
-                        Text(
-                            text = if (isKannada) "1. ಎಲೆಯ ಕಲೆಗಳು ಮತ್ತು ವಿಸ್ತಾರ ಪತ್ತೆ" else "1. Segmenting leaf spots & lesion diameter",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = if (step1Done) "[OK] Spindle-shaped necrotic lesions identified" else "Running edge mask...",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
-                            fontSize = 10.sp
-                        )
-                    }
+        when (val state = uiState) {
+            is DiagnosisUiState.Idle,
+            is DiagnosisUiState.Validating,
+            is DiagnosisUiState.Uploading,
+            is DiagnosisUiState.Analyzing -> {
+                val statusTitle = when (state) {
+                    is DiagnosisUiState.Validating -> if (isKannada) "ಫೋಟೋ ಗುಣಮಟ್ಟ ಪರಿಶೀಲನೆ..." else state.message
+                    is DiagnosisUiState.Uploading -> if (isKannada) "ಸುರಕ್ಷಿತ ಅಪ್‌ಲೋಡ್ (${state.progressPct}%)" else "Uploading captures (${state.progressPct}%)..."
+                    is DiagnosisUiState.Analyzing -> if (isKannada) "Gemini ರೋಗ ವಿಶ್ಲೇಷಣೆ ನಡೆಯುತ್ತಿದೆ..." else "Gemini Multimodal Pathology & Registry Verification..."
+                    else -> if (isKannada) "ಪ್ರಾರಂಭಿಸಲಾಗುತ್ತಿದೆ..." else "Starting Diagnosis Pipeline..."
                 }
-
-                // Step 2
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(24.dp)
-                            .background(if (step2Done) TolMint else if (step1Done) TolPeach else Color.LightGray, CircleShape)
-                            .border(1.dp, TolInk, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (step2Done) {
-                            Icon(Icons.Default.Check, contentDescription = null, tint = TolInk, modifier = Modifier.size(16.dp))
-                        } else {
-                            Text("2", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                    Column {
-                        Text(
-                            text = if (isKannada) "2. ಹಾವೇರಿ BPT-5204 ತಳಿ ಡೇಟಾ ಮ್ಯಾಚಿಂಗ್" else "2. Matching Haveri BPT-5204 variety matrix",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = if (step2Done) "[OK] Matched resistance profile (Pi-ta gene locus)" else if (step1Done) "Comparing with 1,200 local samples..." else "Waiting...",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
-                            fontSize = 10.sp
-                        )
-                    }
-                }
-
-                // Step 3
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(24.dp)
-                            .background(if (step3Done) TolMint else if (step2Done) TolPeach else Color.LightGray, CircleShape)
-                            .border(1.dp, TolInk, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (step3Done) {
-                            Icon(Icons.Default.Check, contentDescription = null, tint = TolInk, modifier = Modifier.size(16.dp))
-                        } else {
-                            Text("3", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                    Column {
-                        Text(
-                            text = if (isKannada) "3. ಹವಾಮಾನ ಆರ್ದ್ರತೆ & ರೋಗ ಸಂಯೋಜನೆ" else "3. Fusing humidity & pathogen probability",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = if (step3Done) "[OK] Confidence synthesis: 94.2%" else if (step2Done) "Computing spore dispersal index..." else "Waiting...",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
-                            fontSize = 10.sp
-                        )
-                    }
-                }
-            }
-        }
-
-        // Agronomy Tip Card
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(TolLavender, RoundedCornerShape(6.dp))
-                .border(1.dp, TolInk, RoundedCornerShape(6.dp))
-                .padding(12.dp)
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = if (isKannada) "[ ಕೃಷಿ ಸಲಹೆ ] (Krishi Tip):" else "[ FIELD AGRONOMY NOTE ]:",
-                    style = MaterialTheme.typography.labelMedium,
+                    text = statusTitle,
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = TolInk
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center
                 )
-                Text(
-                    text = if (isKannada)
-                        "ಬೆಂಕಿ ರೋಗದ ಮೊದಲ ಲಕ್ಷಣ ಕಂಡಾಗ ಸಾರಜನಕ (ಯೂರಿಯಾ) ಗೊಬ್ಬರ ಹಾಕುವುದು ನಿಲ್ಲಿಸಿ. ಇದು ರೋಗ ಹರಡುವಿಕೆಯನ್ನು 50% ರಷ್ಟು ಕಡಿಮೆ ಮಾಡುತ್ತದೆ."
-                    else
-                        "When blast symptoms appear, pause urea top-dressing immediately. Excessive nitrogen accelerates fungal spread by 50%.",
-                    style = MaterialTheme.typography.bodySmall,
-                    fontSize = 11.sp,
-                    color = TolInk.copy(alpha = 0.85f)
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth().height(8.dp),
+                    color = TolCoral
                 )
+                RetroButton(
+                    text = if (isKannada) "ರದ್ದುಮಾಡಿ" else "Cancel Upload",
+                    onClick = {
+                        repository.cancelDiagnosis()
+                        onBack()
+                    },
+                    backgroundColor = TolButter,
+                    modifier = Modifier.fillMaxWidth(),
+                    leadingIcon = Icons.Default.Close,
+                    testTag = "cancel_diagnosis_btn"
+                )
+            }
+
+            is DiagnosisUiState.NotAPlant -> {
+                RetroWindow(
+                    title = "NOT_A_PLANT.STATUS",
+                    badgeText = "STAGE 2 SEMANTIC CHECK",
+                    badgeColor = TolPeach,
+                    headerColor = TolPeach
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = if (isKannada) "ಸಸ್ಯ / ಎಲೆ ಗುರುತಿಸಲಾಗಲಿಲ್ಲ" else "Recognizable Crop Plant Not Detected",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = TolInk
+                        )
+                        Text(
+                            text = state.result.nonPlantReason ?: "Please retake clear photographs of the crop leaves and canopy.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TolInk
+                        )
+                        RetroButton(
+                            text = if (isKannada) "ಮತ್ತೆ ಫೋಟೋ ತೆಗೆಯಿರಿ" else "Retake Leaf Photos",
+                            onClick = { onNavigate("scan") },
+                            backgroundColor = TolCoral,
+                            modifier = Modifier.fillMaxWidth(),
+                            testTag = "retake_not_plant_btn"
+                        )
+                    }
+                }
+            }
+
+            is DiagnosisUiState.InsufficientEvidence -> {
+                RetroWindow(
+                    title = "QUALITY_GATE.ERR",
+                    badgeText = "INSUFFICIENT EVIDENCE",
+                    badgeColor = TolOrange,
+                    headerColor = TolButter
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = if (isKannada) "ಫೋಟೋ ಗುಣಮಟ್ಟ ಸಾಲದಿದೆ" else "Technical Image Quality / Evidence Insufficient",
+                            fontWeight = FontWeight.Bold,
+                            color = TolInk
+                        )
+                        state.issues.forEach { issue ->
+                            Text("• $issue", fontSize = 12.sp, color = TolInk)
+                        }
+                        RetroButton(
+                            text = if (isKannada) "ಸ್ಕ್ಯಾನ್‌ಗೆ ಹಿಂತಿರುಗಿ" else "Retake Clear Photos",
+                            onClick = { onNavigate("scan") },
+                            backgroundColor = TolCoral,
+                            modifier = Modifier.fillMaxWidth(),
+                            testTag = "retake_insufficient_btn"
+                        )
+                    }
+                }
+            }
+
+            is DiagnosisUiState.AiUnavailable -> {
+                RetroWindow(
+                    title = "AI_SERVICE_STATUS.SYS",
+                    badgeText = "AI UNAVAILABLE",
+                    badgeColor = TolPink,
+                    headerColor = TolPink
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(state.message, fontSize = 12.sp, color = TolInk)
+                        if (state.ruleGuidanceResult != null) {
+                            RetroButton(
+                                text = if (isKannada) "ಲಕ್ಷಣ ಆಧಾರಿತ ಮಾರ್ಗದರ್ಶಿ ನೋಡಿ" else "View Non-Visual Rule Checklist",
+                                onClick = { onNavigate("diagnosis_result") },
+                                backgroundColor = TolMint,
+                                modifier = Modifier.fillMaxWidth(),
+                                testTag = "view_rule_guidance_btn"
+                            )
+                        }
+                        RetroButton(
+                            text = if (isKannada) "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ" else "Retry Analysis",
+                            onClick = { repository.runDiagnosis() },
+                            backgroundColor = TolCoral,
+                            modifier = Modifier.fillMaxWidth(),
+                            testTag = "retry_unavailable_btn"
+                        )
+                    }
+                }
+            }
+
+            is DiagnosisUiState.Error -> {
+                RetroWindow(
+                    title = "PIPELINE_ERROR.LOG",
+                    badgeText = "ACTION NEEDED",
+                    badgeColor = TolCoral,
+                    headerColor = TolPink
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(state.message, fontSize = 12.sp, color = TolInk, fontWeight = FontWeight.Bold)
+
+                        if (signedInAccount == null && context is Activity) {
+                            RetroButton(
+                                text = if (isKannada) "Google ಸೈನ್-ಇನ್ ಮಾಡಿ" else "Sign in with Google",
+                                onClick = {
+                                    coroutineScope.launch {
+                                        val res = repository.signInWithGoogle(context)
+                                        res.onSuccess {
+                                            Toast.makeText(context, "Signed in as $it", Toast.LENGTH_SHORT).show()
+                                            repository.runDiagnosis()
+                                        }.onFailure { err ->
+                                            Toast.makeText(context, "Sign-in failed: ${err.message}", Toast.LENGTH_LONG).show()
+                                        }
+                                    }
+                                },
+                                backgroundColor = TolButter,
+                                leadingIcon = Icons.Default.Login,
+                                modifier = Modifier.fillMaxWidth(),
+                                testTag = "google_signin_btn"
+                            )
+                        }
+
+                        RetroButton(
+                            text = if (isKannada) "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ" else "Retry Upload",
+                            onClick = { repository.runDiagnosis() },
+                            backgroundColor = TolMint,
+                            modifier = Modifier.fillMaxWidth(),
+                            testTag = "retry_diagnosis_btn"
+                        )
+
+                        if (state.canQueueOffline && capturedPhotos.isNotEmpty()) {
+                            HorizontalDivider()
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Checkbox(
+                                    checked = queueConsentChecked,
+                                    onCheckedChange = { queueConsentChecked = it },
+                                    modifier = Modifier.testTag("offline_queue_consent_checkbox")
+                                )
+                                Text(
+                                    text = if (isKannada)
+                                        "ಆಫ್‌ಲೈನ್ ಸಿಂಕ್‌ಗಾಗಿ ಈ ಫೋಟೋಗಳನ್ನು ತಾತ್ಕಾಲಿಕವಾಗಿ ಫೋನಿನಲ್ಲಿ ಉಳಿಸಲು ಸಮ್ಮತಿಸುತ್ತೇನೆ (ಸಿಂಕ್ ಆದ ನಂತರ ಅಳಿಸಲಾಗುತ್ತದೆ)."
+                                    else
+                                        "I consent to keep compressed photos privately until synced (auto-deleted immediately on sync/cancel).",
+                                    fontSize = 11.sp,
+                                    color = TolInk
+                                )
+                            }
+                            RetroButton(
+                                text = if (isKannada) "ಆಫ್‌ಲೈನ್ ಕ್ಯೂಗೆ ಸೇರಿಸಿ" else "Queue Offline (Consent Required)",
+                                onClick = {
+                                    coroutineScope.launch {
+                                        val res = repository.queuePendingScan(queueConsentChecked)
+                                        res.onSuccess {
+                                            Toast.makeText(context, "Queued privately for auto-sync.", Toast.LENGTH_SHORT).show()
+                                            onNavigate("diagnosis_history")
+                                        }.onFailure { err ->
+                                            Toast.makeText(context, err.message ?: "Consent required", Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
+                                },
+                                backgroundColor = TolLavender,
+                                modifier = Modifier.fillMaxWidth(),
+                                testTag = "queue_offline_btn"
+                            )
+                        }
+                    }
+                }
+            }
+
+            is DiagnosisUiState.Success -> {
+                Text("Diagnosis Complete! Opening report...")
             }
         }
 
-        Spacer(modifier = Modifier.weight(1f))
-
-        RetroButton(
-            text = if (isKannada) "ಫಲಿತಾಂಶ ನೋಡಿ →" else "Skip to Diagnosis Result →",
-            onClick = { onNavigate("diagnosis_result") },
-            backgroundColor = TolCoral,
-            modifier = Modifier.fillMaxWidth().testTag("skip_to_result_btn")
-        )
+        // Sanitized Pipeline Trace Window (Zero base64 or secrets)
+        if (traceLines.isNotEmpty()) {
+            RetroWindow(
+                title = "TRACE.LOG",
+                badgeText = "SANITIZED",
+                badgeColor = TolMint,
+                headerColor = TolButter
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    traceLines.forEach { line ->
+                        Text(line, fontSize = 10.sp, color = TolInk)
+                    }
+                }
+            }
+        }
     }
 }

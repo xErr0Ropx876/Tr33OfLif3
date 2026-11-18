@@ -22,11 +22,12 @@ import com.example.util.configureAppCheck
 
 class MainActivity : ComponentActivity() {
 
-    private val repository = FarmRepository()
+    private lateinit var repository: FarmRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         configureAppCheck(this, intent)
+        repository = FarmRepository(applicationContext)
         enableEdgeToEdge()
 
         setContent {
@@ -67,7 +68,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     topBar = {
                         val isSubScreen = currentScreen in listOf(
-                            "variety_select", "analysing", "diagnosis_result",
+                            "variety_select", "analysing", "diagnosis_result", "diagnosis_history",
                             "scenario_compare", "add_activity", "expert", "settings"
                         )
                         SharedTopBar(
@@ -92,7 +93,7 @@ class MainActivity : ComponentActivity() {
                     bottomBar = {
                         val activeTab = when (currentScreen) {
                             "home" -> "home"
-                            "scan", "variety_select", "analysing", "diagnosis_result" -> "scan"
+                            "scan", "variety_select", "analysing", "diagnosis_result", "diagnosis_history" -> "scan"
                             "plan", "scenario_compare", "add_activity" -> "plan"
                             "market" -> "market"
                             "alerts" -> "alerts"
@@ -136,9 +137,16 @@ class MainActivity : ComponentActivity() {
                             "analysing" -> AnalysingScreen(
                                 repository = repository,
                                 isKannada = isKannada,
-                                onNavigate = { navigateTo(it) }
+                                onNavigate = { navigateTo(it) },
+                                onBack = { navigateBack() }
                             )
                             "diagnosis_result" -> DiagnosisResultScreen(
+                                repository = repository,
+                                isKannada = isKannada,
+                                onNavigate = { navigateTo(it) },
+                                onBack = { navigateBack() }
+                            )
+                            "diagnosis_history" -> DiagnosisHistoryScreen(
                                 repository = repository,
                                 isKannada = isKannada,
                                 onNavigate = { navigateTo(it) },

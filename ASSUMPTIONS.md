@@ -1,70 +1,25 @@
-# Assumptions & Architectural Decisions
+# Assumptions, Methodology & Engineering Decisions
 
-This document outlines the design decisions and architectural assumptions made while building the full-stack prototype for **Tree of Life (ಕೃಷಿ ಜ್ಞಾನ ವ್ಯವಸ್ಥೆ)**.
+## 1. Runtime & Unified Client-Server Pipeline
+- Both the **Android app (`app/`)** (via Retrofit + OkHttp + Moshi) and the **Web PWA (`src/`)** communicate with the same **Express API backend (`server/src/`)**.
+- Release builds enforce HTTPS-only endpoints (`RetrofitClient.validateEndpointUrl` on Android and `resolveApiBaseUrl` on Web) alongside Android's `network_security_config.xml` (`cleartextTrafficPermitted="false"` in main, local `10.0.2.2` / `localhost` permitted only in `src/debug`).
+- Google Sign-In via Credential Manager (`GetSignInWithGoogleOption`) on Android and Firebase Auth on Web provides the Bearer ID token + Firebase App Check header. Anonymous authentication is disabled and unused in production.
 
----
+## 2. Diagnostic Confidence & Calibration Methodology
+- Gemini confidence values represent uncalibrated model estimates (`modelConfidence` in `[0, 1]`), surfaced in UI as **AI-Estimated Confidence**.
+- `calibratedProbability` remains strictly `null` and `calibrationStatus` remains `"UNCALIBRATED"` until prospective expert-verified field labels support per-crop/per-disease Platt/temperature calibration.
+- `eval/run-evaluation.ts` measures accuracy (Top-1, Top-3), Macro F1, Expected Calibration Error (ECE), Brier score, and abstention precision on leakage-resistant `plotGroupId`-grouped samples in `eval/dataset.manifest.json`.
 
-### 1. Runtime Environment & Dual Stacks
-- **Dual Runtime Support:** The workspace houses both the mobile Android Gradle project and the newly added React + TypeScript + Express PWA stack.
-- **Port Allocation:** 
-  - The client Vite dev server binds to `0.0.0.0:3000` to be proxied seamlessly by the container's Nginx ingress (listening on `8080`).
-  - The Node/Express API server runs on port `3001` (with `/api` requests proxied by Vite or direct CORS handling).
-  - Both servers can run concurrently via `npm run dev`.
+## 3. Treatment Registry Safety & RBAC Separation
+- Production prescriptions require complete agronomic safety metadata (exact active ingredient & formulation, crop/disease compatibility, dosage, application method & interval, PHI days & REI hours for chemicals, English & Kannada precautions, official source citation, verification date).
+- Four bootstrap treatments (`tricyclazole_75_wp`, `pseudomonas_fluorescens`, `azoxystrobin_23_sc`, `neem_oil_1500_ppm`) preserve existing IDs and complete safety metadata; additional multi-crop candidates remain `UNVERIFIED_CANDIDATE` until approved by an authorized `TREATMENT_APPROVER` or `ADMIN` via `/api/admin/treatments/:id/verify`.
+- `EXPERT_REVIEW` permits clinical case review (`/api/expert/verdict`) but cannot promote global treatment records (`403 Forbidden`).
 
----
+## 4. APMC Freshness & Economic Disclaimers
+- Treatment expenditure scales deterministically by user acreage using registry prices (`pricePerAcre`).
+- `cropValueAtRiskTotal`, `potentialValueProtectedTotal`, and `estimatedNetSavingsTotal` require fresh APMC price data (`<= 48h` for daily APMC) and documented local trial protection evidence; missing or stale inputs yield `UNAVAILABLE` (`null`). No outcomes are guaranteed.
 
-### 2. Authentication & Local Development Bypass
-- **Firebase Auth with Local Mocking:** In full production with Firebase credentials configured in `.env`, the client authenticates via Google Sign-In or Anonymous upgrade, sending the Firebase ID Token in `Authorization: Bearer <token>`.
-- **Zero-Friction Demo Mode:** If `FIREBASE_PROJECT_ID` is unset or matches placeholder values, the client and server gracefully run in **Demo Auth Mode**:
-  - Automatically loads the seeded demo farmer profile: **Ramesh Gowda**, Haveri District, 3 Acres (Paddy BPT-5204 & Sugarcane).
-  - Emulates an expert claim (`role=expert`) toggleable directly in the UI or via `npm run set-expert`.
-  - Ensures evaluators can immediately test the entire application without encountering blocking auth errors or needing pre-configured GCP credentials.
-
----
-
-### 3. Mandi Scraper & Replay Architecture
-- **Karnataka APMC Sources:**
-  - **Primary Adapter:** Krishi Marata Vahini (Karnataka State Agricultural Marketing Board daily price/arrival portal).
-  - **Fallback Adapter:** Agmarknet (Data.gov.in API) filtering on `state=Karnataka`.
-  - **Replay Fixture:** `/scraper/fixtures/sample-karnataka-mandi.json` pre-populates real APMC market data from Haveri, Byadgi, Ranebennur, Davanagere, and Hubballi.
-- **Demo Visibility (`--drip 2s`):**
-  - When `--drip 2s` is supplied to `npm run scrape`, records for each market are written with a 2-second interval.
-  - The client's Firestore `onSnapshot` listeners detect the incoming documents and trigger the 1-second `hot-coral` highlight animation, recalculate top rates, and update the live marquee.
-- **Status Truthfulness:**
-  - The status card clearly displays `LIVE` only when records are freshly scraped within 26 hours. Otherwise, it badges `REPLAY` with the exact capture timestamp.
-
----
-
-### 4. Gemini AI Architecture & Fallback Chains
-- **Multi-Model Specialization:**
-  - `gemini-3.8-live` powers the real-time farmer voice and chat interaction assistant.
-  - `gemini-3.5-flash-lite` powers 12-month farm cash planning, farmer preference synthesis, and liquidity scenario simulation.
-  - `gemini-3.6-flash` powers multimodal plant disease detection, pathogen classification, and seed certification tag OCR.
-  - Model configurations are driven by environment variables (`GEMINI_MODEL_VISION`, `GEMINI_MODEL_LIVE`, `GEMINI_MODEL_PLANNING`, `GEMINI_MODEL_FALLBACK`).
-  - The fallback chain cascades to `gemini-3.5-flash-lite` on 404/429.
-  - If the Gemini API key is completely absent or exhausted, the system returns a typed error (`AI_SERVICE_UNAVAILABLE`) with structured fallback diagnostics rather than crashing. The rest of the app (Market, Plan, Activities, Alerts) remains 100% operational.
-- **Deterministic Economics & Prescriptions:**
-  - The LLM **never** generates chemical dosages, pesticide application volumes, or economic loss formulas.
-  - The LLM only classifies the pathogen and maps it to verified `treatmentIds` from `reference/treatments`.
-  - Financial calculations (Yield at Risk, Treatment Cost, Net Value Protected) are strictly executed in TypeScript using actual farm acreage and live APMC spot rates.
-
----
-
-### 5. Floating AI Assistant & Voice Telemetry
-- **Edge-Snap & Idle Sink:**
-  - The AI Assistant FAB can be dragged anywhere along the screen.
-  - On release, it snaps to the nearest horizontal edge (left or right).
-  - After 3 seconds of inactivity, it transitions into a 10% sunken peek tab to prevent obscuring farming data.
-  - Touching or clicking the 10% peek tab immediately restores the full assistant dialog.
-- **Free Voice Synthesizer:**
-  - Voice synthesis and speech recognition rely on the browser's native Web Speech API (`SpeechSynthesis` targeting `kn-IN` or Indian English `en-IN`, and `webkitSpeechRecognition`).
-  - No external paid TTS API is required.
-
----
-
-### 6. PWA Compatibility & Privacy Copy
-- The retro-OS copy across all screens has been updated:
-  - References to "NPU 2.4 TOPs" and "Zero cloud telemetry" were replaced with honest demo disclosures:
-  - *"Photo analysed by AI in the cloud (prototype). Not stored by Tree of Life."*
-  - *"Shared only with matched UAS expert."*
-- Full support for JSON backup exports and local cache flushing.
+## 5. Offline Storage, Privacy & Retention Governance
+- Firestore never stores raw base64 crop photographs; only SHA-256 image digests and metadata are persisted.
+- Local offline upload queues (`Room` on Android, `IndexedDB` on Web) enforce explicit opt-in consent, 25 MB / 10-item caps, 7-day TTL auto-cleanup, >24h stale upload confirmation pause, and immediate local temp-blob deletion upon sync or user cancellation.
+- Evaluation data consent (`evaluationConsent`) is strictly opt-in and decoupled from required clinical escalation consent. See `eval/GOVERNANCE.md` for full PII/EXIF stripping and deletion rules (`/api/user/delete`).

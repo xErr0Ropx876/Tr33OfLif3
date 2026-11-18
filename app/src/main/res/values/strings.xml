@@ -1,3 +1,10 @@
 <resources>
     <string name="app_name">Tree of Life</string>
+    <string name="scan_crop_title">Scan Crop Leaf</string>
+    <string name="diagnosis_history_title">Diagnosis History</string>
+    <string name="offline_queue_title">Offline Sync Queue</string>
+    <string name="not_a_plant_title">Plant Not Detected</string>
+    <string name="ai_confidence_disclaimer">AI-estimated confidence (uncalibrated; verify with field symptoms or UAS expert)</string>
+    <string name="google_sign_in_prompt">Sign in with Google to run verified cloud diagnosis and sync your crop records.</string>
+    <string name="stale_queue_warning">Queued over 24 hours ago. Field symptoms may have changed.</string>
 </resources>

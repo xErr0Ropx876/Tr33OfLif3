@@ -1,148 +1,165 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { apiRequest } from '../lib/apiClient';
 
 export const ExpertPortalScreen: React.FC = () => {
   const navigate = useNavigate();
-  const [verdictStatus, setVerdictStatus] = useState<string | null>(null);
+  const [cases, setCases] = useState<any[]>([]);
+  const [counts, setCounts] = useState<{ totalInQueue: number; verifiedCount: number; cluster: string }>({
+    totalInQueue: 0,
+    verifiedCount: 0,
+    cluster: 'HAVERI'
+  });
+  const [notesByCase, setNotesByCase] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState<boolean>(true);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
-  const handleAction = (status: string) => {
-    setVerdictStatus(status);
-    setTimeout(() => {
-      alert(`Agronomist verdict recorded: ${status}`);
-    }, 100);
+  const loadCases = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await apiRequest<any>('/api/expert/cases', {
+        roleHeaderOverride: 'expert'
+      });
+      setCases(Array.isArray(data.cases) ? data.cases : []);
+      setCounts({
+        totalInQueue: data.totalInQueue ?? 0,
+        verifiedCount: data.verifiedCount ?? 0,
+        cluster: data.cluster || 'HAVERI'
+      });
+    } catch (err: any) {
+      setStatusMsg(err?.message || 'Unable to load expert queue.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadCases();
+  }, [loadCases]);
+
+  const submitVerdict = async (caseItem: any, verdict: 'CONFIRM' | 'CORRECT' | 'REJECT') => {
+    const notes = (notesByCase[caseItem.id] || '').trim() || `UAS Reviewer action: ${verdict}`;
+    setStatusMsg(null);
+    try {
+      await apiRequest('/api/expert/verdict', {
+        method: 'POST',
+        roleHeaderOverride: 'expert',
+        body: {
+          caseId: caseItem.id,
+          verdict,
+          verdictDiseaseName: caseItem.preliminaryDiagnosis,
+          notes
+        }
+      });
+      setStatusMsg(`Recorded ${verdict} verdict for ${caseItem.id}. Audit entry created.`);
+      await loadCases();
+    } catch (err: any) {
+      setStatusMsg(err?.message || 'Verdict submission requires EXPERT_REVIEW role permission.');
+    }
   };
 
   return (
     <div className="flex-1 flex flex-col bg-cream overflow-hidden font-mono select-none">
-      
-      {/* HEADER */}
       <div className="p-3 bg-pastel-butter border-b-2 border-ink flex items-center justify-between shadow-sticker-sm">
         <div className="flex items-center gap-2.5">
           <button
             onClick={() => navigate('/')}
-            className="w-8 h-8 rounded bg-white border border-ink flex items-center justify-center text-ink shadow-sticker-sm hover:translate-y-0.5"
+            className="w-8 h-8 rounded bg-white border border-ink flex items-center justify-center text-ink"
           >
             <span className="material-symbols-outlined text-[18px]">arrow_back</span>
           </button>
           <div>
             <h1 className="font-bold text-xs text-ink">AGRONOMIST_PORTAL.EXE</h1>
-            <p className="text-[10px] text-[#666]">UAS Dharwad Extension Service</p>
+            <p className="text-[10px] text-[#666]">UAS Dharwad Extension Review (EXPERT_REVIEW)</p>
           </div>
         </div>
-        <span className="px-2 py-0.5 bg-ink text-cream text-[10px] font-bold rounded">
-          SPECIALIST
-        </span>
+        <span className="px-2 py-0.5 bg-ink text-cream text-[10px] font-bold rounded">REVIEWER</span>
       </div>
 
-      {/* CONTENT SCROLL */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
-        
-        {/* STATS STRIP */}
         <div className="grid grid-cols-3 gap-2 text-center">
           <div className="p-2 bg-white border-2 border-ink rounded-lg shadow-sticker-sm">
             <div className="text-[9px] text-[#666]">IN QUEUE</div>
-            <div className="font-bold text-sm text-hot-coral mt-0.5">4 CASES</div>
+            <div className="font-bold text-sm text-hot-coral mt-0.5">{counts.totalInQueue}</div>
           </div>
           <div className="p-2 bg-white border-2 border-ink rounded-lg shadow-sticker-sm">
-            <div className="text-[9px] text-[#666]">VERIFIED TODAY</div>
-            <div className="font-bold text-sm text-[#1B5E20] mt-0.5">12 CASES</div>
+            <div className="text-[9px] text-[#666]">VERIFIED</div>
+            <div className="font-bold text-sm text-[#1B5E20] mt-0.5">{counts.verifiedCount}</div>
           </div>
           <div className="p-2 bg-white border-2 border-ink rounded-lg shadow-sticker-sm">
             <div className="text-[9px] text-[#666]">CLUSTER</div>
-            <div className="font-bold text-sm text-ink mt-0.5">HAVERI</div>
+            <div className="font-bold text-sm text-ink mt-0.5">{counts.cluster}</div>
           </div>
         </div>
 
-        {/* ACTIVE CASE REVIEW CARD */}
-        <section className="border-2 border-ink rounded-xl bg-white shadow-sticker overflow-hidden">
-          <div className="p-2.5 bg-pastel-pink border-b-2 border-ink flex items-center justify-between">
-            <div className="flex items-center gap-1.5 font-bold text-ink">
-              <span className="w-2.5 h-2.5 rounded-full bg-hot-coral border border-ink"></span>
-              <span>CASE #CAS-2026-HVR-0891</span>
-            </div>
-            <span className="px-2 py-0.5 bg-white border border-ink text-ink text-[9px] font-bold rounded">
-              PRIORITY
-            </span>
-          </div>
+        {statusMsg && (
+          <div className="p-2.5 bg-pastel-mint border border-ink rounded-lg font-bold text-[11px]">{statusMsg}</div>
+        )}
 
-          <div className="p-3.5 space-y-3">
-            
-            {/* Farmer Info */}
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="font-headline font-bold text-xs text-ink">Ramesh Gowda</div>
-                <div className="text-[10px] text-[#555]">Devihosur, Haveri • 3 Acres (BPT-5204)</div>
-              </div>
-              <a
-                href="tel:9845012345"
-                className="w-8 h-8 rounded-lg bg-pastel-mint border border-ink flex items-center justify-center text-ink shadow-sticker-sm hover:translate-y-0.5"
-                title="Call farmer directly"
-              >
-                <span className="material-symbols-outlined text-[16px]">call</span>
-              </a>
-            </div>
-
-            {/* AI Diagnosis Telemetry */}
-            <div className="p-2.5 bg-cream border border-ink rounded-lg space-y-1">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-ink">AI Model Estimate:</span>
-                <span className="px-1.5 py-0.2 bg-pastel-mint border border-ink text-ink font-bold rounded text-[9px]">
-                  94% CONFIDENCE
+        {loading ? (
+          <div className="p-4 bg-white border-2 border-ink rounded-xl text-center">Loading specialist queue...</div>
+        ) : cases.length === 0 ? (
+          <div className="p-4 bg-white border-2 border-ink rounded-xl text-center">No cases currently in queue.</div>
+        ) : (
+          cases.map(item => (
+            <section key={item.id} className="border-2 border-ink rounded-xl bg-white shadow-sticker overflow-hidden">
+              <div className="p-2.5 bg-pastel-pink border-b-2 border-ink flex items-center justify-between">
+                <span className="font-bold text-ink">CASE #{item.id}</span>
+                <span className="px-2 py-0.5 bg-white border border-ink text-ink text-[9px] font-bold rounded uppercase">
+                  {item.status} • {item.urgency}
                 </span>
               </div>
-              <div className="font-headline font-bold text-xs text-hot-coral">
-                Rice Blast (Magnaporthe oryzae)
+
+              <div className="p-3.5 space-y-2.5">
+                <div>
+                  <div className="font-headline font-bold text-xs text-ink">{item.farmerName || 'Registered Farmer'}</div>
+                  <div className="text-[10px] text-[#555]">
+                    {item.district} • {item.acres} Acres • {item.crop} ({item.variety})
+                  </div>
+                </div>
+
+                <div className="p-2.5 bg-cream border border-ink rounded-lg space-y-1">
+                  <div className="flex justify-between font-bold text-[11px]">
+                    <span>AI Preliminary Signal:</span>
+                    <span>{Math.round((item.confidence || 0) * 100)}% AI-Estimated</span>
+                  </div>
+                  <div className="font-headline font-bold text-xs text-hot-coral">{item.preliminaryDiagnosis}</div>
+                  <div className="text-[10px] text-[#555]">Proposed Rx: {item.proposedRx}</div>
+                </div>
+
+                <input
+                  type="text"
+                  value={notesByCase[item.id] || ''}
+                  onChange={e => setNotesByCase(prev => ({ ...prev, [item.id]: e.target.value }))}
+                  placeholder="Enter UAS clinical verification notes..."
+                  className="w-full px-2.5 py-1.5 bg-cream border border-ink rounded text-[11px]"
+                />
+
+                <div className="grid grid-cols-3 gap-1.5 pt-1 text-[10px] font-bold">
+                  <button
+                    onClick={() => submitVerdict(item, 'CONFIRM')}
+                    className="py-2 bg-pastel-mint border border-ink rounded text-ink"
+                  >
+                    CONFIRM
+                  </button>
+                  <button
+                    onClick={() => submitVerdict(item, 'CORRECT')}
+                    className="py-2 bg-pastel-butter border border-ink rounded text-ink"
+                  >
+                    CORRECT
+                  </button>
+                  <button
+                    onClick={() => submitVerdict(item, 'REJECT')}
+                    className="py-2 bg-white border border-ink rounded text-hot-coral"
+                  >
+                    REJECT
+                  </button>
+                </div>
               </div>
-              <p className="text-[10px] text-[#666] font-body">
-                Spindle lesions verified across upper blade. Farmer reports onset 4 days ago after 42mm rain.
-              </p>
-            </div>
-
-            {/* Specialist Verification Buttons */}
-            <div className="space-y-1.5 pt-1">
-              <button
-                onClick={() => handleAction('VERIFIED_TRICYCLAZOLE_RX')}
-                className={`w-full py-2 border-2 border-ink rounded-lg font-bold text-ink flex items-center justify-center gap-1.5 shadow-sticker-sm hover:translate-y-0.5 ${
-                  verdictStatus === 'VERIFIED_TRICYCLAZOLE_RX' ? 'bg-pastel-mint ring-2 ring-ink' : 'bg-pastel-mint'
-                }`}
-              >
-                <span className="material-symbols-outlined text-[16px]">verified</span>
-                <span>Confirm &amp; Issue Tricyclazole Rx</span>
-              </button>
-
-              <button
-                onClick={() => handleAction('MODIFIED_DOSAGE')}
-                className="w-full py-2 bg-pastel-butter border-2 border-ink rounded-lg font-bold text-ink flex items-center justify-center gap-1.5 shadow-sticker-sm hover:translate-y-0.5"
-              >
-                <span className="material-symbols-outlined text-[16px]">edit_note</span>
-                <span>Modify Treatment Dosage / Chemical</span>
-              </button>
-
-              <button
-                onClick={() => handleAction('FLAGGED_FALSE_POSITIVE')}
-                className="w-full py-2 bg-white border-2 border-ink rounded-lg font-bold text-hot-coral flex items-center justify-center gap-1.5 shadow-sticker-sm hover:bg-pastel-pink/30"
-              >
-                <span className="material-symbols-outlined text-[16px]">cancel</span>
-                <span>Reject / Flag False Positive</span>
-              </button>
-            </div>
-
-          </div>
-        </section>
-
-        {/* UAS DHARWAD PROTOCOL NOTE */}
-        <div className="p-3 bg-pastel-lavender/40 border-2 border-ink rounded-xl shadow-sticker space-y-1">
-          <div className="font-bold text-ink flex items-center gap-1.5 text-[11px]">
-            <span className="material-symbols-outlined text-[16px]">menu_book</span>
-            <span>UAS DHARWAD PROTOCOL (2026)</span>
-          </div>
-          <p className="text-[11px] text-[#444] font-body leading-relaxed">
-            When blast severity index exceeds 20% in seedling stage, prioritize Tricyclazole 75 WP or Kasugamycin 3% SL. Recommend avoiding excessive urea top-dressing.
-          </p>
-        </div>
-
+            </section>
+          ))
+        )}
       </div>
-
     </div>
   );
 };

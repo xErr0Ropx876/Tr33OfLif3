@@ -1,236 +1,297 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { CapsuleActionCard } from '../components/CapsuleComponents';
 
 export const HomeScreen: React.FC = () => {
-  const { lang, t, profile, mandiData, mandiFlash } = useApp();
+  const {
+    lang,
+    t,
+    profile,
+    activities,
+    mandiData,
+    mandiFlash,
+    latestDiagnosis,
+    diagnosisHistory,
+    pendingScans,
+    setLatestDiagnosis,
+    firebaseUser
+  } = useApp();
   const navigate = useNavigate();
 
-  const haveriRate = mandiData?.latest?.haveri_paddy?.modalPrice || 2180;
-  const haveriDelta = mandiData?.latest?.haveri_paddy?.delta || 40;
-  const byadgiRate = mandiData?.latest?.byadgi_paddy?.modalPrice || 2210;
+  const activeDiag = latestDiagnosis || diagnosisHistory[0]?.payload || null;
+  const diagTitle = activeDiag?.diagnosis
+    ? lang === 'kn'
+      ? activeDiag.diagnosis.nameKn || activeDiag.diagnosis.nameEn
+      : activeDiag.diagnosis.nameEn
+    : t('diag_empty_title');
+  const diagStatusBadge = activeDiag
+    ? String(activeDiag.diagnosis?.severity || activeDiag.diagnosticStatus || 'READY').toUpperCase()
+    : pendingScans.length > 0
+    ? `${pendingScans.length} ${t('pending_badge')}`
+    : t('status_no_scan');
+  const modelConfPct = activeDiag?.modelConfidence != null ? Math.round(activeDiag.modelConfidence * 100) : null;
+  const primaryRx = activeDiag?.treatments?.[0] || null;
+
+  // Live APMC state with zero hardcoded numbers
+  const mandiEntries = Object.values(mandiData?.latest || {}) as any[];
+  const primaryMandi = mandiData?.latest?.haveri_paddy || mandiEntries[0] || null;
+  const marketPriceText = primaryMandi?.modalPrice != null ? `₹${primaryMandi.modalPrice}` : t('econ_unavailable');
+  const marketDeltaText =
+    primaryMandi?.delta != null
+      ? `${primaryMandi.delta >= 0 ? '+' : ''}₹${primaryMandi.delta}`
+      : null;
+  const marketTimestamp = primaryMandi?.scrapedAt
+    ? new Date(primaryMandi.scrapedAt).toLocaleDateString()
+    : mandiData?.meta?.lastRunAt
+    ? new Date(mandiData.meta.lastRunAt).toLocaleDateString()
+    : null;
+  const marketFreshness = primaryMandi
+    ? mandiData?.meta?.mode === 'live'
+      ? t('apmc_badge')
+      : t('apmc_snapshot_badge')
+    : t('econ_unavailable');
+
+  // Live Farm Plan activity budget metrics
+  const netMonthlyEstimate = activities.reduce(
+    (sum, act) => sum + (typeof act.monthlyEstimate === 'number' ? act.monthlyEstimate : 0),
+    0
+  );
+  const planMetadataBadge =
+    activities.length > 0 ? `${activities.length} ${t('active_units_badge')}` : null;
+  const cashValueText =
+    activities.length > 0
+      ? `${t('cash_monthly_prefix')} ${netMonthlyEstimate >= 0 ? '+' : ''}₹${netMonthlyEstimate.toLocaleString('en-IN')}`
+      : t('econ_unavailable');
 
   return (
     <div className="p-4 space-y-4">
-      
-      {/* 1. KRISHI_PROFILE.SYS CARD */}
-      <section className="border-2 border-ink rounded-xl bg-white p-3.5 shadow-sticker">
-        <div className="flex items-center justify-between pb-2 mb-2 border-b border-ink/20 font-mono text-xs">
-          <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-hot-coral border border-ink"></span>
-            <span className="w-2.5 h-2.5 rounded-full bg-pastel-butter border border-ink"></span>
-            <span className="w-2.5 h-2.5 rounded-full bg-pastel-mint border border-ink"></span>
-            <span className="font-bold text-ink ml-1">{t('profile_title')}</span>
+      {/* 1. ORIGINAL FARMER PROFILE RETRO CARD */}
+      <section className="p-3.5 border-2 border-ink dark:border-[#38433C] rounded-xl bg-white dark:bg-[#252D28] shadow-sticker">
+        <div className="flex items-center gap-3">
+          <div className="w-12 h-12 rounded-xl bg-pastel-peach border-2 border-ink flex items-center justify-center text-ink shrink-0 shadow-sticker-sm">
+            <span className="material-symbols-outlined text-[24px]">agriculture</span>
           </div>
-          <span className="px-2 py-0.5 bg-pastel-mint border border-ink text-ink font-bold rounded text-[10px]">
-            ONLINE
-          </span>
-        </div>
-
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-pastel-peach border-2 border-ink flex items-center justify-center text-ink shadow-sticker-sm">
-              <span className="material-symbols-outlined text-[26px]">agriculture</span>
-            </div>
-            <div>
-              <h2 className="font-headline font-extrabold text-sm text-ink leading-tight">
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <h2 className="font-headline font-bold text-sm text-ink dark:text-cream leading-tight">
                 {lang === 'kn' ? `ನಮಸ್ಕಾರ, ${profile.name}` : `Namaskara, ${profile.name}`}
               </h2>
-              <p className="font-mono text-xs text-[#555] mt-0.5">
-                {profile.district} Cluster • {profile.acres} Acres ({profile.crops.join(' & ')})
-              </p>
+              <span
+                className={`px-1.5 py-0.5 border border-ink rounded font-mono text-[9px] font-bold ${
+                  navigator.onLine ? 'bg-pastel-mint text-ink' : 'bg-pastel-butter text-ink'
+                }`}
+              >
+                {navigator.onLine ? t('status_online') : t('status_offline')}
+              </span>
+              {firebaseUser?.email && (
+                <span className="px-1.5 py-0.5 border border-ink rounded bg-pastel-peach text-ink font-mono text-[9px] font-bold">
+                  {t('auth_verified_badge')}
+                </span>
+              )}
             </div>
+            <p className="font-mono text-[11px] text-[#555] dark:text-[#C8C3B4] mt-0.5 leading-snug">
+              {profile.village}, {profile.district} · {profile.acres} {t('acres_label')} ·{' '}
+              {profile.crops.length > 0 ? profile.crops.join(' · ') : t('no_crops_logged')}
+            </p>
           </div>
           <button
+            type="button"
             onClick={() => navigate('/settings')}
-            className="w-8 h-8 rounded-lg bg-pastel-lavender border border-ink flex items-center justify-center text-ink shadow-sticker-sm hover:translate-y-0.5"
-            title="App Settings"
+            title={t('nav_settings')}
+            aria-label={t('nav_settings')}
+            className="w-10 h-10 rounded-lg bg-pastel-lavender border border-ink flex items-center justify-center text-ink shadow-sticker-sm hover:translate-y-0.5 shrink-0"
           >
             <span className="material-symbols-outlined text-[18px]">settings</span>
           </button>
         </div>
       </section>
 
-      {/* 2. SCAN & PLAN DUAL ACTION CARDS */}
-      <div className="grid grid-cols-2 gap-3">
-        {/* Scan Leaf */}
-        <button
+      {/* 2. ONLY THESE TWO REDESIGNED CYLINDRICAL ACTION CAPSULES */}
+      <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))]">
+        <CapsuleActionCard
+          title={t('action_scan_title')}
+          description={t('action_scan_sub')}
+          icon="photo_camera"
+          surfaceToneClass="bg-pastel-pink"
+          metadataBadge={t('action_scan_badge')}
           onClick={() => navigate('/scan')}
-          className="p-3.5 bg-pastel-pink border-2 border-ink rounded-xl shadow-sticker hover:translate-y-0.5 active:translate-y-1 transition-all text-left flex flex-col justify-between"
-        >
-          <div className="w-10 h-10 rounded-lg bg-white border border-ink flex items-center justify-center text-ink mb-2 shadow-sticker-sm">
-            <span className="material-symbols-outlined text-[22px]">photo_camera</span>
-          </div>
-          <div>
-            <div className="font-headline font-extrabold text-sm text-ink leading-tight">
-              {t('action_scan_title')}
-            </div>
-            <p className="text-[11px] text-[#555] font-body mt-1 leading-snug">
-              {t('action_scan_sub')}
-            </p>
-          </div>
-        </button>
+          testId="home-action-scan"
+        />
 
-        {/* 12-Mo Farm Plan */}
-        <button
+        <CapsuleActionCard
+          title={t('action_plan_title')}
+          description={t('action_plan_sub')}
+          icon="calendar_month"
+          surfaceToneClass="bg-pastel-mint"
+          metadataBadge={planMetadataBadge}
           onClick={() => navigate('/plan')}
-          className="p-3.5 bg-pastel-mint border-2 border-ink rounded-xl shadow-sticker hover:translate-y-0.5 active:translate-y-1 transition-all text-left flex flex-col justify-between"
-        >
-          <div className="w-10 h-10 rounded-lg bg-white border border-ink flex items-center justify-center text-ink mb-2 shadow-sticker-sm">
-            <span className="material-symbols-outlined text-[22px]">calendar_month</span>
-          </div>
-          <div>
-            <div className="font-headline font-extrabold text-sm text-ink leading-tight">
-              {t('action_plan_title')}
-            </div>
-            <p className="text-[11px] text-[#555] font-body mt-1 leading-snug">
-              {t('action_plan_sub')}
-            </p>
-          </div>
-        </button>
+          testId="home-action-plan"
+        />
       </div>
 
-      {/* 3. DIAGNOSIS_LOG.DAT */}
-      <section className="border-2 border-ink rounded-xl bg-white p-3.5 shadow-sticker">
-        <div className="flex items-center justify-between pb-2 mb-2 border-b border-ink/20 font-mono text-xs">
-          <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-hot-coral border border-ink"></span>
-            <span className="w-2.5 h-2.5 rounded-full bg-pastel-butter border border-ink"></span>
-            <span className="w-2.5 h-2.5 rounded-full bg-pastel-mint border border-ink"></span>
-            <span className="font-bold text-ink ml-1">{t('diag_title')}</span>
+      {/* 3. ORIGINAL DIAGNOSIS_LOG.DAT RETRO WINDOW */}
+      <section className="border-2 border-ink dark:border-[#38433C] rounded-xl bg-white dark:bg-[#252D28] shadow-sticker overflow-hidden">
+        <div className="p-2.5 bg-pastel-butter border-b-2 border-ink flex items-center justify-between font-mono text-xs">
+          <div className="flex items-center gap-1.5 font-bold text-ink">
+            <span className="w-2.5 h-2.5 rounded-full bg-hot-coral border border-ink" />
+            <span className="w-2.5 h-2.5 rounded-full bg-pastel-butter border border-ink" />
+            <span className="w-2.5 h-2.5 rounded-full bg-pastel-mint border border-ink" />
+            <span>DIAGNOSIS_LOG.DAT</span>
           </div>
-          <span className="px-2 py-0.5 bg-pastel-peach border border-ink text-ink font-bold rounded text-[10px]">
-            {t('diag_moderate')}
+          <span className="px-2 py-0.5 bg-white border border-ink rounded text-[10px] font-bold text-ink">
+            {diagStatusBadge}
           </span>
         </div>
 
-        <div className="flex items-start justify-between">
+        <div className="p-3.5 space-y-2.5">
           <div>
-            <h3 className="font-headline font-extrabold text-sm text-ink">
-              {t('diag_pathogen')}
-            </h3>
-            <p className="font-mono text-xs text-[#555] mt-0.5">
-              {t('diag_variety')}
+            <h3 className="font-headline font-bold text-sm text-ink dark:text-cream">{diagTitle}</h3>
+            <p className="text-xs text-[#555] dark:text-[#C8C3B4] font-body mt-0.5 leading-snug">
+              {activeDiag
+                ? `${activeDiag.crop?.toUpperCase() || t('econ_unavailable')} · ${
+                    activeDiag.varietyGuess?.name || t('unknown_variety')
+                  }`
+                : t('diag_empty_sub')}
             </p>
           </div>
-          <span className="px-2 py-0.5 bg-pastel-mint border border-ink text-ink font-mono font-bold text-xs rounded">
-            {t('diag_match')}
-          </span>
-        </div>
 
-        {/* Prescription Highlight Box */}
-        <div className="mt-3 p-2.5 bg-cream border border-ink rounded-lg flex items-center gap-2.5 font-mono text-xs">
-          <span className="material-symbols-outlined text-[20px] text-hot-coral">medication</span>
-          <span className="font-bold text-ink">{t('diag_rx')}</span>
-        </div>
+          {activeDiag && (
+            <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
+              {modelConfPct !== null && (
+                <span className="px-2 py-0.5 bg-pastel-mint border border-ink rounded font-bold text-ink">
+                  {modelConfPct}% {t('ai_estimated_confidence')}
+                </span>
+              )}
+              {primaryRx ? (
+                <span className="px-2 py-0.5 bg-pastel-butter border border-ink rounded font-bold text-ink">
+                  {lang === 'kn' ? primaryRx.nameKn || primaryRx.nameEn : primaryRx.nameEn} ({primaryRx.dosagePerAcre})
+                </span>
+              ) : (
+                <span className="px-2 py-0.5 bg-cream border border-ink rounded font-bold text-ink">
+                  {activeDiag.needsExpert ? t('status_expert_required') : t('status_completed')}
+                </span>
+              )}
+            </div>
+          )}
 
-        {/* Buttons */}
-        <div className="grid grid-cols-2 gap-2 mt-3 font-mono text-xs font-bold">
-          <button
-            onClick={() => navigate('/diagnosis/latest')}
-            className="py-2.5 bg-pastel-butter border border-ink rounded-lg text-ink shadow-sticker-sm hover:translate-y-0.5 flex items-center justify-center gap-1"
-          >
-            <span className="material-symbols-outlined text-[16px]">visibility</span>
-            <span>{t('btn_view_diagnosis')}</span>
-          </button>
-          <button
-            onClick={() => navigate('/scan')}
-            className="py-2.5 bg-pastel-mint border border-ink rounded-lg text-ink shadow-sticker-sm hover:translate-y-0.5 flex items-center justify-center gap-1"
-          >
-            <span className="material-symbols-outlined text-[16px]">photo_camera</span>
-            <span>{t('btn_rescan')}</span>
-          </button>
-        </div>
-      </section>
+          <div className="flex gap-2 pt-1">
+            {activeDiag ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setLatestDiagnosis(activeDiag);
+                  navigate(`/diagnosis/${activeDiag.diagnosisId || 'latest'}`);
+                }}
+                className="flex-1 py-2 px-3 bg-pastel-butter border-2 border-ink rounded-lg font-mono text-xs font-bold text-ink shadow-sticker-sm hover:translate-y-0.5 flex items-center justify-center gap-1.5"
+              >
+                <span className="material-symbols-outlined text-[16px]">visibility</span>
+                <span>{t('btn_view_diagnosis')}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => navigate('/scan')}
+                className="flex-1 py-2 px-3 bg-pastel-mint border-2 border-ink rounded-lg font-mono text-xs font-bold text-ink shadow-sticker-sm hover:translate-y-0.5 flex items-center justify-center gap-1.5"
+              >
+                <span className="material-symbols-outlined text-[16px]">photo_camera</span>
+                <span>{t('btn_rescan')}</span>
+              </button>
+            )}
 
-      {/* 4. CASH_FLOW_PULSE.EXE */}
-      <section className="border-2 border-ink rounded-xl bg-pastel-pink/50 p-3.5 shadow-sticker">
-        <div className="flex items-center justify-between pb-2 mb-2 border-b border-ink/20 font-mono text-xs">
-          <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-hot-coral border border-ink"></span>
-            <span className="w-2.5 h-2.5 rounded-full bg-pastel-butter border border-ink"></span>
-            <span className="w-2.5 h-2.5 rounded-full bg-pastel-mint border border-ink"></span>
-            <span className="font-bold text-ink ml-1">{t('cash_title')}</span>
+            <button
+              type="button"
+              onClick={() => navigate('/history')}
+              className="flex-1 py-2 px-3 bg-pastel-lavender border-2 border-ink rounded-lg font-mono text-xs font-bold text-ink shadow-sticker-sm hover:translate-y-0.5 flex items-center justify-center gap-1.5"
+            >
+              <span className="material-symbols-outlined text-[16px]">history</span>
+              <span>
+                {t('diag_history_link')} ({pendingScans.length})
+              </span>
+            </button>
           </div>
-          <span className="px-2 py-0.5 bg-hot-coral text-cream font-bold rounded text-[10px]">
-            {t('cash_deficit_badge')}
+        </div>
+      </section>
+
+      {/* 4. ORIGINAL FARM CASH FLOW RETRO WINDOW */}
+      <section className="border-2 border-ink dark:border-[#38433C] rounded-xl bg-white dark:bg-[#252D28] shadow-sticker overflow-hidden">
+        <div className="p-2.5 bg-pastel-peach border-b-2 border-ink flex items-center justify-between font-mono text-xs">
+          <div className="flex items-center gap-1.5 font-bold text-ink">
+            <span className="w-2.5 h-2.5 rounded-full bg-hot-coral border border-ink" />
+            <span className="w-2.5 h-2.5 rounded-full bg-pastel-butter border border-ink" />
+            <span className="w-2.5 h-2.5 rounded-full bg-pastel-mint border border-ink" />
+            <span>CASH_FLOW_PULSE.SYS</span>
+          </div>
+          <span className="px-2 py-0.5 bg-white border border-ink rounded text-[10px] font-bold text-ink">
+            {activities.length > 0 ? `${activities.length} ${t('active_units_badge')}` : t('econ_unavailable')}
           </span>
         </div>
 
-        <h3 className="font-headline font-bold text-xs text-ink">
-          {t('cash_notice_title')}
-        </h3>
-        <p className="text-xs text-ink/90 font-body mt-1 leading-relaxed">
-          {t('cash_notice_body')}
-        </p>
-
-        <button
-          onClick={() => navigate('/scenarios')}
-          className="mt-3 w-full py-2.5 bg-pastel-lavender border-2 border-ink rounded-lg font-mono text-xs font-bold text-ink shadow-sticker-sm hover:translate-y-0.5 active:translate-y-1 transition-all"
-        >
-          {t('btn_simulate_scenarios')}
-        </button>
+        <div className="p-3.5 space-y-2">
+          <div className="font-headline font-bold text-sm text-ink dark:text-cream">{cashValueText}</div>
+          <p className="text-xs text-[#555] dark:text-[#C8C3B4] font-body leading-snug">
+            {activities.length > 0 ? t('cash_active_body') : t('cash_empty_body')}
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate('/scenarios')}
+            className="w-full py-2 px-3 bg-pastel-lavender border-2 border-ink rounded-lg font-mono text-xs font-bold text-ink shadow-sticker-sm hover:translate-y-0.5"
+          >
+            {t('btn_simulate_scenarios')}
+          </button>
+        </div>
       </section>
 
-      {/* 5. APMC_PULSE.DAT */}
+      {/* 5. ORIGINAL APMC MARKET RETRO WINDOW */}
       <section
-        className={`border-2 border-ink rounded-xl bg-white p-3.5 shadow-sticker transition-colors duration-500 ${
+        className={`border-2 border-ink dark:border-[#38433C] rounded-xl bg-white dark:bg-[#252D28] shadow-sticker overflow-hidden transition-all duration-300 ${
           mandiFlash ? 'ring-2 ring-hot-coral' : ''
         }`}
       >
-        <div className="flex items-center justify-between pb-2 mb-2 border-b border-ink/20 font-mono text-xs">
-          <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-hot-coral border border-ink"></span>
-            <span className="w-2.5 h-2.5 rounded-full bg-pastel-butter border border-ink"></span>
-            <span className="w-2.5 h-2.5 rounded-full bg-pastel-mint border border-ink"></span>
-            <span className="font-bold text-ink ml-1">{t('apmc_title')}</span>
+        <div className="p-2.5 bg-pastel-mint border-b-2 border-ink flex items-center justify-between font-mono text-xs">
+          <div className="flex items-center gap-1.5 font-bold text-ink">
+            <span className="w-2.5 h-2.5 rounded-full bg-hot-coral border border-ink" />
+            <span className="w-2.5 h-2.5 rounded-full bg-pastel-butter border border-ink" />
+            <span className="w-2.5 h-2.5 rounded-full bg-pastel-mint border border-ink" />
+            <span>APMC_MARKET.DAT</span>
           </div>
-          <span className="px-2 py-0.5 bg-pastel-mint border border-ink text-ink font-bold rounded text-[10px]">
-            {t('apmc_badge')}
+          <span className="px-2 py-0.5 bg-white border border-ink rounded text-[10px] font-bold text-ink">
+            {marketFreshness}
           </span>
         </div>
 
-        <div className="space-y-1">
-          <div className="flex items-baseline justify-between">
-            <h3 className="font-headline font-extrabold text-sm text-ink">
-              {t('apmc_paddy_name')}
-            </h3>
-            <span className="font-mono text-xs font-bold text-ink">
-              ₹{haveriRate}/qtl <span className="text-[#2E7D32]">(+₹{haveriDelta})</span>
-            </span>
+        <div className="p-3.5 space-y-2.5">
+          <div className="flex items-baseline justify-between gap-2">
+            <div>
+              <div className="font-headline font-bold text-sm text-ink dark:text-cream">
+                {primaryMandi?.commodity || t('apmc_title_clean')}
+              </div>
+              <div className="font-mono text-[11px] text-[#555] dark:text-[#C8C3B4]">
+                {primaryMandi?.marketName || marketTimestamp || t('apmc_unavailable_note')}
+              </div>
+            </div>
+            <div className="text-right font-mono">
+              <div className="font-bold text-base text-ink dark:text-cream">{marketPriceText}</div>
+              {primaryMandi?.unit && (
+                <div className="text-[10px] text-[#666] dark:text-[#C8C3B4]">{primaryMandi.unit}</div>
+              )}
+              {marketDeltaText && (
+                <span className="inline-block mt-0.5 px-1.5 py-0.2 bg-pastel-butter border border-ink text-ink text-[10px] font-bold rounded">
+                  {marketDeltaText}
+                </span>
+              )}
+            </div>
           </div>
-          <p className="text-xs text-[#555] font-mono">
-            {t('apmc_msp')}
-          </p>
-        </div>
 
-        {/* 3-Column Mandi Comparison Strip */}
-        <div className="grid grid-cols-3 gap-2 my-3 text-center font-mono">
-          <div className="p-2 bg-cream border border-ink rounded-lg">
-            <div className="text-[10px] text-[#666]">HAVERI</div>
-            <div className="font-bold text-xs text-ink mt-0.5">₹{haveriRate}</div>
-            <div className="text-[9px] text-[#2E7D32] font-bold">+₹{haveriDelta}</div>
-          </div>
-          <div className="p-2 bg-pastel-mint border-2 border-ink rounded-lg shadow-sticker-sm">
-            <div className="text-[10px] text-ink font-bold">BYADGI</div>
-            <div className="font-bold text-xs text-[#1B5E20] mt-0.5">₹{byadgiRate}</div>
-            <div className="text-[9px] text-ink font-bold">TOP RATE</div>
-          </div>
-          <div className="p-2 bg-cream border border-ink rounded-lg">
-            <div className="text-[10px] text-[#666]">RANEBENNUR</div>
-            <div className="font-bold text-xs text-ink mt-0.5">₹2,150</div>
-            <div className="text-[9px] text-hot-coral font-bold">-₹30</div>
-          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/market')}
+            className="w-full py-2 px-3 bg-pastel-mint border-2 border-ink rounded-lg font-mono text-xs font-bold text-ink shadow-sticker-sm hover:translate-y-0.5"
+          >
+            {t('btn_view_mandis')}
+          </button>
         </div>
-
-        <button
-          onClick={() => navigate('/market')}
-          className="w-full py-2.5 bg-white border-2 border-ink rounded-lg font-mono text-xs font-bold text-ink shadow-sticker-sm hover:bg-cream active:translate-y-0.5 transition-all"
-        >
-          {t('btn_view_mandis')}
-        </button>
       </section>
-
     </div>
   );
 };

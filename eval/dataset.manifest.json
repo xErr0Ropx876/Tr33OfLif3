@@ -1,0 +1,178 @@
+{
+  "manifestVersion": "2026-11-v2",
+  "governancePolicy": "eval/GOVERNANCE.md",
+  "splitGroupingRule": "GROUPED_BY_PLOT_AND_COLLECTION_NO_SAME_VISIT_LEAKAGE",
+  "calibratedProductionEnabled": false,
+  "samples": [
+    {
+      "sampleId": "eval_paddy_blast_01",
+      "plotGroupId": "plot_hvr_01",
+      "sourceCollection": "uas_dharwad_validation_2025",
+      "consentedForEval": true,
+      "piiStripped": true,
+      "crop": "paddy",
+      "variety": "BPT-5204 (Samba Mahsuri)",
+      "groundTruthLabel": "Rice Blast",
+      "predictedTop3": [
+        { "label": "Rice Blast", "modelConfidence": 0.88 },
+        { "label": "Brown Spot", "modelConfidence": 0.19 },
+        { "label": "Sheath Blight", "modelConfidence": 0.08 }
+      ]
+    },
+    {
+      "sampleId": "eval_paddy_blast_02",
+      "plotGroupId": "plot_hvr_02",
+      "sourceCollection": "uas_dharwad_validation_2025",
+      "consentedForEval": true,
+      "piiStripped": true,
+      "crop": "paddy",
+      "variety": "IR-64",
+      "groundTruthLabel": "Rice Blast",
+      "predictedTop3": [
+        { "label": "Rice Blast", "modelConfidence": 0.79 },
+        { "label": "Bacterial Leaf Blight", "modelConfidence": 0.24 }
+      ]
+    },
+    {
+      "sampleId": "eval_paddy_blb_01",
+      "plotGroupId": "plot_dvg_03",
+      "sourceCollection": "kvk_davangere_2025",
+      "consentedForEval": true,
+      "piiStripped": true,
+      "crop": "paddy",
+      "variety": "RNR-15048 (Telangana Sona)",
+      "groundTruthLabel": "Bacterial Leaf Blight",
+      "predictedTop3": [
+        { "label": "Bacterial Leaf Blight", "modelConfidence": 0.84 },
+        { "label": "Rice Blast", "modelConfidence": 0.22 }
+      ]
+    },
+    {
+      "sampleId": "eval_paddy_healthy_01",
+      "plotGroupId": "plot_mnd_04",
+      "sourceCollection": "vc_farm_mandya_2025",
+      "consentedForEval": true,
+      "piiStripped": true,
+      "crop": "paddy",
+      "variety": "Jaya",
+      "groundTruthLabel": "Healthy",
+      "predictedTop3": [
+        { "label": "Healthy", "modelConfidence": 0.93 },
+        { "label": "Nutrient Deficiency", "modelConfidence": 0.11 }
+      ]
+    },
+    {
+      "sampleId": "eval_paddy_def_01",
+      "plotGroupId": "plot_hvr_05",
+      "sourceCollection": "uas_dharwad_validation_2025",
+      "consentedForEval": true,
+      "piiStripped": true,
+      "crop": "paddy",
+      "variety": "BPT-5204 (Samba Mahsuri)",
+      "groundTruthLabel": "Nutrient Deficiency",
+      "predictedTop3": [
+        { "label": "Brown Spot", "modelConfidence": 0.62 },
+        { "label": "Nutrient Deficiency", "modelConfidence": 0.58 },
+        { "label": "Rice Blast", "modelConfidence": 0.14 }
+      ]
+    },
+    {
+      "sampleId": "eval_mango_anth_01",
+      "plotGroupId": "plot_dwd_06",
+      "sourceCollection": "uahs_horticulture_2025",
+      "consentedForEval": true,
+      "piiStripped": true,
+      "crop": "mango",
+      "variety": "Alphonso (Badami)",
+      "groundTruthLabel": "Mango Anthracnose",
+      "predictedTop3": [
+        { "label": "Mango Anthracnose", "modelConfidence": 0.81 },
+        { "label": "Powdery Mildew", "modelConfidence": 0.18 }
+      ]
+    },
+    {
+      "sampleId": "eval_tomato_eb_01",
+      "plotGroupId": "plot_blr_07",
+      "sourceCollection": "iihr_hessaraghatta_2025",
+      "consentedForEval": true,
+      "piiStripped": true,
+      "crop": "tomato",
+      "variety": "Arka Rakshak (IIHR)",
+      "groundTruthLabel": "Early Blight",
+      "predictedTop3": [
+        { "label": "Early Blight", "modelConfidence": 0.87 },
+        { "label": "Late Blight", "modelConfidence": 0.31 }
+      ]
+    },
+    {
+      "sampleId": "eval_sugarcane_redrot_01",
+      "plotGroupId": "plot_bgk_08",
+      "sourceCollection": "uas_belagavi_2025",
+      "consentedForEval": true,
+      "piiStripped": true,
+      "crop": "sugarcane",
+      "variety": "Co-86032 (Nayana)",
+      "groundTruthLabel": "Red Rot",
+      "predictedTop3": [
+        { "label": "Red Rot", "modelConfidence": 0.77 },
+        { "label": "Environmental Stress", "modelConfidence": 0.25 }
+      ]
+    },
+    {
+      "sampleId": "eval_maize_faw_01",
+      "plotGroupId": "plot_hvr_09",
+      "sourceCollection": "kvk_hanumanamatti_2025",
+      "consentedForEval": true,
+      "piiStripped": true,
+      "crop": "maize",
+      "variety": "NAH-1137 (Hema)",
+      "groundTruthLabel": "Pest Infestation",
+      "predictedTop3": [
+        { "label": "Pest Infestation", "modelConfidence": 0.85 },
+        { "label": "Turcicum Leaf Blight", "modelConfidence": 0.21 }
+      ]
+    },
+    {
+      "sampleId": "eval_groundnut_tikka_01",
+      "plotGroupId": "plot_dwd_10",
+      "sourceCollection": "uas_dharwad_validation_2025",
+      "consentedForEval": true,
+      "piiStripped": true,
+      "crop": "groundnut",
+      "variety": "GPBD-4",
+      "groundTruthLabel": "Tikka Leaf Spot",
+      "predictedTop3": [
+        { "label": "Tikka Leaf Spot", "modelConfidence": 0.76 },
+        { "label": "Environmental Stress", "modelConfidence": 0.28 }
+      ]
+    },
+    {
+      "sampleId": "eval_chilli_thrips_01",
+      "plotGroupId": "plot_byd_11",
+      "sourceCollection": "kvk_byadgi_2025",
+      "consentedForEval": true,
+      "piiStripped": true,
+      "crop": "chilli",
+      "variety": "Byadgi Kaddi",
+      "groundTruthLabel": "Pest Infestation",
+      "predictedTop3": [
+        { "label": "Environmental Stress", "modelConfidence": 0.59 },
+        { "label": "Pest Infestation", "modelConfidence": 0.52 },
+        { "label": "Chilli Anthracnose", "modelConfidence": 0.16 }
+      ]
+    },
+    {
+      "sampleId": "eval_nonplant_01",
+      "plotGroupId": "plot_misc_12",
+      "sourceCollection": "qa_ood_set_2025",
+      "consentedForEval": true,
+      "piiStripped": true,
+      "crop": "unknown",
+      "variety": "Unknown",
+      "groundTruthLabel": "NOT_A_PLANT",
+      "predictedTop3": [
+        { "label": "NOT_A_PLANT", "modelConfidence": 0.96 }
+      ]
+    }
+  ]
+}

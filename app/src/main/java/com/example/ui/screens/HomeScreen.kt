@@ -1,31 +1,38 @@
 package com.example.ui.screens
 
+import android.app.Activity
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.ActivityType
+import com.example.data.AlertCategory
 import com.example.data.FarmRepository
+import com.example.data.local.SyncStatus
+import com.example.ui.components.CapsuleActionCard
+import com.example.ui.components.IconChip
 import com.example.ui.components.MarqueeTicker
 import com.example.ui.components.RetroButton
 import com.example.ui.components.RetroWindow
 import com.example.ui.theme.*
+import kotlinx.coroutines.launch
 
 @Composable
 fun HomeScreen(
@@ -33,473 +40,327 @@ fun HomeScreen(
     isKannada: Boolean,
     onNavigate: (String) -> Unit
 ) {
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
+
+    val latestDiagnosis by repository.latestDiagnosis.collectAsState()
+    val diagnosisHistory by repository.diagnosisHistory.collectAsState()
+    val pendingScans by repository.pendingScans.collectAsState()
+    val signedInAccount by repository.signedInAccount.collectAsState()
+    val mandiPrices by repository.mandiPrices.collectAsState()
+    val activities by repository.activities.collectAsState()
+    val alerts by repository.alerts.collectAsState()
+
+    val activeDiag = latestDiagnosis ?: diagnosisHistory.firstOrNull()
+    val pendingCount = pendingScans.count { it.status != SyncStatus.SYNCED }
+
+    val primaryMandi = mandiPrices.firstOrNull()
+    val topAlert = alerts.firstOrNull { it.isUnread } ?: alerts.firstOrNull()
+    val cashAlert = alerts.firstOrNull { it.category == AlertCategory.CASH }
+
+    val cropActivities = remember(activities) {
+        activities.filter { it.type == ActivityType.CROP }
+    }
+    val netMonthlyEstimate = remember(activities) {
+        activities.sumOf { it.monthlyEstimate }
+    }
+
+    val tickerText = remember(primaryMandi, topAlert, isKannada) {
+        val mandiSegment = if (primaryMandi != null) {
+            if (isKannada) {
+                "[ ಮಂಡಿ ] ${primaryMandi.market} ${primaryMandi.cropNameKn}: ₹${primaryMandi.price}/${primaryMandi.unit} (${primaryMandi.change})"
+            } else {
+                "[ APMC ] ${primaryMandi.market.uppercase()} ${primaryMandi.cropNameEn.uppercase()}: ₹${primaryMandi.price}/${primaryMandi.unit} (${primaryMandi.change})"
+            }
+        } else {
+            if (isKannada) "[ ಮಂಡಿ ] ಮಾರುಕಟ್ಟೆ ದರ ಲಭ್ಯವಿಲ್ಲ" else "[ APMC ] MARKET SNAPSHOT UNAVAILABLE"
+        }
+
+        val alertSegment = if (topAlert != null) {
+            if (isKannada) topAlert.titleKn else topAlert.titleEn
+        } else {
+            if (isKannada) "ಎಲ್ಲಾ ಕ್ಷೇತ್ರ ಸೂಚನೆಗಳು ನವೀಕೃತವಾಗಿವೆ" else "FIELD ADVISORIES UP TO DATE"
+        }
+
+        "$mandiSegment :: $alertSegment"
+    }
+
+    val cropSummary = remember(cropActivities, isKannada) {
+        if (cropActivities.isEmpty()) {
+            if (isKannada) "ಸಕ್ರಿಯ ಬೆಳೆಗಳು ದಾಖಲಾಗಿಲ್ಲ" else "No active crop plots logged"
+        } else {
+            cropActivities.joinToString(" · ") { if (isKannada) it.nameKn else it.nameEn }
+        }
+    }
+
+    val farmPlanMetadata = remember(activities, isKannada) {
+        if (activities.isEmpty()) null
+        else if (isKannada) "${activities.size} ಸಕ್ರಿಯ"
+        else "${activities.size} ACTIVE"
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(scrollState)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Ticker Tape
-        MarqueeTicker(
-            text = if (isKannada)
-                "[ ಮಂಡಿ ] ಹಾವೇರಿ APMC ಭತ್ತದ ದರ: ₹2,180 (+₹40) :: ಮುಂಗಾರು ಮಳೆ ಮುನ್ಸೂಚನೆ: ಮುಂದಿನ 3 ದಿನಗಳಲ್ಲಿ ಭಾರಿ ಮಳೆ :: ಬೆಳೆ ವಿಮೆ ನೋಂದಣಿಗೆ 15 ದಿನ ಬಾಕಿ"
-            else
-                "[ LIVE ] HAVERI APMC PADDY: ₹2,180 (+₹40) :: WEATHER: HEAVY RAIN EXPECTED IN NEXT 3 DAYS :: PMFBY ENROLLMENT DEADLINE: 15 DAYS LEFT"
-        )
+        // 1. Original APMC Marquee Ticker Strip
+        MarqueeTicker(text = tickerText)
 
-        // Farmer Greeting Header - KRISHI_PROFILE.SYS
-        RetroWindow(
-            title = "KRISHI_PROFILE.SYS",
-            badgeText = if (isKannada) "ಸಕ್ರಿಯ" else "ONLINE",
-            badgeColor = TolMint,
-            headerColor = TolButter
+        // 2. Original Farmer Profile Retro Card
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, TolInk, RoundedCornerShape(6.dp))
+                .shadow(3.dp, RoundedCornerShape(6.dp), spotColor = TolInk, ambientColor = TolInk),
+            shape = RoundedCornerShape(6.dp),
+            color = MaterialTheme.colorScheme.surface
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(56.dp)
-                                .background(TolPeach, CircleShape)
-                                .border(1.5.dp, TolInk, CircleShape)
-                                .shadow(2.dp, CircleShape, spotColor = TolInk),
-                            contentAlignment = Alignment.Center
+                    IconChip(
+                        icon = Icons.Default.Agriculture,
+                        backgroundColor = TolPeach,
+                        iconColor = TolInk,
+                        size = 44.dp,
+                        contentDescription = if (isKannada) "ರೈತ ವಿವರ" else "Farmer profile"
+                    )
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Icon(
-                                Icons.Default.Agriculture,
-                                contentDescription = "Farmer",
-                                tint = TolInk,
-                                modifier = Modifier.size(34.dp)
-                            )
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 text = if (isKannada) "ನಮಸ್ಕಾರ, ರಮೇಶ್ ಗೌಡ" else "Namaskara, Ramesh Gowda",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontSize = 19.sp,
+                                style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
-                            Text(
-                                text = if (isKannada) "ಹಾವೇರಿ ಕ್ಲಸ್ಟರ್ · 3 ಎಕರೆ (ಭತ್ತ & ಕಬ್ಬು)" else "Haveri Cluster · 3 Acres (Paddy & Cane)",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontSize = 13.sp,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .background(
+                                        if (signedInAccount != null) TolMint else TolButter,
+                                        RoundedCornerShape(3.dp)
+                                    )
+                                    .border(1.dp, TolInk, RoundedCornerShape(3.dp))
+                                    .padding(horizontal = 5.dp, vertical = 1.dp)
+                            ) {
+                                Text(
+                                    text = if (signedInAccount != null) {
+                                        if (isKannada) "ಪರಿಶೀಲಿತ" else "VERIFIED"
+                                    } else {
+                                        if (isKannada) "ಸ್ಥಳೀಯ" else "LOCAL"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = TolInk
+                                )
+                            }
                         }
+                        Text(
+                            text = signedInAccount?.let { "Haveri · $it · $cropSummary" }
+                                ?: if (isKannada) "ಹಾವೇರಿ · $cropSummary" else "Haveri · $cropSummary",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f)
+                        )
                     }
 
                     Box(
                         modifier = Modifier
-                            .size(44.dp)
-                            .background(TolLavender, RoundedCornerShape(6.dp))
-                            .border(1.dp, TolInk, RoundedCornerShape(6.dp))
-                            .shadow(2.dp, RoundedCornerShape(6.dp), spotColor = TolInk)
+                            .size(48.dp)
+                            .background(TolLavender, RoundedCornerShape(4.dp))
+                            .border(1.dp, TolInk, RoundedCornerShape(4.dp))
                             .clickable { onNavigate("settings") }
                             .testTag("home_settings_btn"),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            Icons.Default.Settings,
-                            contentDescription = "Settings",
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = if (isKannada) "ಸೆಟ್ಟಿಂಗ್‌ಗಳು" else "Settings",
                             tint = TolInk,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
 
-                // Farmer Context Tags
+                if (signedInAccount == null && context is Activity) {
+                    RetroButton(
+                        text = if (isKannada) "Google ಖಾತೆಯಿಂದ ಸೈನ್-ಇನ್ ಮಾಡಿ" else "Sign in with Google for Cloud Sync",
+                        onClick = {
+                            coroutineScope.launch {
+                                repository.signInWithGoogle(context)
+                                    .onSuccess { Toast.makeText(context, "Signed in as $it", Toast.LENGTH_SHORT).show() }
+                                    .onFailure { Toast.makeText(context, "Sign-in unavailable: ${it.message}", Toast.LENGTH_SHORT).show() }
+                            }
+                        },
+                        backgroundColor = TolMint,
+                        leadingIcon = Icons.Default.Login,
+                        modifier = Modifier.fillMaxWidth(),
+                        testTag = "home_google_signin_btn"
+                    )
+                }
+            }
+        }
+
+        // 3. ONLY THESE TWO REDESIGNED CYLINDRICAL ACTION CAPSULES
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val useTwoColumns = maxWidth >= 660.dp
+            if (useTwoColumns) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .background(TolMint.copy(alpha = 0.35f), RoundedCornerShape(4.dp))
-                            .border(1.dp, TolInk, RoundedCornerShape(4.dp))
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
-                    ) {
-                        Text(
-                            text = if (isKannada) "[ ಮುಂಗಾರು 2025 ಸಕ್ರಿಯ ]" else "[ KHARIF 2025 ACTIVE ]",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TolInk
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .background(TolButter.copy(alpha = 0.5f), RoundedCornerShape(4.dp))
-                            .border(1.dp, TolInk, RoundedCornerShape(4.dp))
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
-                    ) {
-                        Text(
-                            text = if (isKannada) "[ ಮಣ್ಣಿನ ತೇವಾಂಶ 78% ]" else "[ SOIL MOISTURE 78% ]",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TolInk
-                        )
-                    }
+                    CapsuleActionCard(
+                        title = if (isKannada) "ಬೆಳೆ ಎಲೆ ಸ್ಕ್ಯಾನ್" else "Scan Crop Leaf",
+                        description = if (isKannada) {
+                            "ಮೂರು ಸಸ್ಯದ ಫೋಟೋಗಳಿಂದ ಬೆಳೆ ರೋಗಗಳನ್ನು ಪತ್ತೆಹಚ್ಚಿ."
+                        } else {
+                            "Detect possible crop diseases using three plant photographs."
+                        },
+                        icon = Icons.Default.CameraAlt,
+                        containerColor = TolCoral,
+                        metadataBadge = if (isKannada) "3 ಕೋನ ಸ್ಕ್ಯಾನ್" else "3 ANGLE SCAN",
+                        onClick = {
+                            repository.setFollowUpContext(null, 7, "")
+                            onNavigate("scan")
+                        },
+                        modifier = Modifier.weight(1f),
+                        testTag = "home_action_scan_btn"
+                    )
+                    CapsuleActionCard(
+                        title = if (isKannada) "12-ತಿಂಗಳ ಕೃಷಿ ಯೋಜನೆ" else "12-Month Farm Plan",
+                        description = if (isKannada) {
+                            "ಕೃಷಿ ಆದಾಯ, ವೆಚ್ಚ ಮತ್ತು ಬೆಳೆ ಬಜೆಟ್ ಅಂದಾಜಿಸಿ."
+                        } else {
+                            "Forecast farm income, expenses and crop budgets."
+                        },
+                        icon = Icons.Default.CalendarMonth,
+                        containerColor = TolMint,
+                        metadataBadge = farmPlanMetadata,
+                        onClick = { onNavigate("plan") },
+                        modifier = Modifier.weight(1f),
+                        testTag = "home_action_plan_btn"
+                    )
+                }
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    CapsuleActionCard(
+                        title = if (isKannada) "ಬೆಳೆ ಎಲೆ ಸ್ಕ್ಯಾನ್" else "Scan Crop Leaf",
+                        description = if (isKannada) {
+                            "ಮೂರು ಸಸ್ಯದ ಫೋಟೋಗಳಿಂದ ಬೆಳೆ ರೋಗಗಳನ್ನು ಪತ್ತೆಹಚ್ಚಿ."
+                        } else {
+                            "Detect possible crop diseases using three plant photographs."
+                        },
+                        icon = Icons.Default.CameraAlt,
+                        containerColor = TolCoral,
+                        metadataBadge = if (isKannada) "3 ಕೋನ ಸ್ಕ್ಯಾನ್" else "3 ANGLE SCAN",
+                        onClick = {
+                            repository.setFollowUpContext(null, 7, "")
+                            onNavigate("scan")
+                        },
+                        testTag = "home_action_scan_btn"
+                    )
+                    CapsuleActionCard(
+                        title = if (isKannada) "12-ತಿಂಗಳ ಕೃಷಿ ಯೋಜನೆ" else "12-Month Farm Plan",
+                        description = if (isKannada) {
+                            "ಕೃಷಿ ಆದಾಯ, ವೆಚ್ಚ ಮತ್ತು ಬೆಳೆ ಬಜೆಟ್ ಅಂದಾಜಿಸಿ."
+                        } else {
+                            "Forecast farm income, expenses and crop budgets."
+                        },
+                        icon = Icons.Default.CalendarMonth,
+                        containerColor = TolMint,
+                        metadataBadge = farmPlanMetadata,
+                        onClick = { onNavigate("plan") },
+                        testTag = "home_action_plan_btn"
+                    )
                 }
             }
         }
 
-        // Primary Big Action Buttons (Designed with rich typography, generous spacing, and no empty dead space)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            // Big Scan Leaf Card (Coral)
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(TolCoral)
-                    .border(1.dp, TolInk, RoundedCornerShape(8.dp))
-                    .shadow(3.dp, RoundedCornerShape(8.dp), spotColor = TolInk)
-                    .clickable { onNavigate("scan") }
-                    .padding(14.dp)
-                    .testTag("home_action_scan_btn")
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .background(Color.White, CircleShape)
-                                .border(1.dp, TolInk, CircleShape)
-                                .shadow(2.dp, CircleShape, spotColor = TolInk),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Default.CameraAlt,
-                                contentDescription = "Scan",
-                                tint = TolInk,
-                                modifier = Modifier.size(26.dp)
-                            )
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .background(Color.White, RoundedCornerShape(4.dp))
-                                .border(1.dp, TolInk, RoundedCornerShape(4.dp))
-                                .padding(horizontal = 6.dp, vertical = 3.dp)
-                        ) {
-                            Text(
-                                text = "94% ACC.",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Black,
-                                color = TolInk
-                            )
-                        }
-                    }
-
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = if (isKannada) "ಎಲೆ ರೋಗ ಸ್ಕ್ಯಾನ್" else "Scan Crop Leaf",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TolInk,
-                            lineHeight = 22.sp
-                        )
-                        Text(
-                            text = if (isKannada)
-                                "ಕ್ಯಾಮೆರಾದಿಂದ ಬೆಂಕಿ ರೋಗ & ಕೀಟ ಪತ್ತೆ"
-                            else
-                                "Instant diagnosis for Rice Blast & Stem Borer",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontSize = 13.sp,
-                            lineHeight = 17.sp,
-                            color = TolInk.copy(alpha = 0.9f)
-                        )
-                    }
-
-                    // Action Affordance Pill
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Color.White.copy(alpha = 0.9f), RoundedCornerShape(4.dp))
-                            .border(1.dp, TolInk, RoundedCornerShape(4.dp))
-                            .padding(horizontal = 8.dp, vertical = 6.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = if (isKannada) "ಸ್ಕ್ಯಾನ್ ಪ್ರಾರಂಭಿಸಿ" else "START SCAN",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TolInk
-                            )
-                            Icon(
-                                Icons.Default.ArrowForward,
-                                contentDescription = null,
-                                tint = TolInk,
-                                modifier = Modifier.size(14.dp)
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Big 12-Month Plan Card (Mint)
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(TolMint)
-                    .border(1.dp, TolInk, RoundedCornerShape(8.dp))
-                    .shadow(3.dp, RoundedCornerShape(8.dp), spotColor = TolInk)
-                    .clickable { onNavigate("plan") }
-                    .padding(14.dp)
-                    .testTag("home_action_plan_btn")
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .background(Color.White, CircleShape)
-                                .border(1.dp, TolInk, CircleShape)
-                                .shadow(2.dp, CircleShape, spotColor = TolInk),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Default.CalendarMonth,
-                                contentDescription = "Plan",
-                                tint = TolInk,
-                                modifier = Modifier.size(26.dp)
-                            )
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .background(Color.White, RoundedCornerShape(4.dp))
-                                .border(1.dp, TolInk, RoundedCornerShape(4.dp))
-                                .padding(horizontal = 6.dp, vertical = 3.dp)
-                        ) {
-                            Text(
-                                text = "2025-26",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Black,
-                                color = TolInk
-                            )
-                        }
-                    }
-
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = if (isKannada) "ಕೃಷಿ ಆಯವ್ಯಯ ಯೋಜನೆ" else "12-Mo Farm Plan",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TolInk,
-                            lineHeight = 22.sp
-                        )
-                        Text(
-                            text = if (isKannada)
-                                "ಜುಲೈ ಹಣ ಕೊರತೆ & ಬೆಳೆ ಆದಾಯ ವರದಿ"
-                            else
-                                "Manage cash flows & fertilizer buffer",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontSize = 13.sp,
-                            lineHeight = 17.sp,
-                            color = TolInk.copy(alpha = 0.9f)
-                        )
-                    }
-
-                    // Action Affordance Pill
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Color.White.copy(alpha = 0.9f), RoundedCornerShape(4.dp))
-                            .border(1.dp, TolInk, RoundedCornerShape(4.dp))
-                            .padding(horizontal = 8.dp, vertical = 6.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = if (isKannada) "ಯೋಜನೆ ನೋಡಿ" else "OPEN PLAN",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TolInk
-                            )
-                            Icon(
-                                Icons.Default.ArrowForward,
-                                contentDescription = null,
-                                tint = TolInk,
-                                modifier = Modifier.size(14.dp)
-                            )
-                        }
-                    }
-                }
-            }
+        // 4. Original DIAGNOSIS_LOG.DAT Retro Window
+        val diagStatusBadge = when {
+            activeDiag != null -> activeDiag.diagnosis?.severity?.uppercase() ?: activeDiag.diagnosticStatus
+            pendingCount > 0 -> if (isKannada) "$pendingCount ಬಾಕಿ" else "$pendingCount PENDING"
+            else -> if (isKannada) "ಸಿದ್ಧ" else "NO SCAN"
         }
 
-        // Recent Leaf Diagnosis Card - DIAGNOSIS_LOG.DAT
         RetroWindow(
             title = "DIAGNOSIS_LOG.DAT",
-            badgeText = if (isKannada) "ಮಧ್ಯಮ ತೀವ್ರತೆ" else "MODERATE",
-            badgeColor = TolOrange,
-            headerColor = TolPeach
+            badgeText = diagStatusBadge,
+            badgeColor = if (activeDiag != null) TolPeach else TolButter,
+            headerColor = TolButter,
+            modifier = Modifier.testTag("home_diagnosis_card")
         ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            text = if (isKannada) "ಭತ್ತದ ಬೆಂಕಿ ರೋಗ (Rice Blast)" else "Rice Blast (Magnaporthe oryzae)",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = if (isKannada)
-                                "ತಳಿ: BPT-5204 (ಸಾಂಬಾ ಮಸೂರಿ) · 4 ದಿನಗಳ ಹಿಂದೆ"
-                            else
-                                "Variety: BPT-5204 (Samba Mahsuri) · Sown June · 4 days ago",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
-                        )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (activeDiag != null) {
+                    val diseaseTitle = if (isKannada && !activeDiag.diagnosis?.nameKn.isNullOrBlank()) {
+                        activeDiag.diagnosis!!.nameKn
+                    } else {
+                        activeDiag.diagnosis?.nameEn ?: activeDiag.diagnosticStatus
                     }
+                    val pct = (activeDiag.modelConfidence * 100).toInt()
+                    val primaryRx = activeDiag.treatments.firstOrNull()
 
-                    Box(
-                        modifier = Modifier
-                            .background(TolMint, RoundedCornerShape(4.dp))
-                            .border(1.dp, TolInk, RoundedCornerShape(4.dp))
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = "94% MATCH",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Black,
-                            color = TolInk
-                        )
-                    }
-                }
-
-                // Prescribed Action Box (Filled, structured, bold and informative)
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(TolCream, RoundedCornerShape(6.dp))
-                        .border(1.dp, TolInk, RoundedCornerShape(6.dp))
-                        .padding(12.dp)
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                    Text(
+                        text = diseaseTitle,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "${activeDiag.crop.uppercase()} · ${activeDiag.varietyGuess?.name ?: "Unknown variety"} · AI-Estimated: $pct%",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+                    )
+                    if (primaryRx != null) {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .border(1.dp, TolInk, RoundedCornerShape(4.dp)),
+                            color = TolCream
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Icon(
-                                    Icons.Default.Medication,
-                                    contentDescription = "Remedy",
-                                    tint = TolInk,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Text(
-                                    text = if (isKannada) "ಶಿಫಾರಸು ಮಾಡಿದ ಔಷಧಿ" else "RECOMMENDED FIELD TREATMENT",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = TolInk
-                                )
-                            }
-
-                            Box(
-                                modifier = Modifier
-                                    .background(TolButter, RoundedCornerShape(3.dp))
-                                    .border(1.dp, TolInk, RoundedCornerShape(3.dp))
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                            ) {
-                                Text(
-                                    text = "₹600 / ACRE",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = TolInk
-                                )
-                            }
+                            Text(
+                                text = "Rx: ${if (isKannada) primaryRx.nameKn.ifBlank { primaryRx.nameEn } else primaryRx.nameEn} (${primaryRx.dosage})",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = TolInk,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                            )
                         }
-
-                        Text(
-                            text = if (isKannada)
-                                "ಟ್ರೈಸೈಕ್ಲಾಜೋಲ್ 75 WP (Tricyclazole 75 WP)"
-                            else
-                                "Tricyclazole 75 WP (Beam / Baan)",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TolInk
-                        )
-
-                        Text(
-                            text = if (isKannada)
-                                "ಸಂಜೆ 4:00 - 6:00 ಗಂಟೆಗೆ ಲೀಟರ್‌ಗೆ 0.6 ಗ್ರಾಂ ದ್ರಾವಣ ಸಿಂಪಡಿಸಿ. ಕುತ್ತಿಗೆ ಕೊಳೆ ರೋಗದಿಂದ ₹11,600 ಇಳುವರಿ ರಕ್ಷಿಸುತ್ತದೆ."
-                            else
-                                "Spray at 0.6g/L between 4:00 PM – 6:00 PM. Protects ~₹11,600 crop value from neck blast stage.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontSize = 13.sp,
-                            lineHeight = 18.sp,
-                            color = TolInk
-                        )
                     }
+                } else {
+                    Text(
+                        text = if (isKannada) "ಇನ್ನೂ ಯಾವುದೇ ಬೆಳೆ ಸ್ಕ್ಯಾನ್ ದಾಖಲಾಗಿಲ್ಲ" else "No crop diagnosis recorded yet",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = if (isKannada) {
+                            "ರೋಗ ಲಕ್ಷಣಗಳು ಮತ್ತು ಪರಿಶೀಲಿಸಿದ ಚಿಕಿತ್ಸಾ ಮಾರ್ಗದರ್ಶಿಗಾಗಿ 3 ಕೋನಗಳ ಫೋಟೋಗಳನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ."
+                        } else {
+                            "Capture upper leaf, canopy and underside photos to review symptoms and verified treatments."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+                    )
                 }
 
                 Row(
@@ -507,292 +368,148 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     RetroButton(
-                        text = if (isKannada) "ಫಲಿತಾಂಶ ವಿವರ ನೋಡಿ" else "View Diagnosis",
-                        onClick = { onNavigate("diagnosis_result") },
-                        modifier = Modifier.weight(1f),
+                        text = if (activeDiag != null) {
+                            if (isKannada) "ರೋಗನಿರ್ಣಯ ನೋಡಿ" else "View Diagnosis"
+                        } else {
+                            if (isKannada) "ಸ್ಕ್ಯಾನ್ ಪ್ರಾರಂಭಿಸಿ" else "Start Crop Scan"
+                        },
+                        onClick = { onNavigate(if (activeDiag != null) "diagnosis_result" else "scan") },
                         backgroundColor = TolButter,
-                        leadingIcon = Icons.Default.Search
+                        leadingIcon = if (activeDiag != null) Icons.Default.Visibility else Icons.Default.CameraAlt,
+                        modifier = Modifier.weight(1f),
+                        testTag = "home_diagnosis_primary_btn"
                     )
                     RetroButton(
-                        text = if (isKannada) "ಮರು-ಪರೀಕ್ಷೆ" else "Re-scan",
-                        onClick = { onNavigate("scan") },
+                        text = if (isKannada) "ಇತಿಹಾಸ ($pendingCount)" else "History ($pendingCount)",
+                        onClick = { onNavigate("diagnosis_history") },
+                        backgroundColor = TolLavender,
+                        leadingIcon = Icons.Default.History,
                         modifier = Modifier.weight(1f),
-                        backgroundColor = TolMint,
-                        leadingIcon = Icons.Default.CameraAlt
+                        testTag = "home_diagnosis_history_btn"
                     )
                 }
             }
         }
 
-        // Cash Flow Alert Snapshot - CASH_FLOW_PULSE.EXE
+        // 5. Original Cash Flow Retro Window
+        val cashTitle = when {
+            cashAlert != null -> if (isKannada) cashAlert.titleKn else cashAlert.titleEn
+            activities.isNotEmpty() -> {
+                val sign = if (netMonthlyEstimate >= 0) "+" else ""
+                if (isKannada) "ಮಾಸಿಕ ನಿವ್ವಳ: $sign₹$netMonthlyEstimate (${activities.size} ಘಟಕ)"
+                else "Monthly Estimate: $sign₹$netMonthlyEstimate (${activities.size} units)"
+            }
+            else -> if (isKannada) "ಲಭ್ಯವಿಲ್ಲ" else "UNAVAILABLE"
+        }
+        val cashBody = when {
+            cashAlert != null -> if (isKannada) cashAlert.descriptionKn else cashAlert.descriptionEn
+            activities.isNotEmpty() -> if (isKannada) {
+                "ನಿಮ್ಮ ಸಕ್ರಿಯ ಬೆಳೆ ಮತ್ತು ಪಶುಸಂಗೋಪನೆ ವಹಿವಾಟುಗಳಿಂದ ಲೆಕ್ಕಹಾಕಿದ ನಗದು ಸಾರಾಂಶ."
+            } else {
+                "Calculated from your active crop and livestock farm plan entries."
+            }
+            else -> if (isKannada) {
+                "ನಗದು ಹರಿವನ್ನು ಅಂದಾಜಿಸಲು ಕೃಷಿ ಚಟುವಟಿಕೆಗಳನ್ನು ಸೇರಿಸಿ."
+            } else {
+                "Add crop or livestock entries to compute cash-flow projections."
+            }
+        }
+
         RetroWindow(
-            title = "CASH_FLOW_PULSE.EXE",
-            badgeText = "₹12,400 DEFICIT",
-            badgeColor = TolPink,
-            headerColor = TolPink
+            title = if (isKannada) "CASH_FLOW_PULSE.SYS" else "CASH_FLOW_PULSE.SYS",
+            badgeText = when {
+                cashAlert != null -> if (isKannada) "ಎಚ್ಚರಿಕೆ" else "NOTICE"
+                activities.isNotEmpty() -> if (isKannada) "ಸಕ್ರಿಯ" else "ACTIVE"
+                else -> if (isKannada) "ಲಭ್ಯವಿಲ್ಲ" else "UNAVAILABLE"
+            },
+            badgeColor = if (cashAlert != null) TolPink else TolMint,
+            headerColor = TolPeach
         ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = if (isKannada)
-                        "[ ಎಚ್ಚರಿಕೆ ] ಜುಲೈ ತಿಂಗಳಲ್ಲಿ ಗೊಬ್ಬರ ಖರೀದಿಗೆ ಹಣದ ಕೊರತೆ"
-                    else
-                        "[ NOTICE ] Cash Shortfall Approaching in July",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontSize = 17.sp,
+                    text = cashTitle,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-
-                // High-visibility Callout Box
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(TolPink.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
-                        .border(1.dp, TolInk, RoundedCornerShape(6.dp))
-                        .padding(12.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .background(Color.White, CircleShape)
-                                .border(1.dp, TolInk, CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Default.Warning,
-                                contentDescription = null,
-                                tint = Color(0xFFB71C1C),
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = "-₹12,400 DEFICIT",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Black,
-                                color = Color(0xFFB71C1C)
-                            )
-                            Text(
-                                text = if (isKannada)
-                                    "ಖಾರೀಫ್ ರಸಗೊಬ್ಬರ (ಯೂರಿಯಾ & ಪೊಟ್ಯಾಷ್) ಖರೀದಿ ಅವಧಿ"
-                                else
-                                    "Kharif fertilizer & weeding expenses exceed monthly inflows",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontSize = 13.sp,
-                                color = TolInk
-                            )
-                        }
-                    }
-                }
-
                 Text(
-                    text = if (isKannada)
-                        "ನಿಮ್ಮ ಯೋಜನೆ ಪ್ರಕಾರ ಜುಲೈನಲ್ಲಿ ₹12,400 ನಗದು ಕೊರತೆಯಾಗಲಿದೆ. KCC ಸಾಲ ಪಡೆಯಿರಿ ಅಥವಾ ಅಲ್ಪಾವಧಿ ತರಕಾರಿ ಬೆಳೆಯಿಂದ ಹೊಂದಿಸಿ."
-                    else
-                        "You need ₹12,400 more than current inflows during Kharif fertilizer cycle. Explore KCC credit limit or tomato intercrop to bridge the gap.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontSize = 14.sp,
-                    lineHeight = 19.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
+                    text = cashBody,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
                 )
-
                 RetroButton(
-                    text = if (isKannada) "ಪರಿಹಾರ ಸನ್ನಿವೇಶಗಳನ್ನು ಹೋಲಿಸಿ →" else "Simulate 3 Solutions & Scenarios →",
+                    text = if (isKannada) "ಪರಿಹಾರ ಸನ್ನಿವೇಶ ಹೋಲಿಸಿ →" else "Explore Scenarios →",
                     onClick = { onNavigate("scenario_compare") },
                     backgroundColor = TolLavender,
                     modifier = Modifier.fillMaxWidth(),
-                    leadingIcon = Icons.Default.CompareArrows
+                    testTag = "home_scenarios_btn"
                 )
             }
         }
 
-        // Live Mandi Spotlight - APMC_PULSE.DAT
+        // 6. Original APMC Market Retro Window
         RetroWindow(
-            title = "APMC_PULSE.DAT",
-            badgeText = if (isKannada) "ಲೈವ್ ಮಂಡಿ" else "LIVE MANDI",
-            badgeColor = TolMint,
+            title = "APMC_MARKET.DAT",
+            badgeText = if (primaryMandi != null) {
+                if (isKannada) "ಸಕ್ರಿಯ ದರ" else "LIVE STATE"
+            } else {
+                if (isKannada) "ಲಭ್ಯವಿಲ್ಲ" else "UNAVAILABLE"
+            },
+            badgeColor = if (primaryMandi != null) TolMint else TolButter,
             headerColor = TolMint
         ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                // Primary Commodity Card (Mint Accent Box)
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(TolMint.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
-                        .border(1.dp, TolInk, RoundedCornerShape(6.dp))
-                        .padding(10.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(8.dp)
-                                        .background(Color(0xFF2E7D32), CircleShape)
-                                        .border(1.dp, TolInk, CircleShape)
-                                )
-                                Text(
-                                    text = if (isKannada) "ಹಾವೇರಿ APMC · ಸ್ಪಾಟ್ ದರ" else "HAVERI APMC · SPOT RATE",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Black,
-                                    color = TolInk,
-                                    letterSpacing = 0.5.sp
-                                )
-                            }
-                            Text(
-                                text = if (isKannada) "ಭತ್ತ (IR64 / ಸೋನಾ ಮಸೂರಿ)" else "Paddy (IR64 / Sona Masoori)",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontSize = 17.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TolInk
-                            )
-                            Text(
-                                text = if (isKannada)
-                                    "ಇಂದಿನ ಆವಕ: 420 ಚೀಲಗಳು · ಗ್ರೇಡ್ A"
-                                else
-                                    "Arrivals: 420 Bags Today · Grade A",
-                                style = MaterialTheme.typography.bodySmall,
-                                fontSize = 12.sp,
-                                color = TolInk.copy(alpha = 0.8f)
-                            )
-                        }
-
-                        Column(
-                            horizontalAlignment = Alignment.End,
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            Text(
-                                text = "₹2,180",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.Black,
-                                color = TolInk
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .background(TolMint, RoundedCornerShape(3.dp))
-                                    .border(1.dp, TolInk, RoundedCornerShape(3.dp))
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                            ) {
-                                Text(
-                                    text = "+₹40 ↑ (+1.8%)",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF1B5E20)
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // MSP Benchmark Strip
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(TolButter.copy(alpha = 0.6f), RoundedCornerShape(4.dp))
-                        .border(1.dp, TolInk, RoundedCornerShape(4.dp))
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = if (isKannada) "ಕೇಂದ್ರ ಸರ್ಕಾರ MSP: ₹2,183/ಕ್ವಿಂಟಾಲ್" else "Govt MSP: ₹2,183/qtl",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TolInk
-                        )
-                        Text(
-                            text = if (isKannada) "ಸ್ಪಾಟ್ ವ್ಯತ್ಯಾಸ: -₹3" else "Spread: -₹3 vs MSP",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = TolInk
-                        )
-                    }
-                }
-
-                // Quick regional mandi comparison row
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    listOf(
-                        ("ದಾವಣಗೆರೆ" to "Davangere") to "₹2,210 (+₹70)",
-                        ("ಶಿವಮೊಗ್ಗ" to "Shimoga") to "₹2,160 (=)",
-                        ("ರಾಣೆಬೆನ್ನೂರು" to "Ranebennur") to "₹2,195 (+₹25)"
-                    ).forEach { (mandi, rate) ->
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .background(MaterialTheme.colorScheme.background, RoundedCornerShape(4.dp))
-                                .border(1.dp, TolInk, RoundedCornerShape(4.dp))
-                                .padding(vertical = 5.dp, horizontal = 4.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    text = if (isKannada) mandi.first else mandi.second,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                                    maxLines = 1
-                                )
-                                Text(
-                                    text = rate,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Black,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1
-                                )
-                            }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (primaryMandi != null) {
+                                if (isKannada) primaryMandi.cropNameKn else primaryMandi.cropNameEn
+                            } else {
+                                if (isKannada) "APMC ಮಾರುಕಟ್ಟೆ ದರ" else "APMC Market Rate"
+                            },
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = primaryMandi?.market
+                                ?: if (isKannada) "ಮಾರುಕಟ್ಟೆ ಡೇಟಾ ಲಭ್ಯವಿಲ್ಲ" else "No market feed loaded",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f)
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            text = primaryMandi?.let { "₹${it.price}/${it.unit}" }
+                                ?: if (isKannada) "ಲಭ್ಯವಿಲ್ಲ" else "UNAVAILABLE",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        if (primaryMandi != null) {
+                            Text(
+                                text = primaryMandi.change,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f)
+                            )
                         }
                     }
                 }
 
                 RetroButton(
-                    text = if (isKannada)
-                        "ಎಲ್ಲಾ 14 APMC ಮಂಡಿ ದರಗಳು & ಮಿಲ್ ಪಾವತಿ ವಿವರ →"
-                    else
-                        "View All 14 APMC Mandis & Mill Payment Delays →",
+                    text = if (isKannada) "ಎಲ್ಲಾ APMC ಮಂಡಿ ದರಗಳು →" else "View APMC Mandis →",
                     onClick = { onNavigate("market") },
-                    backgroundColor = TolCream,
+                    backgroundColor = TolMint,
                     modifier = Modifier.fillMaxWidth(),
-                    leadingIcon = Icons.Default.Storefront
+                    testTag = "home_market_btn"
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(60.dp))
+        Spacer(modifier = Modifier.height(64.dp))
     }
 }

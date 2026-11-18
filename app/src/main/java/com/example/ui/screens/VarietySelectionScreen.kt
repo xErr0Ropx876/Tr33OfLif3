@@ -1,12 +1,16 @@
 package com.example.ui.screens
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -15,20 +19,19 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.example.data.FarmRepository
+import com.example.data.ImageCompressor
 import com.example.ui.components.RetroButton
 import com.example.ui.components.RetroWindow
 import com.example.ui.theme.*
+import kotlinx.coroutines.launch
 
 @Composable
 fun VarietySelectionScreen(
@@ -37,29 +40,80 @@ fun VarietySelectionScreen(
     onNavigate: (String) -> Unit,
     onBack: () -> Unit
 ) {
+    BackHandler { onBack() }
+
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+
+    val varietiesCatalog by repository.varietiesCatalog.collectAsState()
+    val selectedCrop by repository.selectedCrop.collectAsState()
+    val selectedVariety by repository.selectedVariety.collectAsState()
+    val symptoms by repository.farmerReportedSymptoms.collectAsState()
+    val growthStage by repository.growthStage.collectAsState()
+
     var searchQuery by remember { mutableStateOf("") }
-    var selectedVariety by remember { mutableStateOf("BPT-5204 (Samba Mahsuri)") }
+    var cropFilter by remember { mutableStateOf("all") }
+    var isScanningTag by remember { mutableStateOf(false) }
+    var ocrStatusMsg by remember { mutableStateOf<String?>(null) }
 
-    val varieties = listOf(
-        Pair("BPT-5204 (Samba Mahsuri)", "High adoption in Haveri, Davangere, Shimoga · POPULAR"),
-        Pair("BPT 5204 (Sona Masuri)", "Kurnool, Bellary, Raichur canal belt · FINE GRAIN"),
-        Pair("MTU 1010 (Cottondora Sannalu)", "Short duration, high tillering variety"),
-        Pair("Jaya", "Semi-dwarf coarse grain staple · HEAVY YIELD"),
-        Pair("Swarna (MTU 7029)", "Water-logging resilient late cultivar")
-    )
+    LaunchedEffect(Unit) {
+        repository.refreshReferenceCatalog()
+    }
 
-    val scrollState = rememberScrollState()
+    val tagPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            coroutineScope.launch {
+                isScanningTag = true
+                ocrStatusMsg = null
+                runCatching {
+                    val compressed = ImageCompressor.compressUriToPrivateCache(context, uri, "seed_tag")
+                    val res = repository.runSeedTagOcr(compressed.filePath)
+                    ImageCompressor.deletePrivateScanFiles(listOf(compressed.filePath))
+                    res.fold(
+                        onSuccess = { data ->
+                            ocrStatusMsg = if (data.ocrStatus == "PARSED" && !data.varietyName.isNullOrBlank()) {
+                                "Packet Evidence: ${data.varietyName} | Lot: ${data.lotNo ?: "N/A"}. ${data.disclaimer ?: ""}"
+                            } else {
+                                data.disclaimer ?: "Seed packet OCR unavailable; choose from registry or skip."
+                            }
+                        },
+                        onFailure = { err ->
+                            ocrStatusMsg = "Seed packet OCR failed: ${err.message}"
+                        }
+                    )
+                }.onFailure { err ->
+                    ocrStatusMsg = "Could not inspect seed tag photo: ${err.message}"
+                }
+                isScanningTag = false
+            }
+        }
+    }
+
+    val cropTabs = remember(varietiesCatalog) {
+        listOf("all") + varietiesCatalog.map { it.crop }.distinct()
+    }
+
+    val filteredVarieties = remember(varietiesCatalog, cropFilter, searchQuery) {
+        varietiesCatalog.filter { v ->
+            val cropOk = cropFilter == "all" || v.crop.equals(cropFilter, ignoreCase = true)
+            val q = searchQuery.trim().lowercase()
+            val queryOk = q.isEmpty() || v.name.lowercase().contains(q) ||
+                v.kannadaName.lowercase().contains(q) || v.crop.lowercase().contains(q)
+            cropOk && queryOk
+        }
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .verticalScroll(scrollState)
+            .verticalScroll(rememberScrollState())
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // Top Navigation Header
+        // Header
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -68,51 +122,89 @@ fun VarietySelectionScreen(
             color = TolButter
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .background(Color.White, RoundedCornerShape(4.dp))
-                            .border(1.dp, TolInk, RoundedCornerShape(4.dp))
-                            .clickable { onBack() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = TolInk, modifier = Modifier.size(18.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    IconButton(onClick = onBack, modifier = Modifier.size(36.dp).testTag("variety_back_btn")) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = TolInk)
                     }
                     Column {
                         Text(
-                            text = if (isKannada) "ತಳಿ ಗುರುತಿಸುವಿಕೆ" else "Tree of Life",
+                            text = if (isKannada) "ಬೆಳೆ ಮತ್ತು ತಳಿ ಆಯ್ಕೆ" else "Crop, Cultivar & Context",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = TolInk
                         )
                         Text(
-                            text = if (isKannada) "ಬೆಳೆ ತಳಿ ಆಯ್ಕೆ" else "Variety Selection",
+                            text = "${varietiesCatalog.size} Karnataka Registered Cultivars",
                             style = MaterialTheme.typography.labelSmall,
                             color = TolInk.copy(alpha = 0.8f)
                         )
                     }
                 }
+            }
+        }
 
-                Box(
-                    modifier = Modifier
-                        .background(Color.White, RoundedCornerShape(4.dp))
-                        .border(1.dp, TolInk, RoundedCornerShape(4.dp))
-                        .clickable { repository.toggleLanguage() }
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                ) {
+        // Symptoms & Growth Stage Context
+        RetroWindow(
+            title = "FIELD_SYMPTOMS.CTX",
+            badgeText = "OPTIONAL",
+            badgeColor = TolMint,
+            headerColor = TolMint
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = symptoms,
+                    onValueChange = { repository.setFarmerReportedSymptoms(it) },
+                    label = { Text(if (isKannada) "ಗಮನಿಸಿದ ರೋಗಲಕ್ಷಣಗಳು" else "Observed Symptoms (Optional)") },
+                    placeholder = { Text("e.g. spindle diamond spots, yellow halo, curled leaves...") },
+                    modifier = Modifier.fillMaxWidth().testTag("symptoms_input"),
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = growthStage,
+                    onValueChange = { repository.setGrowthStage(it) },
+                    label = { Text(if (isKannada) "ಬೆಳೆ ಹಂತ" else "Growth Stage (Optional)") },
+                    placeholder = { Text("e.g. Tillering, Flowering, Fruit set") },
+                    modifier = Modifier.fillMaxWidth().testTag("growth_stage_input"),
+                    singleLine = true
+                )
+            }
+        }
+
+        // Layer 2: Real Seed Packet OCR
+        RetroWindow(
+            title = "SEED_PACKET.OCR",
+            badgeText = "PACKET EVIDENCE ONLY",
+            badgeColor = TolLavender,
+            headerColor = TolPeach
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = if (isKannada) "ಬೀಜದ ಪ್ಯಾಕೆಟ್ ಅಥವಾ ಬಿಲ್ ಫೋಟೋದಿಂದ ತಳಿ ಪರಿಶೀಲಿಸಿ (ಜೆನೆಟಿಕ್ ದೃಢೀಕರಣವಲ್ಲ)."
+                    else "Scan seed packet/bill as supporting packet evidence (does not prove field plant genetics).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TolInk
+                )
+                RetroButton(
+                    text = if (isScanningTag) (if (isKannada) "ಓದಲಾಗುತ್ತಿದೆ..." else "Reading Seed Packet...")
+                    else if (isKannada) "ಬೀಜದ ಪ್ಯಾಕೆಟ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ" else "Pick Seed Tag / Bill Image",
+                    onClick = {
+                        if (!isScanningTag) {
+                            tagPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        }
+                    },
+                    backgroundColor = TolButter,
+                    leadingIcon = Icons.Default.QrCodeScanner,
+                    modifier = Modifier.fillMaxWidth(),
+                    testTag = "scan_seed_tag_btn"
+                )
+                if (!ocrStatusMsg.isNullOrBlank()) {
                     Text(
-                        text = if (isKannada) "ಕನ್ನಡ" else "EN",
-                        style = MaterialTheme.typography.labelSmall,
+                        text = ocrStatusMsg!!,
+                        style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Bold,
                         color = TolInk
                     )
@@ -120,403 +212,80 @@ fun VarietySelectionScreen(
             }
         }
 
-        // Stepper Progress Header
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "STEP 2 OF 4: VARIETY SELECTION",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Box(
-                modifier = Modifier
-                    .background(TolPink, RoundedCornerShape(3.dp))
-                    .border(1.dp, TolInk, RoundedCornerShape(3.dp))
-                    .padding(horizontal = 6.dp, vertical = 2.dp)
-            ) {
-                Text(
-                    text = "DIAGNOSIS ACCURACY",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = TolInk,
-                    fontSize = 9.sp
-                )
-            }
-        }
-
-        // Stepper Pills Row
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .background(TolMint, RoundedCornerShape(4.dp))
-                    .border(1.dp, TolInk, RoundedCornerShape(4.dp))
-                    .padding(vertical = 4.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("1. Photo [DONE]", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, fontSize = 10.sp, color = TolInk)
-            }
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .background(TolPink, RoundedCornerShape(4.dp))
-                    .border(1.dp, TolInk, RoundedCornerShape(4.dp))
-                    .padding(vertical = 4.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("• 2. Variety", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, fontSize = 10.sp, color = TolInk)
-            }
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(4.dp))
-                    .border(1.dp, TolInk.copy(alpha = 0.4f), RoundedCornerShape(4.dp))
-                    .padding(vertical = 4.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("3. Symptoms", style = MaterialTheme.typography.labelSmall, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
-            }
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(4.dp))
-                    .border(1.dp, TolInk.copy(alpha = 0.4f), RoundedCornerShape(4.dp))
-                    .padding(vertical = 4.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("4. Remedy", style = MaterialTheme.typography.labelSmall, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
-            }
-        }
-
-        // Title and Advisory Note
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = if (isKannada) "ಬೆಳೆ ತಳಿ ಆಯ್ಕೆ" else "Identify variety",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Box(
-                modifier = Modifier
-                    .background(TolCream, RoundedCornerShape(4.dp))
-                    .border(1.dp, TolInk, RoundedCornerShape(4.dp))
-                    .padding(horizontal = 6.dp, vertical = 2.dp)
-            ) {
-                Text("ಬೆಳೆ ತಳಿ ಆಯ್ಕೆ", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TolInk)
-            }
-        }
-
-        // Yellow Advisory Banner
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(TolButter, RoundedCornerShape(6.dp))
-                .border(1.dp, TolInk, RoundedCornerShape(6.dp))
-                .padding(10.dp)
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = "Specific variety boosts diagnosis accuracy from 82% → 94.2%.",
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Bold,
-                    color = TolInk
-                )
-                Text(
-                    text = "ತುರ್ತು ಸಲಹೆ: BPT-5204 ಮತ್ತು ಇತರ ತಳಿಗಳ ರೋಗಲಕ್ಷಣಗಳು ಭಿನ್ನವಾಗಿರುತ್ತವೆ.",
-                    style = MaterialTheme.typography.bodySmall,
-                    fontSize = 11.sp,
-                    color = TolInk.copy(alpha = 0.85f)
-                )
-            }
-        }
-
-        // LAYER 1: Auto-Detect
+        // Layer 3: Multi-Crop Variety Registry
         RetroWindow(
-            title = "AUTO-DETECT.EXE ◆ LAYER 1",
-            badgeText = "RECOMMENDED",
-            badgeColor = TolPink,
-            headerColor = TolMint
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(
-                            text = "AI PREDICTION / ಸ್ವಯಂಚಾಲಿತ ಪತ್ತೆ",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                        )
-                        Text(
-                            text = "BPT-5204 (Samba Mahsuri)",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .background(Color.White, RoundedCornerShape(4.dp))
-                            .border(1.dp, TolInk, RoundedCornerShape(4.dp))
-                            .padding(horizontal = 6.dp, vertical = 4.dp)
-                    ) {
-                        Text("82% MATCH", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = TolInk)
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    AsyncImage(
-                        model = "https://images.unsplash.com/photo-1530595467537-0b5996c41f2d?w=200",
-                        contentDescription = "Grain Venation",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(54.dp)
-                            .border(1.dp, TolInk, RoundedCornerShape(4.dp))
-                            .clip(RoundedCornerShape(4.dp))
-                    )
-                    Column {
-                        Text(
-                            text = "Detected from leaf venation & grain slender ratio.",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "[LOC] Trained on Davangere & Haveri field data",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontSize = 10.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                        )
-                    }
-                }
-
-                // Confidence Index Bar
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("CONFIDENCE INDEX", style = MaterialTheme.typography.labelSmall, fontSize = 9.sp)
-                    Text("82.4% (HIGH)", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, fontSize = 9.sp)
-                }
-                LinearProgressIndicator(
-                    progress = { 0.824f },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(8.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .border(1.dp, TolInk, RoundedCornerShape(4.dp)),
-                    color = TolMint,
-                    trackColor = Color.LightGray
-                )
-
-                RetroButton(
-                    text = if (isKannada) "CONFIRM THIS VARIETY (ಈ ತಳಿ ದೃಢೀಕರಿಸಿ)" else "CONFIRM THIS VARIETY",
-                    onClick = {
-                        selectedVariety = "BPT-5204 (Samba Mahsuri)"
-                        Toast.makeText(context, "Confirmed BPT-5204", Toast.LENGTH_SHORT).show()
-                    },
-                    backgroundColor = TolPink,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        }
-
-        // Layer separator
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Divider(modifier = Modifier.weight(1f), color = TolInk)
-            Text(
-                text = " — OR / ಅಥವಾ LAYER 2 — ",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                modifier = Modifier.padding(horizontal = 6.dp)
-            )
-            Divider(modifier = Modifier.weight(1f), color = TolInk)
-        }
-
-        // LAYER 2: Seed Packet OCR
-        RetroWindow(
-            title = "SEED_PACKET.OCR ◆ BACKUP 1",
-            badgeText = "OCR SCANNER",
-            badgeColor = TolLavender,
-            headerColor = TolPeach
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .background(Color.White, RoundedCornerShape(4.dp))
-                            .border(1.dp, TolInk, RoundedCornerShape(4.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Default.QrCodeScanner, contentDescription = null, tint = TolInk)
-                    }
-                    Column {
-                        Text(
-                            text = if (isKannada) "ಬೀಜದ ಚೀಲ ಅಥವಾ ರಶೀದಿ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ" else "Scan Seed Packet or Bill",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "Point camera at government tag or lot number",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                        )
-                    }
-                }
-
-                RetroButton(
-                    text = "[ SCAN PACKET LABEL ]",
-                    onClick = {
-                        Toast.makeText(
-                            context,
-                            if (isKannada) "ಬೀಜದ ಚೀಲ ಗುರುತಿಸಲಾಗಿದೆ: BPT-5204" else "OCR identified: BPT-5204 Lot #44812",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    },
-                    backgroundColor = Color.White,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("OPTICAL READER: READY", style = MaterialTheme.typography.labelSmall, fontSize = 9.sp)
-                    Text("STATUS: Not scanned yet", style = MaterialTheme.typography.labelSmall, fontSize = 9.sp)
-                }
-            }
-        }
-
-        // Layer separator
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Divider(modifier = Modifier.weight(1f), color = TolInk)
-            Text(
-                text = " — OR / ಅಥವಾ LAYER 3 — ",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                modifier = Modifier.padding(horizontal = 6.dp)
-            )
-            Divider(modifier = Modifier.weight(1f), color = TolInk)
-        }
-
-        // LAYER 3: 50+ Variety Catalog
-        RetroWindow(
-            title = "VARIETY_CATALOG.DB ◆ BACKUP 2",
-            badgeText = "50+ REGISTERED",
+            title = "VARIETY_CATALOG.DB",
+            badgeText = "${varietiesCatalog.size} CULTIVARS",
             badgeColor = TolMint,
             headerColor = TolLavender
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = if (isKannada) "ಪಟ್ಟಿಯಿಂದ ನೀವೇ ಆಯ್ಕೆ ಮಾಡಿ" else "Select manually from Karnataka registry",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                // Search box
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text("Search 50+ Karnataka paddy varieties...", fontSize = 11.sp) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("variety_search_input"),
-                    singleLine = true,
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = TolInk) },
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = TolInk,
-                        unfocusedBorderColor = TolInk.copy(alpha = 0.5f)
-                    )
+                    placeholder = { Text("Search BPT-5204, Byadgi, Arka Rakshak, Alphonso...", fontSize = 12.sp) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search", tint = TolInk) },
+                    modifier = Modifier.fillMaxWidth().testTag("variety_search_input"),
+                    singleLine = true
                 )
 
-                val filteredVarieties = varieties.filter {
-                    it.first.contains(searchQuery, ignoreCase = true) || it.second.contains(searchQuery, ignoreCase = true)
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    cropTabs.forEach { crop ->
+                        val active = cropFilter == crop
+                        Box(
+                            modifier = Modifier
+                                .background(if (active) TolInk else TolCream, RoundedCornerShape(4.dp))
+                                .border(1.dp, TolInk, RoundedCornerShape(4.dp))
+                                .clickable { cropFilter = crop }
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                                .testTag("crop_filter_$crop")
+                        ) {
+                            Text(
+                                text = crop.uppercase(),
+                                color = if (active) Color.White else TolInk,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
                 }
 
-                filteredVarieties.forEach { (name, note) ->
-                    val isSelected = selectedVariety == name
+                filteredVarieties.take(25).forEach { v ->
+                    val isSelected = selectedVariety == v.name && selectedCrop.equals(v.crop, ignoreCase = true)
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .border(1.dp, TolInk, RoundedCornerShape(4.dp))
-                            .clickable { selectedVariety = name },
+                            .border(if (isSelected) 2.dp else 1.dp, TolInk, RoundedCornerShape(4.dp))
+                            .clickable {
+                                repository.setCropAndVariety(v.crop, v.name, "registry")
+                                Toast.makeText(context, "Selected ${v.name}", Toast.LENGTH_SHORT).show()
+                            }
+                            .testTag("variety_item_${v.id}"),
                         color = if (isSelected) TolMint else MaterialTheme.colorScheme.surface
                     ) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            modifier = Modifier.fillMaxWidth().padding(10.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = name,
-                                    style = MaterialTheme.typography.bodySmall,
+                                    text = "${v.name} (${v.crop.uppercase()})",
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    fontSize = 13.sp,
+                                    color = TolInk
                                 )
                                 Text(
-                                    text = note,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontSize = 10.sp,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                                    text = "${v.kannadaName} · ${v.durationDays}d · ${v.notes}",
+                                    fontSize = 11.sp,
+                                    color = TolInk.copy(alpha = 0.75f)
                                 )
                             }
                             if (isSelected) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(20.dp)
-                                        .background(TolInk, CircleShape),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(Icons.Default.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
-                                }
+                                Icon(Icons.Default.CheckCircle, contentDescription = "Selected", tint = TolInk)
                             }
                         }
                     }
@@ -524,51 +293,27 @@ fun VarietySelectionScreen(
             }
         }
 
-        // Bottom Confirmation Status Card
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, TolInk, RoundedCornerShape(6.dp)),
-            color = TolMint
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = TolInk)
-                    Text(
-                        text = "Selected: $selectedVariety",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = TolInk
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .background(Color.White, RoundedCornerShape(3.dp))
-                        .border(1.dp, TolInk, RoundedCornerShape(3.dp))
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                ) {
-                    Text("CONFIRMED", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = TolInk)
-                }
-            }
-        }
-
-        // Action CTA
+        // Actions
         RetroButton(
-            text = if (isKannada) "CONTINUE TO ANALYSIS → (ಮುಂದೆ ಸಾಗಿ)" else "CONTINUE TO ANALYSIS →",
+            text = if (isKannada) "$selectedVariety ದೃಢೀಕರಿಸಿ ಮತ್ತು ವಿಶ್ಲೇಷಿಸಿ →" else "Confirm $selectedVariety & Analyze →",
             onClick = { onNavigate("analysing") },
             backgroundColor = TolCoral,
-            modifier = Modifier.fillMaxWidth().testTag("continue_to_analysis_btn")
+            modifier = Modifier.fillMaxWidth(),
+            leadingIcon = Icons.Default.PlayArrow,
+            testTag = "continue_to_analysis_btn"
         )
 
-        Spacer(modifier = Modifier.height(50.dp))
+        RetroButton(
+            text = if (isKannada) "ತಳಿ ಬಿಟ್ಟು ನೇರ ವಿಶ್ಲೇಷಣೆ ನಡೆಸಿ" else "Skip Variety (Unbiased Visual Analysis)",
+            onClick = {
+                repository.setCropAndVariety(selectedCrop, "Unknown", "skipped")
+                onNavigate("analysing")
+            },
+            backgroundColor = TolButter,
+            modifier = Modifier.fillMaxWidth(),
+            testTag = "skip_variety_btn"
+        )
+
+        Spacer(Modifier.height(30.dp))
     }
 }

@@ -6,6 +6,7 @@ import { LeafCameraScreen } from './pages/LeafCameraScreen';
 import { VarietySelectionScreen } from './pages/VarietySelectionScreen';
 import { AnalysingScreen } from './pages/AnalysingScreen';
 import { DiagnosisResultScreen } from './pages/DiagnosisResultScreen';
+import { DiagnosisHistoryScreen } from './pages/DiagnosisHistoryScreen';
 import { FarmPlanScreen } from './pages/FarmPlanScreen';
 import { AddActivityScreen } from './pages/AddActivityScreen';
 import { ScenarioCompareScreen } from './pages/ScenarioCompareScreen';
@@ -27,6 +28,7 @@ export const App: React.FC = () => {
           <Route path="/variety" element={<VarietySelectionScreen />} />
           <Route path="/analysing" element={<AnalysingScreen />} />
           <Route path="/diagnosis/:id" element={<DiagnosisResultScreen />} />
+          <Route path="/history" element={<DiagnosisHistoryScreen />} />
           <Route path="/plan" element={<FarmPlanScreen />} />
           <Route path="/plan/add" element={<AddActivityScreen />} />
           <Route path="/scenarios" element={<ScenarioCompareScreen />} />

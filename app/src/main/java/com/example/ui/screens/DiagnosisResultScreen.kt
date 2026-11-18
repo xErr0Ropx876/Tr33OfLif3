@@ -2,12 +2,12 @@ package com.example.ui.screens
 
 import android.speech.tts.TextToSpeech
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -16,7 +16,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -28,6 +27,7 @@ import com.example.data.FarmRepository
 import com.example.ui.components.RetroButton
 import com.example.ui.components.RetroWindow
 import com.example.ui.theme.*
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 @Composable
@@ -37,16 +37,21 @@ fun DiagnosisResultScreen(
     onNavigate: (String) -> Unit,
     onBack: () -> Unit
 ) {
+    BackHandler { onBack() }
+
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+
+    val latestDiagnosis by repository.latestDiagnosis.collectAsState()
+    val latestFollowUp by repository.latestFollowUp.collectAsState()
     var showExpertConsent by remember { mutableStateOf(false) }
 
-    // TTS
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     DisposableEffect(context) {
         var speech: TextToSpeech? = null
         speech = TextToSpeech(context) { status ->
             if (status == TextToSpeech.SUCCESS) {
-                speech?.language = Locale("kn", "IN")
+                speech?.language = if (isKannada) Locale("kn", "IN") else Locale.ENGLISH
             }
         }
         tts = speech
@@ -56,27 +61,63 @@ fun DiagnosisResultScreen(
         }
     }
 
-    fun playAudioGuide() {
-        val message = if (isKannada) {
-            "ನಿಮ್ಮ ಭತ್ತದ ಪೈರಿನಲ್ಲಿ ಬೆಂಕಿ ರೋಗ ದೃಢಪಟ್ಟಿದೆ. ತಕ್ಷಣ ಟ್ರೈಸೈಕ್ಲಾಜೋಲ್ 75 ಡಬ್ಲ್ಯೂಪಿ ಸಿಂಪಡಿಸಿ. ಇದರಿಂದ 11,600 ರೂಪಾಯಿ ಬೆಳೆ ನಷ್ಟ ತಪ್ಪಿಸಬಹುದು."
-        } else {
-            "Rice blast detected on your paddy crop with 94 percent confidence. Apply Tricyclazole 75 WP at 600 rupees per acre to protect 11,600 rupees worth of harvest."
+    val diag = latestDiagnosis
+    if (diag == null) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(16.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = if (isKannada) "ಇನ್ನೂ ಯಾವುದೇ ರೋಗನಿರ್ಣಯ ಲಭ್ಯವಿಲ್ಲ" else "No active diagnosis loaded.",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(12.dp))
+            RetroButton(
+                text = if (isKannada) "ಬೆಳೆ ಸ್ಕ್ಯಾನ್ ಪ್ರಾರಂಭಿಸಿ" else "Start Crop Scan",
+                onClick = { onNavigate("scan") },
+                backgroundColor = TolCoral,
+                testTag = "empty_start_scan_btn"
+            )
         }
-        tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "diagnosis_voice")
-        Toast.makeText(context, if (isKannada) "ಧ್ವನಿ ಮಾರ್ಗದರ್ಶಿ ಪ್ಲೇ ಆಗುತ್ತಿದೆ..." else "Playing audio guide...", Toast.LENGTH_SHORT).show()
+        return
     }
 
-    val scrollState = rememberScrollState()
+    val diseaseTitle = if (isKannada && !diag.diagnosis?.nameKn.isNullOrBlank()) {
+        diag.diagnosis!!.nameKn
+    } else {
+        diag.diagnosis?.nameEn ?: diag.diagnosticStatus
+    }
+    val pctConf = (diag.modelConfidence * 100).toInt()
+    val primaryRx = diag.treatments.firstOrNull()
+
+    fun playAudioGuide() {
+        val rxPart = if (primaryRx != null) {
+            if (isKannada) "ಪರಿಶೀಲಿಸಿದ ಚಿಕಿತ್ಸೆ: ${primaryRx.nameKn}. ಪ್ರಮಾಣ: ${primaryRx.dosage}."
+            else "Verified treatment: ${primaryRx.nameEn}. Dosage: ${primaryRx.dosage}."
+        } else {
+            if (isKannada) "ದೃಢೀಕರಿಸಿದ ರಾಸಾಯನಿಕ ಶಿಫಾರಸು ಇಲ್ಲ. ಕೃಷಿ ತಜ್ಞರನ್ನು ಸಂಪರ್ಕಿಸಿ."
+            else "No verified treatment in approved registry; consult a UAS agronomist."
+        }
+        val msg = if (isKannada) {
+            "$diseaseTitle (${diag.crop}). AI ಅಂದಾಜು ವಿಶ್ವಾಸಾರ್ಹತೆ $pctConf ಶೇಕಡಾ. $rxPart"
+        } else {
+            "$diseaseTitle on ${diag.crop}. AI-estimated confidence $pctConf percent (uncalibrated). $rxPart"
+        }
+        tts?.speak(msg, TextToSpeech.QUEUE_FLUSH, null, "diagnosis_voice")
+        Toast.makeText(context, if (isKannada) "ಧ್ವನಿ ಮಾರ್ಗದರ್ಶಿ..." else "Speaking diagnosis...", Toast.LENGTH_SHORT).show()
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .verticalScroll(scrollState)
+            .verticalScroll(rememberScrollState())
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // Top App Bar
+        // Header
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -85,427 +126,315 @@ fun DiagnosisResultScreen(
             color = TolButter
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .background(Color.White, RoundedCornerShape(4.dp))
-                            .border(1.dp, TolInk, RoundedCornerShape(4.dp))
-                            .clickable { onBack() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = TolInk, modifier = Modifier.size(18.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    IconButton(onClick = onBack, modifier = Modifier.size(36.dp).testTag("result_back_btn")) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = TolInk)
                     }
                     Column {
                         Text(
-                            text = "DIAGNOSIS #R-409",
-                            style = MaterialTheme.typography.titleMedium,
+                            text = "ID: ${diag.diagnosisId}",
+                            style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = TolInk
                         )
                         Text(
-                            text = if (isKannada) "ಎಲೆ ರೋಗ ಫಲಿತಾಂಶ" else "Specimen Analysis Result",
+                            text = "${diag.diagnosticStatus} · ${diag.calibrationStatus}",
                             style = MaterialTheme.typography.labelSmall,
                             color = TolInk.copy(alpha = 0.8f)
                         )
                     }
                 }
-
                 Box(
                     modifier = Modifier
-                        .background(Color.White, RoundedCornerShape(4.dp))
-                        .border(1.dp, TolInk, RoundedCornerShape(4.dp))
-                        .clickable { repository.toggleLanguage() }
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = if (isKannada) "ಕನ್ನಡ" else "EN",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = TolInk
-                    )
-                }
-            }
-        }
-
-        // Confidence Banner
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, TolInk, RoundedCornerShape(6.dp))
-                .shadow(2.dp, RoundedCornerShape(6.dp), spotColor = TolInk),
-            color = TolMint
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .background(Color.White, CircleShape)
-                            .border(1.dp, TolInk, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Default.Verified, contentDescription = null, tint = Color(0xFF2E7D32))
-                    }
-                    Column {
-                        Text(
-                            text = "94% CONFIDENCE · HIGH",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TolInk
-                        )
-                        Text(
-                            text = "HAVERI CLUSTER · LOCALIZED MODEL",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontSize = 11.sp,
-                            color = TolInk.copy(alpha = 0.85f)
-                        )
-                    }
-                }
-
-                // Audio listen button
-                Box(
-                    modifier = Modifier
-                        .background(TolButter, RoundedCornerShape(4.dp))
+                        .background(TolMint, RoundedCornerShape(4.dp))
                         .border(1.dp, TolInk, RoundedCornerShape(4.dp))
                         .clickable { playAudioGuide() }
                         .padding(horizontal = 10.dp, vertical = 6.dp)
-                        .testTag("diagnosis_audio_guide_btn"),
-                    contentAlignment = Alignment.Center
+                        .testTag("diagnosis_audio_guide_btn")
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(Icons.Default.VolumeUp, contentDescription = "Audio", tint = TolInk, modifier = Modifier.size(18.dp))
-                        Text(if (isKannada) "ಧ್ವನಿ ಕೇಳಿ" else "Listen", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TolInk)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Icon(Icons.Default.VolumeUp, contentDescription = "Listen", tint = TolInk, modifier = Modifier.size(16.dp))
+                        Text(if (isKannada) "ಕೇಳಿ" else "Listen", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TolInk)
                     }
                 }
             }
         }
 
-        // Diagnosis Core Details Card
+        // Confidence Integrity Banner
+        Surface(
+            modifier = Modifier.fillMaxWidth().border(1.dp, TolInk, RoundedCornerShape(6.dp)),
+            color = if (diag.diagnosticStatus == "AI_DIAGNOSIS_COMPLETED") TolMint else TolButter
+        ) {
+            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "AI-Estimated Confidence: $pctConf% (${diag.calibrationStatus})",
+                    fontWeight = FontWeight.Black,
+                    fontSize = 14.sp,
+                    color = TolInk,
+                    modifier = Modifier.testTag("confidence_integrity_text")
+                )
+                Text(
+                    text = if (isKannada)
+                        "ಸೂಚನೆ: ಇದು AI ಅಂದಾಜು ಮಾತ್ರ; ಪ್ರಾಯೋಗಿಕ ಕ್ಯಾಲಿಬ್ರೇಟೆಡ್ ಸಂಭವನೀಯತೆ (Calibrated Probability) ಅಲ್ಲ (${diag.calibratedProbability ?: "NULL"})."
+                    else
+                        "AI-estimated score (calibrated probability: ${diag.calibratedProbability ?: "null until expert-labeled validation"}).",
+                    fontSize = 11.sp,
+                    color = TolInk.copy(alpha = 0.85f)
+                )
+            }
+        }
+
+        // Follow-Up Comparison Card (if follow-up scan)
+        latestFollowUp?.let { fu ->
+            RetroWindow(
+                title = "FOLLOWUP_COMPARISON.DAT",
+                badgeText = fu.comparisonStatus,
+                badgeColor = TolLavender,
+                headerColor = TolLavender
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = if (isKannada && fu.visualChangeSummaryKn.isNotBlank()) fu.visualChangeSummaryKn else fu.visualChangeSummaryEn,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TolInk
+                    )
+                    Text(
+                        text = fu.nonCausalDisclaimer,
+                        fontSize = 10.sp,
+                        color = TolInk.copy(alpha = 0.75f)
+                    )
+                }
+            }
+        }
+
+        // Core Pathogen / Condition Window
         RetroWindow(
             title = "PATHOGEN_REPORT.DAT",
-            badgeText = "MODERATE SEVERITY",
+            badgeText = diag.diagnosis?.severityLevel ?: diag.healthClassification,
             badgeColor = TolOrange,
             headerColor = TolPeach
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(diseaseTitle, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = TolInk)
                 Text(
-                    text = if (isKannada) "ಭತ್ತದ ಬೆಂಕಿ ರೋಗ (Rice Blast)" else "Rice Blast (Magnaporthe oryzae)",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    text = "Pathogen: ${diag.diagnosis?.pathogen ?: "N/A"} · Crop: ${diag.crop.uppercase()} · Variety: ${diag.varietyGuess?.name ?: "Unknown"}",
+                    fontSize = 12.sp,
+                    color = TolInk.copy(alpha = 0.85f)
                 )
-                Text(
-                    text = if (isKannada) "ಬೆಳೆ: ಭತ್ತ · ತಳಿ: BPT-5204 (ಸಾಂಬಾ ಮಸೂರಿ)" else "Crop: Paddy (Rice) · Variety: BPT-5204 (Samba Mahsuri)",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
-                )
+                diag.diagnosis?.reasoning?.takeIf { it.isNotBlank() }?.let { reason ->
+                    Text(reason, fontSize = 12.sp, color = TolInk)
+                }
 
-                // 3-step severity rating pills
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .background(Color.White, RoundedCornerShape(4.dp))
-                            .border(1.dp, TolInk.copy(alpha = 0.3f), RoundedCornerShape(4.dp))
-                            .padding(vertical = 6.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("1. LOW", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.Gray)
-                    }
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .background(TolOrange, RoundedCornerShape(4.dp))
-                            .border(1.dp, TolInk, RoundedCornerShape(4.dp))
-                            .padding(vertical = 6.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("2. MODERATE [ACTIVE]", fontSize = 11.sp, fontWeight = FontWeight.Black, color = TolInk)
-                    }
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .background(Color.White, RoundedCornerShape(4.dp))
-                            .border(1.dp, TolInk.copy(alpha = 0.3f), RoundedCornerShape(4.dp))
-                            .padding(vertical = 6.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("3. SEVERE", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.Gray)
+                // Angle-linked Visual Evidence
+                if (diag.visualEvidence.isNotEmpty()) {
+                    HorizontalDivider()
+                    Text("OBSERVED VISUAL EVIDENCE:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TolInk)
+                    diag.visualEvidence.forEach { ev ->
+                        Text(
+                            text = "• [${ev.angle.uppercase()} / ${ev.observationType}] ${ev.symptom}: ${ev.description}",
+                            fontSize = 11.sp,
+                            color = TolInk
+                        )
                     }
                 }
 
-                // Dual-Path Agreement Box
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(TolCream, RoundedCornerShape(4.dp))
-                        .border(1.dp, TolInk, RoundedCornerShape(4.dp))
-                        .padding(10.dp)
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                // Competing Differentials
+                if (diag.differentials.isNotEmpty()) {
+                    HorizontalDivider()
+                    Text("COMPETING DIFFERENTIALS:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TolInk)
+                    diag.differentials.forEach { diff ->
                         Text(
-                            text = "DUAL-PATH AGREEMENT VERIFIED:",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = TolInk,
-                            fontSize = 11.sp
-                        )
-                        Text(
-                            text = "• Visual: Eye-shaped spindle lesions with gray center (96%)\n• Variety: BPT-5204 vulnerable to Haveri blast race IB-45 (92%)",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontSize = 13.sp,
-                            lineHeight = 18.sp,
+                            text = "• ${diff.name} (${(diff.modelConfidence * 100).toInt()}%): ${diff.reasoning ?: ""}",
+                            fontSize = 11.sp,
                             color = TolInk
                         )
+                    }
+                }
+
+                // Explicit Limitations
+                if (diag.limitations.isNotEmpty()) {
+                    HorizontalDivider()
+                    Text("LIMITATIONS:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TolInk)
+                    diag.limitations.forEach { lim ->
+                        Text("• $lim", fontSize = 11.sp, color = TolInk.copy(alpha = 0.8f))
                     }
                 }
             }
         }
 
-        // Recommended Treatment (Rx) Card
+        // Verified Treatments Whitelist Window
         RetroWindow(
-            title = "PRESCRIPTION_RX.EXE",
-            badgeText = "ACTION REQUIRED",
-            badgeColor = TolPink,
+            title = "VERIFIED_RX.REG",
+            badgeText = "${diag.treatments.size} APPROVED",
+            badgeColor = TolMint,
             headerColor = TolMint
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .background(TolButter, CircleShape)
-                            .border(1.dp, TolInk, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Default.Medication, contentDescription = null, tint = TolInk)
-                    }
-                    Column {
-                        Text(
-                            text = if (isKannada) "ಶಿಫಾರಸು ಮಾಡಿದ ಔಷಧಿ" else "Chemical Treatment (Primary)",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "Tricyclazole 75 WP (Beam / Baan)",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF1B5E20)
-                        )
-                    }
-                }
-
-                Text(
-                    text = if (isKannada)
-                        "ಪ್ರಮಾಣ: 120 ಗ್ರಾಂ ಪ್ರತಿ ಎಕರೆಗೆ (0.6 ಗ್ರಾಂ ಪ್ರತಿ ಲೀಟರ್ ನೀರಿಗೆ). ಸಂಜೆ 4 ರಿಂದ 6 ರ ನಡುವೆ ಸಿಂಪಡಿಸಿ."
-                    else
-                        "Dosage: 120g / acre (0.6g / L water). Spray during late afternoon (4 to 6 PM) before upcoming rain.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                // Organic alternative
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(TolLavender, RoundedCornerShape(4.dp))
-                        .border(1.dp, TolInk, RoundedCornerShape(4.dp))
-                        .padding(10.dp)
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = if (isKannada) "ಸಾವಯವ ಪರ್ಯಾಯ:" else "Organic Alternative:",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TolInk
-                        )
-                        Text(
-                            text = "Pseudomonas fluorescens 2.5 kg/acre mixed with 100 kg compost/FYM.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontSize = 13.sp,
-                            lineHeight = 18.sp,
-                            color = TolInk
-                        )
-                    }
-                }
-            }
-        }
-
-        // Economic Impact Calculator Card
-        RetroWindow(
-            title = "ECONOMIC_IMPACT.SYS",
-            badgeText = "₹11,600 SAVED",
-            badgeColor = TolMint,
-            headerColor = TolButter
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = if (isKannada) "ಔಷಧ ಸಿಂಪಡಿಸದಿದ್ದರೆ ನಷ್ಟ" else "Cost of inaction (Yield loss)",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
-                        )
-                        Text(
-                            text = "-₹14,200",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFFC62828)
-                        )
-                    }
-
-                    Column(
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text(
-                            text = if (isKannada) "ಔಷಧ ವೆಚ್ಚ" else "Treatment cost",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
-                        )
-                        Text(
-                            text = "₹600 / acre",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-
-                HorizontalDivider(color = TolInk.copy(alpha = 0.2f))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (diag.treatments.isEmpty()) {
                     Text(
-                        text = if (isKannada) "ನಿವ್ವಳ ಉಳಿತಾಯ ಆದಾಯ:" else "Net Protected Farm Revenue:",
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontSize = 15.sp,
+                        text = if (isKannada)
+                            "ಅನುಮೋದಿತ ಪಟ್ಟಿಯಲ್ಲಿ ಈ ಬೆಳೆ/ರೋಗಕ್ಕೆ ಯಾವುದೇ ರಾಸಾಯನಿಕ ಶಿಫಾರಸು ದೃಢಪಟ್ಟಿಲ್ಲ. ದಯವಿಟ್ಟು UAS ಕೃಷಿ ತಜ್ಞರಿಗೆ ಕಳುಹಿಸಿ."
+                        else
+                            "No expert-approved treatment exists for this crop/condition in the verified registry. Escalate to a UAS agronomist.",
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = TolInk
                     )
-                    Text(
-                        text = "+₹11,600",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Black,
-                        color = Color(0xFF2E7D32)
-                    )
+                } else {
+                    diag.treatments.forEach { rx ->
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().border(1.dp, TolInk, RoundedCornerShape(4.dp)),
+                            color = TolCream
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    text = if (isKannada && rx.nameKn.isNotBlank()) rx.nameKn else rx.nameEn,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                    color = TolInk
+                                )
+                                Text(
+                                    text = "Active: ${rx.activeIngredient} (${rx.formulation}) · Dosage: ${rx.dosage}",
+                                    fontSize = 11.sp,
+                                    color = TolInk
+                                )
+                                Text(
+                                    text = "PHI: ${rx.phiDays?.let { "${it}d" } ?: "N/A"} · REI: ${rx.reiHours?.let { "${it}h" } ?: "N/A"} · Est: ₹${rx.pricePerAcre.toInt()}/acre",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TolInk
+                                )
+                                Text(
+                                    text = if (isKannada && rx.precautionKn.isNotBlank()) rx.precautionKn else rx.precautionEn,
+                                    fontSize = 11.sp,
+                                    color = TolInk.copy(alpha = 0.85f)
+                                )
+                                Text(
+                                    text = "Source: ${rx.source} (${rx.verificationStatus})",
+                                    fontSize = 10.sp,
+                                    color = TolInk.copy(alpha = 0.7f)
+                                )
+                                RetroButton(
+                                    text = if (isKannada) "ವೆಚ್ಚವನ್ನು ಯೋಜನೆಗೆ ಸೇರಿಸಿ" else "Add Rx Expense to Farm Plan",
+                                    onClick = {
+                                        val acres = diag.economics?.assumptions?.acres ?: 3.0
+                                        repository.addRxExpenseToPlan(rx.nameEn, rx.pricePerAcre, acres)
+                                        Toast.makeText(context, "Added ${rx.nameEn} expense to Farm Plan", Toast.LENGTH_SHORT).show()
+                                        onNavigate("plan")
+                                    },
+                                    backgroundColor = TolButter,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    testTag = "add_rx_expense_${rx.id}"
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
 
-        // Primary Action CTAs
+        // Economic Integrity Window (Separated fields, honest UNAVAILABLE handling)
+        diag.economics?.let { econ ->
+            RetroWindow(
+                title = "ECONOMIC_INTEGRITY.SYS",
+                badgeText = econ.status,
+                badgeColor = if (econ.status == "AVAILABLE") TolMint else TolButter,
+                headerColor = TolButter
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Treatment Expenditure: ${econ.totalTreatmentCost?.let { "₹${it.toInt()}" } ?: "UNAVAILABLE"}",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        color = TolInk
+                    )
+                    Text(
+                        text = "Crop Value at Risk: ${econ.cropValueAtRiskTotal?.let { "₹${it.toInt()}" } ?: "UNAVAILABLE"}",
+                        fontSize = 12.sp,
+                        color = TolInk
+                    )
+                    Text(
+                        text = "Potential Value Protected: ${econ.potentialValueProtectedTotal?.let { "₹${it.toInt()}" } ?: "UNAVAILABLE"}",
+                        fontSize = 12.sp,
+                        color = TolInk
+                    )
+                    Text(
+                        text = "Estimated Net Savings: ${econ.estimatedNetSavingsTotal?.let { "₹${it.toInt()}" } ?: "UNAVAILABLE"}",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        color = TolInk
+                    )
+                    Text(
+                        text = "APMC Source: ${econ.marketName ?: "N/A"} (${econ.priceSource ?: "Unavailable"})",
+                        fontSize = 10.sp,
+                        color = TolInk.copy(alpha = 0.75f)
+                    )
+                    econ.disclaimer?.let {
+                        Text(it, fontSize = 10.sp, color = TolInk.copy(alpha = 0.75f))
+                    }
+                }
+            }
+        }
+
+        // Primary CTAs
         RetroButton(
-            text = if (isKannada) "ತಜ್ಞರಿಗೆ ಕಳುಹಿಸಿ (Ask Krishi Expert) →" else "Send to Krishi Expert →",
+            text = if (isKannada) "ತಜ್ಞರಿಗೆ ಕಳುಹಿಸಿ (Expert Review) →" else "Escalate to UAS Krishi Expert →",
             onClick = { showExpertConsent = true },
             backgroundColor = TolCoral,
-            modifier = Modifier.fillMaxWidth().testTag("send_to_expert_btn"),
-            leadingIcon = Icons.Default.Send
+            modifier = Modifier.fillMaxWidth(),
+            leadingIcon = Icons.Default.Send,
+            testTag = "send_to_expert_btn"
         )
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RetroButton(
-                text = if (isKannada) "ಯೋಜನೆಗೆ ಸೇರಿಸಿ" else "Add to Plan",
+                text = if (isKannada) "ಮರು-ಪರೀಕ್ಷೆ ಸ್ಕ್ಯಾನ್" else "Follow-Up Scan",
                 onClick = {
-                    Toast.makeText(context, "Added spray schedule to Farm Plan", Toast.LENGTH_SHORT).show()
-                    onNavigate("plan")
+                    repository.startFollowUpScan(diag)
+                    onNavigate("scan")
                 },
                 backgroundColor = TolMint,
                 modifier = Modifier.weight(1f),
-                leadingIcon = Icons.Default.CalendarMonth
+                leadingIcon = Icons.Default.CameraAlt,
+                testTag = "followup_scan_btn"
             )
-
             RetroButton(
-                text = if (isKannada) "ಮುಖಪುಟಕ್ಕೆ ಮರಳಿ" else "Home",
-                onClick = { onNavigate("home") },
-                backgroundColor = TolCream,
+                text = if (isKannada) "ಇತಿಹಾಸ" else "History",
+                onClick = { onNavigate("diagnosis_history") },
+                backgroundColor = TolButter,
                 modifier = Modifier.weight(1f),
-                leadingIcon = Icons.Default.Home
+                leadingIcon = Icons.Default.History,
+                testTag = "view_history_btn"
             )
         }
 
-        Spacer(modifier = Modifier.height(50.dp))
+        Spacer(Modifier.height(40.dp))
     }
 
-    // Expert Consent Bottom Sheet Dialog (Matching Image 29 / 30)
     if (showExpertConsent) {
         ExpertConsentDialog(
             isKannada = isKannada,
             onDismiss = { showExpertConsent = false },
-            onConfirm = {
-                showExpertConsent = false
-                Toast.makeText(
-                    context,
-                    if (isKannada) "ಪ್ರಕರಣವನ್ನು ಡಾ. ಮೀನಾ (ಹಾವೇರಿ ಕೃಷಿ ವಿಜ್ಞಾನಿ) ರವರಿಗೆ ಕಳುಹಿಸಲಾಗಿದೆ!"
-                    else "Specimen dispatched securely to Dr. Meena (Haveri KVK Pathologist)!",
-                    Toast.LENGTH_LONG
-                ).show()
-                onNavigate("expert")
+            onConfirm = { clinicalConsent, evalConsent ->
+                coroutineScope.launch {
+                    val res = repository.submitExpertCase(
+                        consentClinical = clinicalConsent,
+                        consentEvaluation = evalConsent,
+                        proposedRx = primaryRx?.nameEn
+                    )
+                    showExpertConsent = false
+                    res.onSuccess { c ->
+                        Toast.makeText(context, "Case ${c.id} submitted to UAS expert queue!", Toast.LENGTH_LONG).show()
+                        onNavigate("expert")
+                    }.onFailure { err ->
+                        Toast.makeText(context, "Submission failed: ${err.message}", Toast.LENGTH_LONG).show()
+                    }
+                }
             }
         )
     }

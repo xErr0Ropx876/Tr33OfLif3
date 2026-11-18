@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getAuth, signInAnonymously, onAuthStateChanged, User } from 'firebase/auth';
+import { getAuth, signInAnonymously } from 'firebase/auth';
 
 const metaEnv = (import.meta as any).env || {};
 
@@ -16,18 +16,35 @@ const firebaseConfig = {
 export const firebaseApp = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 export const auth = getAuth(firebaseApp);
 
+export const IS_DEV_ENV = Boolean(metaEnv.DEV);
+
 /**
- * Retrieves the current Firebase ID token.
- * Falls back seamlessly to demo authentication if Firebase Anonymous Auth is pending activation in console.
+ * Retrieves an ID token from the existing authenticated Firebase session.
+ * Production builds never return a static demo bearer token.
  */
-export async function getAuthToken(): Promise<string> {
+export async function getAuthToken(forceRefresh = false): Promise<string | null> {
   try {
     if (auth.currentUser) {
-      return await auth.currentUser.getIdToken();
+      return await auth.currentUser.getIdToken(forceRefresh);
     }
-    const cred = await signInAnonymously(auth);
-    return await cred.user.getIdToken();
-  } catch (_) {
-    return 'demo_bearer_token_haveri';
+    if (IS_DEV_ENV) {
+      const cred = await signInAnonymously(auth);
+      return await cred.user.getIdToken();
+    }
+    return null;
+  } catch {
+    return IS_DEV_ENV ? 'demo_bearer_token_haveri' : null;
+  }
+}
+
+export async function getAppCheckToken(): Promise<string | null> {
+  try {
+    const tokenProvider = (window as any).__TOL_APP_CHECK_PROVIDER__;
+    if (typeof tokenProvider === 'function') {
+      return await tokenProvider();
+    }
+    return null;
+  } catch {
+    return null;
   }
 }

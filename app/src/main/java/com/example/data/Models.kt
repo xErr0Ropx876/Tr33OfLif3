@@ -1,5 +1,8 @@
 package com.example.data
 
+import com.example.data.network.DiagnosisResponseDto
+import com.example.data.network.FollowUpResponseDto
+
 data class CropActivity(
     val id: String,
     val nameEn: String,
@@ -21,7 +24,7 @@ enum class ActivityType {
 
 data class CashMonth(
     val month: String,
-    val balance: Int, // in thousands or direct value
+    val balance: Int,
     val inflow: Int,
     val outflow: Int,
     val status: MonthStatus
@@ -93,17 +96,40 @@ data class TriageCase(
     val aiConfidence: Int,
     val slaRemaining: String,
     val urgency: CaseUrgency,
-    val isResolved: Boolean = false
+    val isResolved: Boolean = false,
+    val notes: String? = null
 )
 
 enum class CaseUrgency {
     HIGH, MEDIUM, ROUTINE
 }
 
-data class LeafAngleSlot(
-    val id: Int,
-    val titleEn: String,
-    val titleKn: String,
-    val isCaptured: Boolean,
-    val imageUri: String? = null
+data class CapturedAnglePhoto(
+    val angle: String, // "upper", "canopy", "underside"
+    val localFilePath: String,
+    val sizeBytes: Long
 )
+
+sealed class DiagnosisUiState {
+    data object Idle : DiagnosisUiState()
+    data class Validating(val message: String) : DiagnosisUiState()
+    data class Uploading(val progressPct: Int) : DiagnosisUiState()
+    data object Analyzing : DiagnosisUiState()
+    data class Success(
+        val result: DiagnosisResponseDto,
+        val followUp: FollowUpResponseDto? = null
+    ) : DiagnosisUiState()
+    data class NotAPlant(val result: DiagnosisResponseDto) : DiagnosisUiState()
+    data class InsufficientEvidence(
+        val issues: List<String>,
+        val result: DiagnosisResponseDto? = null
+    ) : DiagnosisUiState()
+    data class AiUnavailable(
+        val message: String,
+        val ruleGuidanceResult: DiagnosisResponseDto? = null
+    ) : DiagnosisUiState()
+    data class Error(
+        val message: String,
+        val canQueueOffline: Boolean = true
+    ) : DiagnosisUiState()
+}
