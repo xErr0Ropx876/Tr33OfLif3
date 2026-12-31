@@ -41,4 +41,7 @@ interface ApiService {
     suspend fun submitExpertVerdict(
         @Body request: ExpertVerdictRequestDto
     ): ExpertVerdictResponseDto
+
+    @GET("api/mandi/latest")
+    suspend fun getMandiLatest(): MandiLatestResponseDto
 }

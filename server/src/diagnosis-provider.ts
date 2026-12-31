@@ -199,6 +199,11 @@ export const MODEL_CAPABILITIES: Record<
   string,
   { supportsImageInput: boolean; supportsStructuredJson: boolean; verifiedNote: string }
 > = {
+  'gemini-2.5-flash': {
+    supportsImageInput: true,
+    supportsStructuredJson: true,
+    verifiedNote: 'Fast production multimodal vision & OCR model'
+  },
   'gemini-3.6-flash': {
     supportsImageInput: true,
     supportsStructuredJson: true,
@@ -233,7 +238,7 @@ interface CacheEntry {
 }
 
 const CACHE_TTL_MS = Number(process.env.DIAGNOSIS_CACHE_TTL_MS || 15 * 60 * 1000);
-const GEMINI_TIMEOUT_MS = Number(process.env.GEMINI_VISION_TIMEOUT_MS || 18000);
+const GEMINI_TIMEOUT_MS = Number(process.env.GEMINI_VISION_TIMEOUT_MS || 35000);
 
 export class GeminiProvider implements DiagnosisProvider {
   private caller: GeminiContentCaller | null = null;
@@ -256,16 +261,16 @@ export class GeminiProvider implements DiagnosisProvider {
       (v || '').replace(/[<>]/g, '').trim() || fb;
 
     this.primaryVisionModel =
-      options?.primaryVisionModel || sanitize(process.env.GEMINI_MODEL_VISION, 'gemini-3.6-flash');
+      options?.primaryVisionModel || sanitize(process.env.GEMINI_MODEL_VISION, 'gemini-2.5-flash');
     this.fallbackVisionModel =
-      options?.fallbackVisionModel || sanitize(process.env.GEMINI_MODEL_FALLBACK, 'gemini-3.5-flash-lite');
+      options?.fallbackVisionModel || sanitize(process.env.GEMINI_MODEL_FALLBACK, 'gemini-3.6-flash');
 
     if (options && 'caller' in options) {
       this.caller = options.caller || null;
     } else {
       const apiKey = process.env.GEMINI_API_KEY || '';
       if (apiKey) {
-        const sdk = new GoogleGenAI({ apiKey });
+        const sdk = new GoogleGenAI({ apiKey, httpOptions: { apiVersion: 'v1beta' } });
         this.caller = {
           generateContent: p => sdk.models.generateContent(p as any)
         };

@@ -472,7 +472,7 @@ Rules:
 
       if (process.env.GEMINI_API_KEY) {
         try {
-          const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+          const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY, httpOptions: { apiVersion: 'v1beta' } });
           const liveChatModel = sanitizeModel(
             process.env.GEMINI_MODEL_LIVE || process.env.GEMINI_MODEL_CHAT,
             'gemini-3.8-live'

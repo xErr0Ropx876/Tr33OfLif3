@@ -322,7 +322,7 @@ fun DiagnosisResultScreen(
                                 RetroButton(
                                     text = if (isKannada) "ವೆಚ್ಚವನ್ನು ಯೋಜನೆಗೆ ಸೇರಿಸಿ" else "Add Rx Expense to Farm Plan",
                                     onClick = {
-                                        val acres = diag.economics?.assumptions?.acres ?: 3.0
+                                        val acres = diag.economics?.acres ?: 3.0
                                         repository.addRxExpenseToPlan(rx.nameEn, rx.pricePerAcre, acres)
                                         Toast.makeText(context, "Added ${rx.nameEn} expense to Farm Plan", Toast.LENGTH_SHORT).show()
                                         onNavigate("plan")
@@ -342,39 +342,39 @@ fun DiagnosisResultScreen(
         diag.economics?.let { econ ->
             RetroWindow(
                 title = "ECONOMIC_INTEGRITY.SYS",
-                badgeText = econ.status,
-                badgeColor = if (econ.status == "AVAILABLE") TolMint else TolButter,
+                badgeText = econ.displayStatus,
+                badgeColor = if (econ.displayStatus == "AVAILABLE") TolMint else TolButter,
                 headerColor = TolButter
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = "Treatment Expenditure: ${econ.totalTreatmentCost?.let { "₹${it.toInt()}" } ?: "UNAVAILABLE"}",
+                        text = "Treatment Expenditure: ${econ.displayTreatmentCost?.let { "₹${it.toInt()}" } ?: "UNAVAILABLE"}",
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp,
                         color = TolInk
                     )
                     Text(
-                        text = "Crop Value at Risk: ${econ.cropValueAtRiskTotal?.let { "₹${it.toInt()}" } ?: "UNAVAILABLE"}",
+                        text = "Crop Value at Risk: ${econ.displayCropValueAtRisk?.let { "₹${it.toInt()}" } ?: "UNAVAILABLE"}",
                         fontSize = 12.sp,
                         color = TolInk
                     )
                     Text(
-                        text = "Potential Value Protected: ${econ.potentialValueProtectedTotal?.let { "₹${it.toInt()}" } ?: "UNAVAILABLE"}",
+                        text = "Potential Value Protected: ${econ.displayPotentialProtected?.let { "₹${it.toInt()}" } ?: "UNAVAILABLE"}",
                         fontSize = 12.sp,
                         color = TolInk
                     )
                     Text(
-                        text = "Estimated Net Savings: ${econ.estimatedNetSavingsTotal?.let { "₹${it.toInt()}" } ?: "UNAVAILABLE"}",
+                        text = "Estimated Net Savings: ${econ.displayNetSavings?.let { "₹${it.toInt()}" } ?: "UNAVAILABLE"}",
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp,
                         color = TolInk
                     )
                     Text(
-                        text = "APMC Source: ${econ.marketName ?: "N/A"} (${econ.priceSource ?: "Unavailable"})",
+                        text = "APMC Source: ${econ.displayMarketName ?: "N/A"} (${econ.displayPriceSource ?: "Unavailable"})",
                         fontSize = 10.sp,
                         color = TolInk.copy(alpha = 0.75f)
                     )
-                    econ.disclaimer?.let {
+                    econ.displayDisclaimer?.let {
                         Text(it, fontSize = 10.sp, color = TolInk.copy(alpha = 0.75f))
                     }
                 }

@@ -17,6 +17,8 @@ import com.example.data.network.ExpertVerdictRequestDto
 import com.example.data.network.FollowUpRequestDto
 import com.example.data.network.FollowUpResponseDto
 import com.example.data.network.ImagePayloadDto
+import com.example.data.network.MandiLatestItemDto
+import com.example.data.network.MandiLatestResponseDto
 import com.example.data.network.OcrSeedTagRequestDto
 import com.example.data.network.OcrSeedTagResponseDto
 import com.example.data.network.RetrofitClient
@@ -142,6 +144,58 @@ class FarmRepository(
 
     init {
         observeLocalDatabase()
+        startMandiPricePolling()
+    }
+
+    private fun startMandiPricePolling() {
+        scope.launch {
+            while (true) {
+                try {
+                    fetchLiveMandiPrices()
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                }
+                kotlinx.coroutines.delay(10000)
+            }
+        }
+    }
+
+    suspend fun fetchLiveMandiPrices() {
+        val service = apiService ?: return
+        try {
+            val response = service.getMandiLatest()
+            val items = response.latest?.values ?: return
+            if (items.isNotEmpty()) {
+                val mapped = items.map { dto ->
+                    val enName = dto.commodity ?: "Commodity"
+                    val knName = when (dto.commodityId?.lowercase()) {
+                        "paddy" -> "ಭತ್ತ"
+                        "maize" -> "ಮೆಕ್ಕೆಜೋಳ"
+                        "cotton" -> "ಹತ್ತಿ"
+                        "chilli" -> "ಬ್ಯಾಡಗಿ ಮೆಣಸಿನಕಾಯಿ"
+                        "ragi" -> "ರಾಗಿ"
+                        "tur" -> "ತೊಗರಿ"
+                        else -> enName
+                    }
+                    val priceInt = dto.modalPrice?.toInt() ?: 0
+                    val deltaVal = dto.delta?.toInt() ?: 0
+                    val changeStr = if (deltaVal > 0) "+₹$deltaVal ↑" else if (deltaVal < 0) "-₹${kotlin.math.abs(deltaVal)} ↓" else "No change →"
+                    MandiPrice(
+                        cropNameEn = if (!dto.variety.isNullOrBlank() && dto.variety != "FAQ") "$enName (${dto.variety})" else enName,
+                        cropNameKn = if (!dto.variety.isNullOrBlank() && dto.variety != "FAQ") "$knName (${dto.variety})" else knName,
+                        variety = dto.variety ?: "FAQ",
+                        market = dto.marketName ?: "APMC",
+                        price = priceInt,
+                        unit = dto.arrivalsUnit?.takeIf { it.isNotBlank() } ?: "qtl",
+                        change = changeStr,
+                        isPositive = deltaVal >= 0
+                    )
+                }
+                _mandiPrices.value = mapped
+            }
+        } catch (_: Exception) {
+            // Keep current prices if server unreachable
+        }
     }
 
     private fun observeLocalDatabase() {
@@ -735,7 +789,7 @@ class FarmRepository(
                     diagnosisId = diag.diagnosisId,
                     crop = diag.crop,
                     variety = diag.varietyGuess?.name ?: _selectedVariety.value,
-                    acres = diag.economics?.assumptions?.acres ?: 3.0,
+                    acres = diag.economics?.acres ?: 3.0,
                     district = "Haveri",
                     farmerName = "Ramesh Gowda",
                     village = "Devihosur",

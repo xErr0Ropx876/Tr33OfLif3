@@ -52,13 +52,20 @@ fun MarketScreen(
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Ticker Tape
-        MarqueeTicker(
-            text = if (isKannada)
-                "ಹಾವೇರಿ APMC ಭತ್ತ: ₹2,180 (+₹40) :: ಮುಧೋಳ ಕಬ್ಬು: ₹3,100 (+₹50) :: ದಾವಣಗೆರೆ ಸೋನಾ ಮಸೂರಿ: ₹2,250 (-₹15) :: eNAM ನೇರ ವರ್ಗಾವಣೆ ಸಕ್ರಿಯ"
-            else
-                "HAVERI APMC PADDY: ₹2,180 (+₹40) :: MUDHOL CANE: ₹3,100 (+₹50) :: DAVANGERE SONA MASURI: ₹2,250 (-₹15) :: eNAM DBT ACTIVE"
-        )
+        // Dynamic Ticker Tape
+        val dynamicTicker = remember(mandiPrices, isKannada) {
+            if (mandiPrices.isNotEmpty()) {
+                mandiPrices.take(6).joinToString(" :: ") { item ->
+                    val name = if (isKannada) item.cropNameKn else item.cropNameEn
+                    "${item.market.uppercase()} ${name.uppercase()}: ₹${item.price} (${item.change})"
+                }
+            } else if (isKannada) {
+                "ಹಾವೇರಿ APMC ಭತ್ತ: ₹2,180 (+₹40) :: ಮುಧೋಳ ಕಬ್ಬು: ₹3,100 (+₹50)"
+            } else {
+                "HAVERI APMC PADDY: ₹2,180 (+₹40) :: MUDHOL CANE: ₹3,100 (+₹50)"
+            }
+        }
+        MarqueeTicker(text = dynamicTicker)
 
         // Top Header Card
         Surface(
@@ -123,7 +130,7 @@ fun MarketScreen(
         // Live APMC Mandi Rates Table
         RetroWindow(
             title = "APMC_LIVE_FEED.DAT",
-            badgeText = "UPDATED 10:30 AM",
+            badgeText = "LIVE AGMARKNET",
             badgeColor = TolMint,
             headerColor = TolButter
         ) {

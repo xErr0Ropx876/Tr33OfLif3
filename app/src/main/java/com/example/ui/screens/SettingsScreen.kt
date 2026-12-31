@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.app.Activity
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,6 +11,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -26,6 +28,7 @@ import com.example.data.FarmRepository
 import com.example.ui.components.RetroButton
 import com.example.ui.components.RetroWindow
 import com.example.ui.theme.*
+import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsScreen(
@@ -35,6 +38,8 @@ fun SettingsScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val signedInAccount by repository.signedInAccount.collectAsState()
     var selectedLanguage by remember { mutableStateOf(if (isKannada) "Kannada" else "English") }
 
     var alertWeather by remember { mutableStateOf(true) }
@@ -286,6 +291,158 @@ fun SettingsScreen(
                             checkedTrackColor = TolMint
                         )
                     )
+                }
+            }
+        }
+
+        // Window: ACCOUNT_SESSION.SYS
+        RetroWindow(
+            title = "ACCOUNT_SESSION.SYS",
+            badgeText = if (signedInAccount != null) "ONLINE SYNC" else "LOCAL GUEST",
+            badgeColor = if (signedInAccount != null) TolMint else TolButter,
+            headerColor = if (signedInAccount != null) TolMint else TolButter
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (signedInAccount != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.weight(1f, fill = false)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .background(TolMint, CircleShape)
+                                    .border(1.dp, TolInk, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Default.AccountCircle,
+                                    contentDescription = null,
+                                    tint = TolInk,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                            Column {
+                                Text(
+                                    text = if (isKannada) "ಸೈನ್-ಇನ್ ಮಾಡಲಾದ ಖಾತೆ" else "Active Farmer Account",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontSize = 9.sp,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                                )
+                                Text(
+                                    text = signedInAccount ?: "",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TolInk
+                                )
+                            }
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .background(TolMint, RoundedCornerShape(3.dp))
+                                .border(1.dp, TolInk, RoundedCornerShape(3.dp))
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = "CLOUD SYNC",
+                                fontSize = 8.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TolInk
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = if (isKannada)
+                            "ನಿಮ್ಮ ಬೆಳೆ ರೋಗ ನಿರ್ಣಯ ಮತ್ತು ಕೃಷಿ ಯೋಜನೆಗಳು ಕ್ಲೌಡ್‌ಗೆ ಸುರಕ್ಷಿತವಾಗಿ ಸಿಂಕ್ ಆಗುತ್ತಿವೆ."
+                        else
+                            "Your crop diagnostics, farm cash flow plans, and soil health records are backed up to the cloud.",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+                    )
+
+                    RetroButton(
+                        text = if (isKannada) "[ ಗೂಗಲ್ ಖಾತೆಯಿಂದ ಲಾಗೌಟ್ ]" else "[ Log Out / Sign Out ]",
+                        onClick = {
+                            repository.signOut()
+                            Toast.makeText(
+                                context,
+                                if (isKannada) "ಯಶಸ್ವಿಯಾಗಿ ಲಾಗೌಟ್ ಆಗಿದೆ" else "Successfully signed out",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        },
+                        backgroundColor = TolPink,
+                        leadingIcon = Icons.AutoMirrored.Filled.ExitToApp,
+                        modifier = Modifier.fillMaxWidth(),
+                        testTag = "settings_logout_btn"
+                    )
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(
+                                text = if (isKannada) "ಅತಿಥಿ ಮೋಡ್ (ಆಫ್‌ಲೈನ್)" else "GUEST MODE (OFFLINE)",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = TolInk
+                            )
+                            Text(
+                                text = if (isKannada) "ಸ್ಥಳೀಯ ಸಂಗ್ರಹಣೆ ಮಾತ್ರ ಲಭ್ಯವಿದೆ" else "Device-only storage · Cloud sync off",
+                                fontSize = 10.sp,
+                                color = Color.Gray
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .background(TolButter, RoundedCornerShape(3.dp))
+                                .border(1.dp, TolInk, RoundedCornerShape(3.dp))
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = "GUEST",
+                                fontSize = 8.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TolInk
+                            )
+                        }
+                    }
+
+                    if (context is Activity) {
+                        RetroButton(
+                            text = if (isKannada) "Google ಖಾತೆಯಿಂದ ಸೈನ್-ಇನ್ ಮಾಡಿ" else "Sign in with Google for Cloud Sync",
+                            onClick = {
+                                coroutineScope.launch {
+                                    repository.signInWithGoogle(context)
+                                        .onSuccess {
+                                            Toast.makeText(context, "Signed in as $it", Toast.LENGTH_SHORT).show()
+                                        }
+                                        .onFailure {
+                                            Toast.makeText(context, "Sign-in unavailable: ${it.message}", Toast.LENGTH_SHORT).show()
+                                        }
+                                }
+                            },
+                            backgroundColor = TolMint,
+                            leadingIcon = Icons.Default.Login,
+                            modifier = Modifier.fillMaxWidth(),
+                            testTag = "settings_google_signin_btn"
+                        )
+                    }
                 }
             }
         }
