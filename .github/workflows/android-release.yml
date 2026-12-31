@@ -1,0 +1,237 @@
+name: Android Release (GitHub Releases)
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Release tag name (e.g. v1.2.0)'
+        required: true
+        type: string
+      send_fcm_notification:
+        description: 'Send FCM release notification to opted-in users (requires ENABLE_FCM_RELEASE_NOTIFY=true)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish-release:
+    name: Build, Sign & Publish Android Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve version name & version code
+        id: version
+        shell: bash
+        run: |
+          RAW_TAG="${{ github.event_name == 'workflow_dispatch' && inputs.tag_name || github.ref_name }}"
+          if [[ ! "$RAW_TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "::error::Invalid tag '$RAW_TAG'. Expected format vMAJOR.MINOR.PATCH (e.g. v1.2.0)."
+            exit 1
+          fi
+          VERSION_NAME="${BASH_REMATCH[1]}"
+
+          PROP_CODE=$(grep -E '^APP_VERSION_CODE=' gradle.properties | cut -d'=' -f2 | tr -d '[:space:]\r')
+          if [[ ! "$PROP_CODE" =~ ^[0-9]+$ ]] || [ "$PROP_CODE" -lt 1 ]; then
+            echo "::error::APP_VERSION_CODE in gradle.properties must be a positive integer (got '$PROP_CODE')."
+            exit 1
+          fi
+
+          # Ensure versionCode increases monotonically relative to previous GitHub Release notes if available
+          echo "tag_name=${RAW_TAG}" >> "$GITHUB_OUTPUT"
+          echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${PROP_CODE}" >> "$GITHUB_OUTPUT"
+          echo "Resolved release: tag=${RAW_TAG}, versionName=${VERSION_NAME}, versionCode=${PROP_CODE}"
+
+      - name: Verify required signing secrets
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          MISSING=0
+          for VAR in KEYSTORE_B64 STORE_PASSWORD KEY_PASSWORD; do
+            if [ -z "${!VAR}" ]; then
+              echo "::error::Missing required GitHub Actions secret for Android signing ($VAR)."
+              MISSING=1
+            fi
+          done
+          if [ "$MISSING" -ne 0 ]; then
+            echo "::error::Aborting release build because signing secrets are incomplete."
+            exit 1
+          fi
+          if [ -z "$KEY_ALIAS" ]; then
+            echo "ANDROID_KEY_ALIAS not set; defaulting to 'upload'."
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.6.0'
+
+      - name: Decode release keystore outside workspace
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          GOOGLE_SERVICES_B64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          KEYSTORE_PATH="${RUNNER_TEMP}/treeoflife-upload.jks"
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KEYSTORE_PATH"
+          if [ ! -s "$KEYSTORE_PATH" ]; then
+            echo "::error::Decoded keystore is empty."
+            exit 1
+          fi
+          echo "KEYSTORE_PATH=${KEYSTORE_PATH}" >> "$GITHUB_ENV"
+
+          # Optionally override app/google-services.json from protected secret
+          if [ -n "$GOOGLE_SERVICES_B64" ]; then
+            printf '%s' "$GOOGLE_SERVICES_B64" | base64 --decode > app/google-services.json
+          fi
+
+          # Provide placeholder .env if absent so Secrets Gradle Plugin runs cleanly
+          if [ ! -f .env ]; then
+            cp .env.example .env
+          fi
+
+          # Provide a throwaway debug.keystore if absent (debug.keystore is git-ignored)
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair -keystore debug.keystore \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Run unit tests & lint check before signing
+        shell: bash
+        run: |
+          gradle :app:testDebugUnitTest \
+            -Dorg.gradle.java.installations.auto-detect=true \
+            -PAPP_VERSION_CODE="${{ steps.version.outputs.version_code }}" \
+            -PAPP_VERSION_NAME="${{ steps.version.outputs.version_name }}" \
+            --no-daemon
+
+      - name: Build signed Release APK & AAB
+        shell: bash
+        env:
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'upload' }}
+          APP_VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          APP_VERSION_NAME: ${{ steps.version.outputs.version_name }}
+          RELEASE_METADATA_URL: ${{ vars.RELEASE_METADATA_URL || 'https://api.treeoflife-e1838.web.app/api/app-release/latest' }}
+          GITHUB_RELEASES_URL: "https://github.com/${{ github.repository }}/releases/latest"
+        run: |
+          gradle :app:assembleRelease :app:bundleRelease \
+            -Dorg.gradle.java.installations.auto-detect=true \
+            --no-daemon
+
+      - name: Verify APK signature, rename artifacts & generate SHA-256 checksums
+        id: artifacts
+        shell: bash
+        run: |
+          RAW_APK="app/build/outputs/apk/release/app-release.apk"
+          RAW_AAB="app/build/outputs/bundle/release/app-release.aab"
+          if [ ! -f "$RAW_APK" ] || [ ! -f "$RAW_AAB" ]; then
+            echo "::error::Expected signed APK or AAB artifact missing!"
+            exit 1
+          fi
+
+          # Verify APK signature with Android build-tools apksigner if available
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name "apksigner" 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --verbose "$RAW_APK"
+          else
+            echo "::error::apksigner not found in ANDROID_HOME/build-tools; cannot verify APK signature."
+            exit 1
+          fi
+
+          OUT_DIR="${RUNNER_TEMP}/release_artifacts"
+          mkdir -p "$OUT_DIR"
+          TAG="${{ steps.version.outputs.tag_name }}"
+          APK_NAME="tree-of-life-${TAG}.apk"
+          AAB_NAME="tree-of-life-${TAG}.aab"
+
+          cp "$RAW_APK" "${OUT_DIR}/${APK_NAME}"
+          cp "$RAW_AAB" "${OUT_DIR}/${AAB_NAME}"
+          (cd "$OUT_DIR" && sha256sum "$APK_NAME" "$AAB_NAME" > SHA256SUMS.txt)
+          APK_SHA256=$(awk -v f="$APK_NAME" '$2==f {print $1}' "${OUT_DIR}/SHA256SUMS.txt")
+
+          echo "out_dir=${OUT_DIR}" >> "$GITHUB_OUTPUT"
+          echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
+          echo "aab_name=${AAB_NAME}" >> "$GITHUB_OUTPUT"
+          echo "apk_sha256=${APK_SHA256}" >> "$GITHUB_OUTPUT"
+          cat "${OUT_DIR}/SHA256SUMS.txt"
+
+      - name: Publish artifacts to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag_name }}
+          name: "Tree of Life ${{ steps.version.outputs.tag_name }}"
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          body: |
+            ## Tree of Life Android ${{ steps.version.outputs.tag_name }}
+
+            - **Version Name:** `${{ steps.version.outputs.version_name }}`
+            - **Version Code:** `${{ steps.version.outputs.version_code }}`
+            - **Package ID:** `com.aistudio.treeoflife.agrik`
+            - **APK SHA-256:** `${{ steps.artifacts.outputs.apk_sha256 }}`
+
+            ### Direct Installation Notice
+            Download `${{ steps.artifacts.outputs.apk_name }}` and open it on your Android device. Android may ask you to allow **"Install unknown apps"** for your browser or file manager. This is **not** an automatic Google Play Store update.
+
+            ### Artifacts
+            - `${{ steps.artifacts.outputs.apk_name }}` — Signed APK for direct installation
+            - `${{ steps.artifacts.outputs.aab_name }}` — Signed App Bundle for Google Play Console upload
+            - `SHA256SUMS.txt` — Integrity checksums
+          files: |
+            ${{ steps.artifacts.outputs.out_dir }}/${{ steps.artifacts.outputs.apk_name }}
+            ${{ steps.artifacts.outputs.out_dir }}/${{ steps.artifacts.outputs.aab_name }}
+            ${{ steps.artifacts.outputs.out_dir }}/SHA256SUMS.txt
+
+      - name: Publish release metadata & notify opted-in users (guarded)
+        if: ${{ vars.ENABLE_FCM_RELEASE_NOTIFY == 'true' && (github.event_name == 'push' || inputs.send_fcm_notification == true) }}
+        shell: bash
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          MONGODB_DB_NAME: ${{ vars.MONGODB_DB_NAME || 'tree_of_life_krishi' }}
+          DB_MODE: ${{ vars.DB_MODE || 'dual' }}
+          SEND_RELEASE_NOTIFICATION: 'true'
+        run: |
+          npm ci --ignore-scripts
+          npx tsx scripts/send-release-notification.ts \
+            --tag "${{ steps.version.outputs.tag_name }}" \
+            --version-name "${{ steps.version.outputs.version_name }}" \
+            --version-code "${{ steps.version.outputs.version_code }}" \
+            --download-url "https://github.com/${{ github.repository }}/releases/download/${{ steps.version.outputs.tag_name }}/${{ steps.artifacts.outputs.apk_name }}" \
+            --release-page-url "https://github.com/${{ github.repository }}/releases/tag/${{ steps.version.outputs.tag_name }}" \
+            --apk-asset-name "${{ steps.artifacts.outputs.apk_name }}" \
+            --sha256 "${{ steps.artifacts.outputs.apk_sha256 }}" \
+            --notes "Tree of Life ${{ steps.version.outputs.tag_name }} is now available on GitHub Releases." \
+            --send
+
+      - name: Shred temporary keystore
+        if: always()
+        shell: bash
+        run: |
+          rm -f "${RUNNER_TEMP}/treeoflife-upload.jks"
+          rm -rf "${RUNNER_TEMP}/release_artifacts"

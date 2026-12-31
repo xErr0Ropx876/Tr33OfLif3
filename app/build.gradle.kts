@@ -16,8 +16,19 @@ android {
     applicationId = "com.aistudio.treeoflife.agrik"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    val resolvedVersionCode = (System.getenv("APP_VERSION_CODE")
+      ?: providers.gradleProperty("APP_VERSION_CODE").orNull
+      ?: "1").toInt()
+    val resolvedVersionName = (System.getenv("APP_VERSION_NAME")
+      ?: providers.gradleProperty("APP_VERSION_NAME").orNull
+      ?: "1.0.0")
+    versionCode = resolvedVersionCode
+    versionName = resolvedVersionName
+
+    val githubReleasesUrl = (System.getenv("GITHUB_RELEASES_URL")
+      ?: providers.gradleProperty("GITHUB_RELEASES_URL").orNull
+      ?: "https://github.com/xErr0Ropx876/Tr33OfLif3/releases/latest")
+    buildConfigField("String", "GITHUB_RELEASES_URL", "\"$githubReleasesUrl\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -29,7 +40,7 @@ android {
       val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks"
       storeFile = file(keystorePath)
       storePassword = System.getenv("STORE_PASSWORD")
-      keyAlias = "upload"
+      keyAlias = System.getenv("KEY_ALIAS")?.takeIf { it.isNotBlank() } ?: "upload"
       keyPassword = System.getenv("KEY_PASSWORD")
     }
     create("debugConfig") {
@@ -46,12 +57,17 @@ android {
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       buildConfigField("String", "API_BASE_URL", "\"https://api.treeoflife-e1838.web.app/\"")
+      val releaseMetaUrl = (System.getenv("RELEASE_METADATA_URL")
+        ?: providers.gradleProperty("RELEASE_METADATA_URL").orNull
+        ?: "https://api.treeoflife-e1838.web.app/api/app-release/latest")
+      buildConfigField("String", "RELEASE_METADATA_URL", "\"$releaseMetaUrl\"")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
       buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:3001/\"")
+      buildConfigField("String", "RELEASE_METADATA_URL", "\"http://10.0.2.2:3001/api/app-release/latest\"")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")
@@ -90,6 +106,14 @@ secrets {
   ignoreList.add("GEMINI_MODEL_PLANNING")
   ignoreList.add("GEMINI_MODEL_VISION")
   ignoreList.add("GEMINI_MODEL_FALLBACK")
+  ignoreList.add("MONGODB_URI")
+  ignoreList.add("MONGODB_DB_NAME")
+  ignoreList.add("DB_MODE")
+  ignoreList.add("DB_PRIMARY_READ")
+  ignoreList.add("DB_DUAL_WRITE_STRICT")
+  ignoreList.add("GITHUB_TOKEN")
+  ignoreList.add("RELEASE_ADMIN_SECRET")
+  ignoreList.add("APP_RELEASES_URL")
 }
 
 googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
@@ -122,6 +146,7 @@ dependencies {
   implementation(libs.firebase.ai)
   implementation(libs.firebase.firestore)
   implementation(libs.firebase.auth)
+  implementation(libs.firebase.messaging)
   implementation(libs.androidx.credentials)
   implementation(libs.androidx.credentials.play.services)
   implementation(libs.googleid)

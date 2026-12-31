@@ -16,6 +16,11 @@
 local.properties
 .env
 debug.keystore
+*.jks
+*.keystore
+android-release-secrets.local.*
+*.local.env
+release-secrets*
 serviceAccountKey.json
 *serviceAccount*.json
 node_modules

@@ -17,16 +17,27 @@ import com.example.data.network.ExpertVerdictRequestDto
 import com.example.data.network.FollowUpRequestDto
 import com.example.data.network.FollowUpResponseDto
 import com.example.data.network.ImagePayloadDto
+import com.example.data.network.MandiDistrictOptionDto
 import com.example.data.network.MandiLatestItemDto
 import com.example.data.network.MandiLatestResponseDto
+import com.example.data.network.MarketTrendsResponseDto
+import com.example.data.network.NearbyMarketsResponseDto
+import com.example.data.network.NotificationRegisterRequestDto
 import com.example.data.network.OcrSeedTagRequestDto
 import com.example.data.network.OcrSeedTagResponseDto
 import com.example.data.network.RetrofitClient
 import com.example.data.network.SeedTagEvidenceDto
 import com.example.data.network.VarietyCatalogDto
+import com.example.data.notifications.AppReleaseMessagingService
 import com.example.data.sync.AuthTokenProvider
 import com.example.data.sync.SyncDiagnosesWorker
 import com.example.data.sync.SyncQueueGovernance
+import com.example.data.updates.AppReleaseInfo
+import com.example.data.updates.AppUpdateChecker
+import com.example.data.updates.UpdateAvailabilityStatus
+import com.example.data.updates.UpdateEvaluationResult
+import com.google.firebase.messaging.FirebaseMessaging
+import android.os.Build
 import com.squareup.moshi.Types
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -139,6 +150,49 @@ class FarmRepository(
     private val _expertQueueError = MutableStateFlow<String?>(null)
     val expertQueueError: StateFlow<String?> = _expertQueueError.asStateFlow()
 
+    private val _mandiLocations = MutableStateFlow<List<MandiDistrictOptionDto>>(emptyList())
+    val mandiLocations: StateFlow<List<MandiDistrictOptionDto>> = _mandiLocations.asStateFlow()
+
+    private val _nearbyMarketsResponse = MutableStateFlow<NearbyMarketsResponseDto?>(null)
+    val nearbyMarketsResponse: StateFlow<NearbyMarketsResponseDto?> = _nearbyMarketsResponse.asStateFlow()
+
+    private val _nearbyLoading = MutableStateFlow(false)
+    val nearbyLoading: StateFlow<Boolean> = _nearbyLoading.asStateFlow()
+
+    private val _nearbyError = MutableStateFlow<String?>(null)
+    val nearbyError: StateFlow<String?> = _nearbyError.asStateFlow()
+
+    private val _selectedMarketTrends = MutableStateFlow<MarketTrendsResponseDto?>(null)
+    val selectedMarketTrends: StateFlow<MarketTrendsResponseDto?> = _selectedMarketTrends.asStateFlow()
+
+    private val _trendsLoading = MutableStateFlow(false)
+    val trendsLoading: StateFlow<Boolean> = _trendsLoading.asStateFlow()
+
+    private val _trendsError = MutableStateFlow<String?>(null)
+    val trendsError: StateFlow<String?> = _trendsError.asStateFlow()
+
+    private val releasePrefs = appContext?.getSharedPreferences(
+        AppReleaseMessagingService.PREFS_NAME,
+        Context.MODE_PRIVATE
+    )
+
+    private val _updateCheckState = MutableStateFlow<UpdateEvaluationResult?>(null)
+    val updateCheckState: StateFlow<UpdateEvaluationResult?> = _updateCheckState.asStateFlow()
+
+    private val _updateCheckLoading = MutableStateFlow(false)
+    val updateCheckLoading: StateFlow<Boolean> = _updateCheckLoading.asStateFlow()
+
+    private val _updateBannerDismissed = MutableStateFlow(false)
+    val updateBannerDismissed: StateFlow<Boolean> = _updateBannerDismissed.asStateFlow()
+
+    private val _releaseNotificationsOptIn = MutableStateFlow(
+        releasePrefs?.getBoolean(AppReleaseMessagingService.KEY_OPT_IN, false) ?: false
+    )
+    val releaseNotificationsOptIn: StateFlow<Boolean> = _releaseNotificationsOptIn.asStateFlow()
+
+    private val _releaseNotificationStatus = MutableStateFlow<String?>(null)
+    val releaseNotificationStatus: StateFlow<String?> = _releaseNotificationStatus.asStateFlow()
+
     private var activeDiagnosisJob: Job? = null
     private var lastIdempotencyKey: String? = null
 
@@ -186,7 +240,7 @@ class FarmRepository(
                         variety = dto.variety ?: "FAQ",
                         market = dto.marketName ?: "APMC",
                         price = priceInt,
-                        unit = dto.arrivalsUnit?.takeIf { it.isNotBlank() } ?: "qtl",
+                        unit = "qtl",
                         change = changeStr,
                         isPositive = deltaVal >= 0
                     )
@@ -195,6 +249,68 @@ class FarmRepository(
             }
         } catch (_: Exception) {
             // Keep current prices if server unreachable
+        }
+    }
+
+    fun fetchMandiLocations() {
+        val service = apiService ?: return
+        scope.launch {
+            runCatching { service.getMandiLocations() }
+                .onSuccess { res -> _mandiLocations.value = res.districts }
+        }
+    }
+
+    fun fetchNearbyMarkets(
+        lat: Double? = null,
+        lng: Double? = null,
+        district: String? = null,
+        taluk: String? = null,
+        village: String? = null,
+        radiusKm: Int = 75,
+        refresh: Boolean = false
+    ) {
+        val service = apiService ?: run {
+            _nearbyError.value = "API client unavailable. Check network settings."
+            return
+        }
+        scope.launch {
+            _nearbyLoading.value = true
+            _nearbyError.value = null
+            runCatching {
+                service.getNearbyMarkets(
+                    lat = lat,
+                    lng = lng,
+                    district = district,
+                    taluk = taluk,
+                    village = village,
+                    radiusKm = radiusKm,
+                    refresh = refresh
+                )
+            }.onSuccess { res ->
+                _nearbyMarketsResponse.value = res
+            }.onFailure { err ->
+                _nearbyError.value = err.message ?: "Could not load nearby APMC markets."
+            }
+            _nearbyLoading.value = false
+        }
+    }
+
+    fun fetchMarketTrends(marketId: String, days: String = "all") {
+        val service = apiService ?: run {
+            _trendsError.value = "API client unavailable."
+            return
+        }
+        scope.launch {
+            _trendsLoading.value = true
+            _trendsError.value = null
+            runCatching {
+                service.getMarketTrends(marketId = marketId, days = days)
+            }.onSuccess { res ->
+                _selectedMarketTrends.value = res
+            }.onFailure { err ->
+                _trendsError.value = err.message ?: "Could not load crop trends for this market."
+            }
+            _trendsLoading.value = false
         }
     }
 
@@ -770,6 +886,169 @@ class FarmRepository(
     fun signOut() {
         authProvider.signOut()
         _signedInAccount.value = null
+    }
+
+    fun dismissUpdateBanner() {
+        _updateBannerDismissed.value = true
+    }
+
+    /**
+     * Checks once (on startup, Settings open, or manual tap) for a newer compatible release.
+     * Never silently downloads or installs APKs. No background polling.
+     */
+    fun checkForAppUpdate(forceRefresh: Boolean = false) {
+        if (_updateCheckLoading.value) return
+        val metadataUrl = BuildConfig.RELEASE_METADATA_URL
+        if (!AppUpdateChecker.isValidHttpsUrl(metadataUrl, allowLocalDebugHttp = BuildConfig.DEBUG)) {
+            _updateCheckState.value = UpdateEvaluationResult(
+                status = UpdateAvailabilityStatus.UNAVAILABLE,
+                currentVersionCode = BuildConfig.VERSION_CODE,
+                currentVersionName = BuildConfig.VERSION_NAME,
+                message = "Update check URL must use HTTPS in release builds."
+            )
+            return
+        }
+
+        val api = apiService ?: run {
+            _updateCheckState.value = UpdateEvaluationResult(
+                status = UpdateAvailabilityStatus.UNAVAILABLE,
+                currentVersionCode = BuildConfig.VERSION_CODE,
+                currentVersionName = BuildConfig.VERSION_NAME,
+                message = "Network client unavailable. Check your connection."
+            )
+            return
+        }
+
+        scope.launch {
+            _updateCheckLoading.value = true
+            try {
+                val res = api.getLatestAppRelease(
+                    url = metadataUrl,
+                    currentVersionCode = BuildConfig.VERSION_CODE,
+                    currentVersionName = BuildConfig.VERSION_NAME,
+                    deviceSdk = Build.VERSION.SDK_INT,
+                    refresh = forceRefresh
+                )
+                val releaseDto = res.latest ?: res.updateEvaluation?.latestRelease
+                val releaseInfo = releaseDto?.let {
+                    AppReleaseInfo(
+                        tagName = it.tagName,
+                        versionName = it.versionName,
+                        versionCode = it.versionCode,
+                        minSdk = it.minSdk,
+                        releaseDate = it.releaseDate,
+                        releaseNotes = it.releaseNotes,
+                        downloadUrl = it.downloadUrl,
+                        releasePageUrl = it.releasePageUrl,
+                        apkAssetName = it.apkAssetName,
+                        sha256Checksum = it.sha256Checksum,
+                        source = it.source
+                    )
+                }
+                val evaluated = AppUpdateChecker.evaluateUpdateAvailability(
+                    currentVersionCode = BuildConfig.VERSION_CODE,
+                    currentVersionName = BuildConfig.VERSION_NAME,
+                    deviceSdk = Build.VERSION.SDK_INT,
+                    latestRelease = releaseInfo
+                )
+                _updateCheckState.value = evaluated
+                if (forceRefresh && evaluated.status == UpdateAvailabilityStatus.UPDATE_AVAILABLE) {
+                    _updateBannerDismissed.value = false
+                }
+            } catch (e: HttpException) {
+                val msg = if (e.code() == 404) {
+                    "No published release metadata found yet."
+                } else {
+                    "Unable to check updates right now (HTTP ${e.code()})."
+                }
+                _updateCheckState.value = UpdateEvaluationResult(
+                    status = UpdateAvailabilityStatus.UNAVAILABLE,
+                    currentVersionCode = BuildConfig.VERSION_CODE,
+                    currentVersionName = BuildConfig.VERSION_NAME,
+                    message = msg,
+                    errorDetail = e.message()
+                )
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                _updateCheckState.value = UpdateEvaluationResult(
+                    status = UpdateAvailabilityStatus.UNAVAILABLE,
+                    currentVersionCode = BuildConfig.VERSION_CODE,
+                    currentVersionName = BuildConfig.VERSION_NAME,
+                    message = "Offline or server unreachable. You can still check GitHub Releases manually.",
+                    errorDetail = e.message
+                )
+            } finally {
+                _updateCheckLoading.value = false
+            }
+        }
+    }
+
+    fun setReleaseNotificationsOptIn(enabled: Boolean) {
+        releasePrefs?.edit()?.putBoolean(AppReleaseMessagingService.KEY_OPT_IN, enabled)?.apply()
+        _releaseNotificationsOptIn.value = enabled
+        val context = appContext
+        if (context != null) {
+            AppReleaseMessagingService.ensureChannel(context)
+        }
+
+        scope.launch {
+            if (enabled) {
+                val topicResult = runCatching {
+                    FirebaseMessaging.getInstance().subscribeToTopic(AppReleaseMessagingService.FCM_RELEASE_TOPIC)
+                }
+                if (topicResult.isFailure) {
+                    _releaseNotificationStatus.value =
+                        "Push notifications unavailable on this device. In-app update checks remain active."
+                    return@launch
+                }
+                runCatching {
+                    FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
+                        releasePrefs?.edit()?.putString(AppReleaseMessagingService.KEY_FCM_TOKEN, token)?.apply()
+                        registerTokenWithBackend(token, optedIn = true)
+                    }.addOnFailureListener {
+                        _releaseNotificationStatus.value =
+                            "Subscribed locally; device token registration unavailable. In-app update checks remain active."
+                    }
+                }
+                _releaseNotificationStatus.value =
+                    "Opted in to new release notifications (topic: ${AppReleaseMessagingService.FCM_RELEASE_TOPIC})."
+            } else {
+                runCatching {
+                    FirebaseMessaging.getInstance().unsubscribeFromTopic(AppReleaseMessagingService.FCM_RELEASE_TOPIC)
+                }
+                val savedToken = releasePrefs?.getString(AppReleaseMessagingService.KEY_FCM_TOKEN, null)
+                val api = apiService
+                if (api != null) {
+                    runCatching { api.deleteNotificationToken(savedToken) }
+                }
+                releasePrefs?.edit()?.remove(AppReleaseMessagingService.KEY_FCM_TOKEN)?.apply()
+                _releaseNotificationStatus.value =
+                    "Release push notifications turned off. You will still see update notices inside the app."
+            }
+        }
+    }
+
+    fun refreshFcmTokenIfOptedIn(token: String) {
+        val optedIn = releasePrefs?.getBoolean(AppReleaseMessagingService.KEY_OPT_IN, false) ?: false
+        if (!optedIn) return
+        releasePrefs?.edit()?.putString(AppReleaseMessagingService.KEY_FCM_TOKEN, token)?.apply()
+        registerTokenWithBackend(token, optedIn = true)
+    }
+
+    private fun registerTokenWithBackend(token: String, optedIn: Boolean) {
+        val api = apiService ?: return
+        scope.launch {
+            runCatching {
+                api.registerNotificationToken(
+                    NotificationRegisterRequestDto(
+                        token = token,
+                        optedIn = optedIn,
+                        appVersionCode = BuildConfig.VERSION_CODE,
+                        platform = "android"
+                    )
+                )
+            }
+        }
     }
 
     suspend fun submitExpertCase(

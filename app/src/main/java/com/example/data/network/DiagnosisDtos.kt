@@ -473,6 +473,8 @@ data class MandiLatestItemDto(
     val maxPrice: Double? = null,
     val arrivals: Double? = null,
     val arrivalsUnit: String? = null,
+    val arrivalsAvailable: Boolean? = null,
+    val unit: String? = null,
     val date: String? = null,
     val source: String? = null,
     val isTopRate: Boolean? = null
@@ -481,5 +483,228 @@ data class MandiLatestItemDto(
 @JsonClass(generateAdapter = true)
 data class MandiLatestResponseDto(
     val latest: Map<String, MandiLatestItemDto>? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class MandiVillageOptionDto(
+    val village: String,
+    val villageKn: String? = null,
+    val lat: Double,
+    val lng: Double
+)
+
+@JsonClass(generateAdapter = true)
+data class MandiTalukOptionDto(
+    val taluk: String,
+    val talukKn: String = "",
+    val villages: List<MandiVillageOptionDto> = emptyList()
+)
+
+@JsonClass(generateAdapter = true)
+data class MandiDistrictOptionDto(
+    val district: String,
+    val districtKn: String = "",
+    val taluks: List<MandiTalukOptionDto> = emptyList()
+)
+
+@JsonClass(generateAdapter = true)
+data class MandiLocationsResponseDto(
+    val coordinateSource: String = "",
+    val distanceMethod: String = "",
+    val districts: List<MandiDistrictOptionDto> = emptyList()
+)
+
+@JsonClass(generateAdapter = true)
+data class MandiFreshnessDto(
+    val status: String = "unavailable",
+    val lastUpdatedAt: String? = null,
+    val latestObservationDate: String? = null,
+    val ageHours: Double? = null,
+    val maxFreshAgeHours: Int = 48,
+    val reason: String = ""
+)
+
+@JsonClass(generateAdapter = true)
+data class MandiCommoditySummaryDto(
+    val commodityId: String,
+    val commodity: String,
+    val commodityKn: String = "",
+    val modalPrice: Double,
+    val priceUnit: String = "₹/quintal",
+    val date: String = "",
+    val arrivals: Double? = null,
+    val arrivalsUnit: String? = null,
+    val arrivalsAvailable: Boolean = false,
+    val source: String = ""
+)
+
+@JsonClass(generateAdapter = true)
+data class NearbyMarketDto(
+    val marketId: String,
+    val marketName: String,
+    val marketNameKn: String = "",
+    val district: String,
+    val districtKn: String = "",
+    val taluk: String = "",
+    val lat: Double,
+    val lng: Double,
+    val distanceKm: Double,
+    val distanceType: String = "STRAIGHT_LINE",
+    val coordinatePrecision: String = "TOWN_CENTROID",
+    val coordinateSource: String = "",
+    val latestDate: String? = null,
+    val commoditiesReported: Int = 0,
+    val hasData: Boolean = false,
+    val arrivalsAvailable: Boolean = false,
+    val source: String? = null,
+    val freshness: String = "unavailable",
+    val topCommodity: MandiCommoditySummaryDto? = null,
+    val commodities: List<MandiCommoditySummaryDto> = emptyList()
+)
+
+@JsonClass(generateAdapter = true)
+data class NearbySearchCenterDto(
+    val mode: String = "manual",
+    val label: String = "",
+    val lat: Double = 0.0,
+    val lng: Double = 0.0,
+    val radiusKm: Int = 75
+)
+
+@JsonClass(generateAdapter = true)
+data class NearbyMarketsResponseDto(
+    val searchCenter: NearbySearchCenterDto? = null,
+    val count: Int = 0,
+    val distanceNote: String = "",
+    val freshness: MandiFreshnessDto? = null,
+    val source: String = "Unavailable",
+    val markets: List<NearbyMarketDto> = emptyList()
+)
+
+@JsonClass(generateAdapter = true)
+data class CropTrendPointDto(
+    val date: String,
+    val modalPrice: Double,
+    val minPrice: Double? = null,
+    val maxPrice: Double? = null,
+    val arrivals: Double? = null,
+    val arrivalsUnit: String? = null,
+    val arrivalsAvailable: Boolean = false,
+    val source: String = ""
+)
+
+@JsonClass(generateAdapter = true)
+data class CropTrendItemDto(
+    val commodityId: String,
+    val commodity: String,
+    val commodityKn: String = "",
+    val priceUnit: String = "₹/quintal",
+    val observationCount: Int = 0,
+    val firstDate: String = "",
+    val latestDate: String = "",
+    val latestModalPrice: Double = 0.0,
+    val earliestModalPrice: Double = 0.0,
+    val minModalPrice: Double = 0.0,
+    val maxModalPrice: Double = 0.0,
+    val avgModalPrice: Double = 0.0,
+    val priceChangeAmount: Double? = null,
+    val priceChangePct: Double? = null,
+    val priceTrend: String = "INSUFFICIENT_HISTORY",
+    val frequencyTrend: String = "INSUFFICIENT_HISTORY",
+    val arrivalsAvailable: Boolean = false,
+    val latestArrivals: Double? = null,
+    val totalReportedArrivals: Double? = null,
+    val arrivalsUnit: String? = null,
+    val arrivalsObservationCount: Int = 0,
+    val arrivalsNote: String = "",
+    val sources: List<String> = emptyList(),
+    val history: List<CropTrendPointDto> = emptyList()
+)
+
+@JsonClass(generateAdapter = true)
+data class TrendPeriodDto(
+    val startDate: String? = null,
+    val endDate: String? = null,
+    val totalObservations: Int = 0,
+    val distinctDates: Int = 0,
+    val commoditiesCount: Int = 0
+)
+
+@JsonClass(generateAdapter = true)
+data class TrendMethodologyDto(
+    val priceChangeMethod: String = "",
+    val frequencyMethod: String = "",
+    val arrivalsPolicy: String = "",
+    val forecastNotice: String = ""
+)
+
+@JsonClass(generateAdapter = true)
+data class MarketTrendMarketDto(
+    val marketId: String,
+    val marketName: String,
+    val marketNameKn: String = "",
+    val district: String,
+    val districtKn: String = ""
+)
+
+@JsonClass(generateAdapter = true)
+data class MarketTrendsResponseDto(
+    val market: MarketTrendMarketDto? = null,
+    val period: TrendPeriodDto? = null,
+    val freshness: MandiFreshnessDto? = null,
+    val hasEnoughHistory: Boolean = false,
+    val methodology: TrendMethodologyDto? = null,
+    val crops: List<CropTrendItemDto> = emptyList()
+)
+
+@JsonClass(generateAdapter = true)
+data class AppReleaseMetadataDto(
+    val tagName: String,
+    val versionName: String,
+    val versionCode: Int,
+    val minSdk: Int = 24,
+    val releaseDate: String = "",
+    val releaseNotes: String = "",
+    val downloadUrl: String,
+    val releasePageUrl: String,
+    val apkAssetName: String? = null,
+    val sha256Checksum: String? = null,
+    val source: String = "db"
+)
+
+@JsonClass(generateAdapter = true)
+data class AppUpdateEvaluationDto(
+    val status: String = "UNAVAILABLE",
+    val currentVersionCode: Int = 0,
+    val currentVersionName: String = "0.0.0",
+    val latestRelease: AppReleaseMetadataDto? = null,
+    val message: String = ""
+)
+
+@JsonClass(generateAdapter = true)
+data class AppReleaseCheckResponseDto(
+    val latest: AppReleaseMetadataDto? = null,
+    val updateEvaluation: AppUpdateEvaluationDto? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class NotificationRegisterRequestDto(
+    val token: String,
+    val optedIn: Boolean,
+    val appVersionCode: Int? = null,
+    val platform: String = "android"
+)
+
+@JsonClass(generateAdapter = true)
+data class NotificationRegisterResponseDto(
+    val status: String = "",
+    val topic: String = "",
+    val optedIn: Boolean = false
+)
+
+@JsonClass(generateAdapter = true)
+data class NotificationOptOutResponseDto(
+    val status: String = "",
+    val deletedCount: Int = 0
 )
 

@@ -2,6 +2,14 @@ import axios from 'axios';
 import { SourceAdapter } from './interface.js';
 import { RawMandiRow } from '../types.js';
 
+const DISTRICT_QUERY_ALIASES: Record<string, string> = {
+  Haveri: 'Haveri',
+  Dharwad: 'Dharwad',
+  Davanagere: 'Davanagere',
+  Shimoga: 'Shivamogga',
+  Belgaum: 'Belagavi'
+};
+
 export class AgmarknetAdapter implements SourceAdapter {
   name = 'Agmarknet (data.gov.in)';
   private readonly apiKey: string;
@@ -24,18 +32,20 @@ export class AgmarknetAdapter implements SourceAdapter {
         const url = `https://api.data.gov.in/resource/35985678-0d79-46b4-9ed6-6f13308a1d24?api-key=${this.apiKey}&format=json&filters[State]=Karnataka&filters[District]=${encodeURIComponent(district)}&limit=100`;
         const response = await axios.get(url, { timeout: 8000 });
 
-        if (!response.data || !response.data.records) {
+        if (!response.data || !Array.isArray(response.data.records)) {
           continue;
         }
 
+        const canonicalDistrict = DISTRICT_QUERY_ALIASES[district] || district;
         const rows: RawMandiRow[] = response.data.records.map((rec: any) => ({
           market: rec.Market || '',
-          district: rec.District || district,
+          district: rec.District || canonicalDistrict,
           commodity: rec.Commodity || '',
           variety: rec.Variety || '',
           grade: rec.Grade || 'FAQ',
-          arrivals: 0, // Not provided by this endpoint
-          arrivalsUnit: 'Quintal',
+          // This Agmarknet resource does not return arrival quantity; keep null rather than fabricating 0.
+          arrivals: null,
+          arrivalsUnit: null,
           minPrice: parseFloat(rec.Min_Price) || 0,
           maxPrice: parseFloat(rec.Max_Price) || 0,
           modalPrice: parseFloat(rec.Modal_Price) || 0,

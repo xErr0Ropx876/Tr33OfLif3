@@ -1,5 +1,7 @@
 package com.example
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -11,7 +13,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.FarmRepository
+import com.example.data.updates.UpdateAvailabilityStatus
 import com.example.ui.components.FloatingAiAssistant
 import com.example.ui.components.SharedBottomBar
 import com.example.ui.components.SharedTopBar
@@ -36,6 +42,13 @@ class MainActivity : ComponentActivity() {
             val isExpertMode by repository.isExpertMode.collectAsState()
             val alerts by repository.alerts.collectAsState()
             val unreadAlertsCount = alerts.count { it.isUnread }
+            val updateCheckState by repository.updateCheckState.collectAsState()
+            val updateBannerDismissed by repository.updateBannerDismissed.collectAsState()
+
+            // Check once at app startup (no background polling)
+            LaunchedEffect(Unit) {
+                repository.checkForAppUpdate(forceRefresh = false)
+            }
 
             var currentScreen by remember { mutableStateOf("home") }
             val screenHistory = remember { mutableStateListOf("home") }
@@ -206,6 +219,69 @@ class MainActivity : ComponentActivity() {
                                 navigateTo(route)
                             }
                         )
+
+                        // Dismissible in-app update notice (never silently downloads or installs)
+                        val availableUpdate = updateCheckState
+                        if (!updateBannerDismissed &&
+                            availableUpdate?.status == UpdateAvailabilityStatus.UPDATE_AVAILABLE &&
+                            availableUpdate.latestRelease != null
+                        ) {
+                            val rel = availableUpdate.latestRelease
+                            AlertDialog(
+                                onDismissRequest = { repository.dismissUpdateBanner() },
+                                title = {
+                                    Text(
+                                        text = if (isKannada)
+                                            "ಹೊಸ ಆವೃತ್ತಿ ಲಭ್ಯವಿದೆ (${rel.tagName})"
+                                        else
+                                            "Update Available (${rel.tagName})",
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                },
+                                text = {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(
+                                            text = if (isKannada)
+                                                "ಪ್ರಸ್ತುತ: v${availableUpdate.currentVersionName} (${availableUpdate.currentVersionCode}) → ಹೊಸದು: v${rel.versionName} (${rel.versionCode})"
+                                            else
+                                                "Installed: v${availableUpdate.currentVersionName} (code ${availableUpdate.currentVersionCode}) → Latest: v${rel.versionName} (code ${rel.versionCode})",
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        if (rel.releaseNotes.isNotBlank()) {
+                                            Text(
+                                                text = rel.releaseNotes.take(400),
+                                                fontSize = 12.sp
+                                            )
+                                        }
+                                        Text(
+                                            text = if (isKannada)
+                                                "GitHub Releases ಪುಟವು ಬ್ರೌಸರ್‌ನಲ್ಲಿ ತೆರೆಯುತ್ತದೆ. APK ಸ್ಥಾಪಿಸಲು Android 'ಅಜ್ಞಾತ ಆ್ಯಪ್‌ಗಳನ್ನು ಸ್ಥಾಪಿಸಿ' ಅನುಮತಿಯನ್ನು ಕೇಳಬಹುದು. ಇದು ಸ್ವಯಂಚಾಲಿತ Play Store ಅಪ್‌ಡೇಟ್ ಅಲ್ಲ."
+                                            else
+                                                "Opens the official GitHub Releases page in your browser. Android may ask you to allow 'Install unknown apps' from your browser. This is not an automatic Play Store update.",
+                                            fontSize = 11.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                },
+                                confirmButton = {
+                                    Button(
+                                        onClick = {
+                                            repository.dismissUpdateBanner()
+                                            val openIntent = Intent(Intent.ACTION_VIEW, Uri.parse(rel.releasePageUrl))
+                                            runCatching { startActivity(openIntent) }
+                                        }
+                                    ) {
+                                        Text(if (isKannada) "Release ಪುಟ ತೆರೆಯಿರಿ" else "Open Release Page")
+                                    }
+                                },
+                                dismissButton = {
+                                    TextButton(onClick = { repository.dismissUpdateBanner() }) {
+                                        Text(if (isKannada) "ನಂತರ" else "Later")
+                                    }
+                                }
+                            )
+                        }
                     }
                 }
             }

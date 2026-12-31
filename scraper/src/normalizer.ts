@@ -20,21 +20,50 @@ export const COMMODITY_MAP: Record<string, { id: string; canonical: string }> = 
   'tomato': { id: 'tomato', canonical: 'Tomato' },
   'onion': { id: 'onion', canonical: 'Onion' },
   'potato': { id: 'potato', canonical: 'Potato' },
-  'groundnut': { id: 'groundnut', canonical: 'Groundnut' }
+  'groundnut': { id: 'groundnut', canonical: 'Groundnut' },
+  'soyabean': { id: 'soybean', canonical: 'Soybean' },
+  'soybean': { id: 'soybean', canonical: 'Soybean' },
+  'sugarcane': { id: 'sugarcane', canonical: 'Sugarcane' }
 };
 
 export const MARKET_ALIASES: Record<string, { id: string; canonical: string; district: string }> = {
   'haveri': { id: 'haveri', canonical: 'Haveri APMC', district: 'Haveri' },
   'byadgi': { id: 'byadgi', canonical: 'Byadgi APMC', district: 'Haveri' },
+  'byadagi': { id: 'byadgi', canonical: 'Byadgi APMC', district: 'Haveri' },
   'ranebennur': { id: 'ranebennur', canonical: 'Ranebennur APMC', district: 'Haveri' },
   'hirekerur': { id: 'hirekerur', canonical: 'Hirekerur APMC', district: 'Haveri' },
+  'hangal': { id: 'hangal', canonical: 'Hangal APMC', district: 'Haveri' },
+  'hanagal': { id: 'hangal', canonical: 'Hangal APMC', district: 'Haveri' },
+  'savanur': { id: 'savanur', canonical: 'Savanur APMC', district: 'Haveri' },
+  'shiggaon': { id: 'shiggaon', canonical: 'Shiggaon APMC', district: 'Haveri' },
+  'rattihalli': { id: 'rattihalli', canonical: 'Rattihalli APMC', district: 'Haveri' },
   'davanagere': { id: 'davanagere', canonical: 'Davanagere APMC', district: 'Davanagere' },
   'davangere': { id: 'davanagere', canonical: 'Davanagere APMC', district: 'Davanagere' },
+  'harihar': { id: 'harihar', canonical: 'Harihar APMC', district: 'Davanagere' },
   'hubballi': { id: 'hubballi', canonical: 'Hubballi (Amaragol) APMC', district: 'Dharwad' },
   'hubli': { id: 'hubballi', canonical: 'Hubballi (Amaragol) APMC', district: 'Dharwad' },
+  'hubli (amaragol)': { id: 'hubballi', canonical: 'Hubballi (Amaragol) APMC', district: 'Dharwad' },
   'hubballi (amaragol)': { id: 'hubballi', canonical: 'Hubballi (Amaragol) APMC', district: 'Dharwad' },
-  'shimoga': { id: 'shimoga', canonical: 'Shivamogga APMC', district: 'Shivamogga' },
-  'shivamogga': { id: 'shimoga', canonical: 'Shivamogga APMC', district: 'Shivamogga' }
+  'dharwad': { id: 'dharwad', canonical: 'Dharwad APMC', district: 'Dharwad' },
+  'dharwar': { id: 'dharwad', canonical: 'Dharwad APMC', district: 'Dharwad' },
+  'annigeri': { id: 'annigeri', canonical: 'Annigeri APMC', district: 'Dharwad' },
+  'kundagol': { id: 'kundagol', canonical: 'Kundagol APMC', district: 'Dharwad' },
+  'kalaghatgi': { id: 'kalaghatgi', canonical: 'Kalaghatgi APMC', district: 'Dharwad' },
+  'kalagategi': { id: 'kalaghatgi', canonical: 'Kalaghatgi APMC', district: 'Dharwad' },
+  'shimoga': { id: 'shivamogga', canonical: 'Shivamogga APMC', district: 'Shivamogga' },
+  'shivamogga': { id: 'shivamogga', canonical: 'Shivamogga APMC', district: 'Shivamogga' },
+  'shikaripura': { id: 'shikaripura', canonical: 'Shikaripura APMC', district: 'Shivamogga' },
+  'bhadravathi': { id: 'bhadravathi', canonical: 'Bhadravathi APMC', district: 'Shivamogga' },
+  'belagavi': { id: 'belagavi', canonical: 'Belagavi APMC', district: 'Belagavi' },
+  'belgaum': { id: 'belagavi', canonical: 'Belagavi APMC', district: 'Belagavi' },
+  'athani': { id: 'athani', canonical: 'Athani APMC', district: 'Belagavi' },
+  'ramdurg': { id: 'ramdurg', canonical: 'Ramdurg APMC', district: 'Belagavi' },
+  'ramdurga': { id: 'ramdurg', canonical: 'Ramdurg APMC', district: 'Belagavi' },
+  'kudchi': { id: 'kudchi', canonical: 'Kudchi APMC', district: 'Belagavi' },
+  'bailhongal': { id: 'bailhongal', canonical: 'Bailhongal APMC', district: 'Belagavi' },
+  'bailahongal': { id: 'bailhongal', canonical: 'Bailhongal APMC', district: 'Belagavi' },
+  'nippani': { id: 'nippani', canonical: 'Nippani APMC', district: 'Belagavi' },
+  'gokak': { id: 'gokak', canonical: 'Gokak APMC', district: 'Belagavi' }
 };
 
 export function normalizeDate(dateStr: string): string {
@@ -49,10 +78,8 @@ export function normalizeDate(dateStr: string): string {
   const parts = dateStr.split(/[/.-]/);
   if (parts.length === 3) {
     if (parts[0].length === 4) {
-      // YYYY-MM-DD
       return `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
     } else {
-      // DD-MM-YYYY
       return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
     }
   }
@@ -72,13 +99,13 @@ export function normalizeRecord(raw: RawMandiRow): NormalizedMandiRecord | null 
     }
   }
 
-  // If unknown market, derive safe fallback
+  // If unknown market, derive safe fallback id without inventing coordinates
   if (!matchedMarket) {
-    const safeId = cleanMarket.replace(/[^a-z0-9]/g, '_').slice(0, 20);
+    const safeId = cleanMarket.replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 32);
     matchedMarket = {
-      id: safeId,
-      canonical: raw.market,
-      district: raw.district || 'Karnataka'
+      id: safeId || 'unknown_market',
+      canonical: raw.market.trim(),
+      district: raw.district?.trim() || 'Karnataka'
     };
   }
 
@@ -94,12 +121,17 @@ export function normalizeRecord(raw: RawMandiRow): NormalizedMandiRecord | null 
   }
 
   if (!matchedCommodity) {
-    // Unsupported or unknown commodity outside the tracked list
     return null;
   }
 
   const isoDate = normalizeDate(raw.date);
   const docId = `${isoDate}_${matchedMarket.id}_${matchedCommodity.id}`;
+
+  const hasValidArrivals =
+    raw.arrivals !== null &&
+    raw.arrivals !== undefined &&
+    Number.isFinite(raw.arrivals) &&
+    raw.arrivals >= 0;
 
   return {
     docId,
@@ -115,10 +147,11 @@ export function normalizeRecord(raw: RawMandiRow): NormalizedMandiRecord | null 
     minPrice: Math.round(raw.minPrice),
     maxPrice: Math.round(raw.maxPrice),
     modalPrice: Math.round(raw.modalPrice),
-    arrivals: Math.round(raw.arrivals),
-    arrivalsUnit: raw.arrivalsUnit || 'Quintal',
+    arrivals: hasValidArrivals ? Math.round(raw.arrivals!) : null,
+    arrivalsUnit: hasValidArrivals ? raw.arrivalsUnit || 'Quintal' : null,
+    arrivalsAvailable: hasValidArrivals,
     source: raw.source || 'Karnataka APMC',
     scrapedAt: new Date().toISOString(),
-    flags: []
+    flags: hasValidArrivals ? [] : ['ARRIVALS_NOT_PROVIDED']
   };
 }

@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import admin from 'firebase-admin';
 import { getFirestore } from 'firebase-admin/firestore';
 import fs from 'fs';
@@ -13,6 +14,19 @@ import type {
   CanonicalFarmPlanResponse
 } from './planning-types.js';
 import { buildScopedIdempotencyDocId } from './idempotency.js';
+import {
+  resolveDbConfig,
+  sanitizeForPersistence,
+  type AlertRecord,
+  type ApiStatsSnapshot,
+  type DbHealthReport,
+  type MandiPriceQueryFilter,
+  type MandiSnapshotPayload,
+  type UserProfileRecord
+} from './persistence-utils.js';
+import { MongoAuthoritativeStore } from './mongo-store.js';
+import { DualWriteAuthoritativeStore } from './dual-store.js';
+import { isMongoConnected, isMongoTransactionSupported } from './mongo-client.js';
 
 export type RbacPermission = 'FARMER' | 'EXPERT_REVIEW' | 'TREATMENT_APPROVER' | 'ADMIN';
 
@@ -109,6 +123,17 @@ export interface PersistenceBackendAdapter {
   }): Promise<void>;
   deleteUserDiagnoses(uid: string): Promise<number>;
 
+  // Extended Domain Persistence (Users, Alerts, Mandi, Telemetry, Full Export/Delete)
+  upsertUserProfile(uid: string, profile: Partial<UserProfileRecord>): Promise<void>;
+  getUserProfile(uid: string): Promise<UserProfileRecord | null>;
+  saveAlert(alert: AlertRecord): Promise<void>;
+  listAlerts(district: string): Promise<AlertRecord[]>;
+  getMandiLatest(): Promise<MandiSnapshotPayload | null>;
+  listMandiPrices(filter?: MandiPriceQueryFilter): Promise<any[]>;
+  recordApiStats(snapshot: ApiStatsSnapshot): Promise<void>;
+  exportUserData(uid: string): Promise<Record<string, any>>;
+  deleteAllUserData(uid: string): Promise<Record<string, number>>;
+
   // Canonical 12-Month Farm Plan Transactional Persistence
   getCurrentPlanState(uid: string): Promise<StoredPlanMeta | null>;
   listPlanHistory(uid: string, limitCount?: number): Promise<PlanVersionSummary[]>;
@@ -197,27 +222,24 @@ export function buildPermissionsFromClaims(claims: Record<string, any>): Set<Rba
 }
 
 /**
- * Strips raw base64 blobs & forbids BigInt instances defensively before JSON/Firestore serialization.
+ * Strips raw base64 blobs & forbids BigInt instances defensively before JSON/Firestore/MongoDB serialization.
  */
-export function sanitizeForFirestorePersistence(obj: any): any {
-  if (typeof obj === 'bigint') {
-    throw new Error('RAW_BIGINT_FORBIDDEN_IN_SERIALIZATION: convert to decimal string before persistence');
-  }
-  if (obj === null || obj === undefined) return obj;
-  if (Array.isArray(obj)) return obj.map(sanitizeForFirestorePersistence);
-  if (typeof obj !== 'object') return obj;
-  const out: Record<string, any> = {};
-  for (const [k, v] of Object.entries(obj)) {
-    if (k === 'dataBase64' || k === 'rawImageBase64' || k === 'buffer') continue;
-    if (typeof v === 'string' && v.startsWith('data:image/') && v.length > 512) continue;
-    if (v !== undefined) {
-      out[k] = sanitizeForFirestorePersistence(v);
-    }
-  }
-  return out;
-}
+export const sanitizeForFirestorePersistence = sanitizeForPersistence;
+export { sanitizeForPersistence };
 
-export class InMemoryAuthoritativeStore implements PersistenceBackendAdapter {
+export class InMemoryAuthoritativeStore implements PersistenceBackendAdapter, RegistryStoreAdapter {
+  public users = new Map<string, UserProfileRecord>();
+  public activities = new Map<string, any[]>();
+  public plans = new Map<string, any[]>();
+  public alertStates = new Map<string, any[]>();
+  public alerts = new Map<string, AlertRecord>();
+  public mandiLatestData: MandiSnapshotPayload | null = null;
+  public mandiPricesData: any[] = [];
+  public apiStats: ApiStatsSnapshot[] = [];
+  public treatments = new Map<string, TreatmentRecord>(
+    Object.entries({ ...SEED_TREATMENTS, ...UNVERIFIED_CANDIDATE_TREATMENTS }).map(([k, v]) => [k, structuredClone(v)])
+  );
+  public referenceVersion = REFERENCE_BOOTSTRAP_VERSION;
   public diagnoses = new Map<string, Map<string, any>>();
   public followUps = new Map<string, any[]>();
   public expertCases = new Map<string, ExpertCaseRecord>();
@@ -473,6 +495,185 @@ export class InMemoryAuthoritativeStore implements PersistenceBackendAdapter {
       if (k.startsWith(`${uid}:`)) this.followUps.delete(k);
     }
     return count;
+  }
+
+  async upsertUserProfile(uid: string, profile: Partial<UserProfileRecord>): Promise<void> {
+    const existing = this.users.get(uid);
+    const now = new Date().toISOString();
+    const merged: UserProfileRecord = {
+      ...(existing || { uid, role: 'farmer', permissions: ['FARMER'], createdAt: now }),
+      ...sanitizeForPersistence(profile),
+      uid,
+      updatedAt: now,
+      lastSeenAt: profile.lastSeenAt || now
+    };
+    this.users.set(uid, structuredClone(merged));
+  }
+
+  async getUserProfile(uid: string): Promise<UserProfileRecord | null> {
+    const u = this.users.get(uid);
+    return u ? structuredClone(u) : null;
+  }
+
+  async saveAlert(alert: AlertRecord): Promise<void> {
+    this.alerts.set(alert.id, structuredClone(sanitizeForPersistence(alert)));
+  }
+
+  async listAlerts(district: string): Promise<AlertRecord[]> {
+    const norm = district.trim().toLowerCase();
+    return Array.from(this.alerts.values())
+      .filter(a => a.district.trim().toLowerCase() === norm)
+      .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+      .map(a => structuredClone(a));
+  }
+
+  async getMandiLatest(): Promise<MandiSnapshotPayload | null> {
+    return this.mandiLatestData ? structuredClone(this.mandiLatestData) : null;
+  }
+
+  async listMandiPrices(filter: MandiPriceQueryFilter = {}): Promise<any[]> {
+    const out = this.mandiPricesData.filter(r => {
+      if (filter.marketId && String(r.marketId || '').toLowerCase() !== filter.marketId.toLowerCase()) return false;
+      if (filter.commodityId && String(r.commodityId || '').toLowerCase() !== filter.commodityId.toLowerCase()) return false;
+      if (filter.startDate && String(r.date || '') < filter.startDate) return false;
+      if (filter.endDate && String(r.date || '') > filter.endDate) return false;
+      return true;
+    });
+    out.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    const limit = filter.limit ?? 500;
+    return out.slice(0, limit).map(r => structuredClone(r));
+  }
+
+  async recordApiStats(snapshot: ApiStatsSnapshot): Promise<void> {
+    this.apiStats.unshift(structuredClone(sanitizeForPersistence(snapshot)));
+    if (this.apiStats.length > 100) this.apiStats.length = 100;
+  }
+
+  async exportUserData(uid: string): Promise<Record<string, any>> {
+    const diagnoses = await this.listDiagnoses(uid, 500);
+    const followUps: any[] = [];
+    for (const [k, list] of this.followUps.entries()) {
+      if (k.startsWith(`${uid}:`)) followUps.push(...structuredClone(list));
+    }
+    const planMeta = this.planMeta.get(uid) ? structuredClone(this.planMeta.get(uid)!) : null;
+    const planVersions = this.planVersions.get(uid)
+      ? Array.from(this.planVersions.get(uid)!.values()).map(v => structuredClone(v))
+      : [];
+    const cropCycles = planMeta?.latestResponse?.cropCycleProfitability?.cycles
+      ? structuredClone(planMeta.latestResponse.cropCycleProfitability.cycles)
+      : [];
+    const inputBatches = planMeta?.latestResponse?.inputInventorySummary?.items
+      ? structuredClone(planMeta.latestResponse.inputInventorySummary.items.flatMap(i => i.batches))
+      : [];
+    const harvestedLots = planMeta?.latestResponse?.harvestedProduceSummary?.batches
+      ? structuredClone(planMeta.latestResponse.harvestedProduceSummary.batches)
+      : [];
+    const planActuals = planMeta?.requestState?.actuals ? structuredClone(planMeta.requestState.actuals) : [];
+    const planIdempotencyRecords: any[] = [];
+    for (const [k, v] of this.planIdempotency.entries()) {
+      if (k.startsWith(`${uid}:`)) planIdempotencyRecords.push({ scopedId: k, ...structuredClone(v) });
+    }
+    const idempotencyKeys: any[] = [];
+    for (const [k, v] of this.idempotency.entries()) {
+      if (k.startsWith(`${uid}:`)) idempotencyKeys.push({ key: k, response: structuredClone(v) });
+    }
+    return {
+      profile: this.users.get(uid) ? structuredClone(this.users.get(uid)!) : null,
+      activities: structuredClone(this.activities.get(uid) || []),
+      plans: structuredClone(this.plans.get(uid) || []),
+      alertStates: structuredClone(this.alertStates.get(uid) || []),
+      diagnoses,
+      followUps,
+      planMeta,
+      planVersions,
+      planActuals,
+      cropCycles,
+      inputBatches,
+      harvestedLots,
+      planIdempotencyRecords,
+      idempotencyKeys
+    };
+  }
+
+  async deleteAllUserData(uid: string): Promise<Record<string, number>> {
+    const users = this.users.delete(uid) ? 1 : 0;
+    const activities = (this.activities.get(uid) || []).length;
+    this.activities.delete(uid);
+    const plans = (this.plans.get(uid) || []).length;
+    this.plans.delete(uid);
+    const alertStates = (this.alertStates.get(uid) || []).length;
+    this.alertStates.delete(uid);
+    let followUps = 0;
+    for (const k of Array.from(this.followUps.keys())) {
+      if (k.startsWith(`${uid}:`)) {
+        followUps += (this.followUps.get(k) || []).length;
+        this.followUps.delete(k);
+      }
+    }
+    const diagnoses = this.diagnoses.get(uid)?.size || 0;
+    this.diagnoses.delete(uid);
+    const planMetaObj = this.planMeta.get(uid);
+    const planMeta = this.planMeta.delete(uid) ? 1 : 0;
+    const planVersions = this.planVersions.get(uid)?.size || 0;
+    this.planVersions.delete(uid);
+    const planActuals = planMetaObj?.requestState?.actuals?.length || 0;
+    const cropCycles = planMetaObj?.latestResponse?.cropCycleProfitability?.cycles?.length || 0;
+    const inputBatches =
+      planMetaObj?.latestResponse?.inputInventorySummary?.items?.reduce((acc, i) => acc + i.batches.length, 0) || 0;
+    const harvestedLots = planMetaObj?.latestResponse?.harvestedProduceSummary?.batches?.length || 0;
+
+    let planIdempotencyRecords = 0;
+    for (const k of Array.from(this.planIdempotency.keys())) {
+      if (k.startsWith(`${uid}:`)) {
+        this.planIdempotency.delete(k);
+        planIdempotencyRecords++;
+      }
+    }
+    let idempotencyKeys = 0;
+    for (const k of Array.from(this.idempotency.keys())) {
+      if (k.startsWith(`${uid}:`)) {
+        this.idempotency.delete(k);
+        idempotencyKeys++;
+      }
+    }
+
+    return {
+      users,
+      activities,
+      plans,
+      alertStates,
+      diagnoses,
+      followUps,
+      planMeta,
+      planVersions,
+      planActuals,
+      cropCycles,
+      inputBatches,
+      harvestedLots,
+      planIdempotencyRecords,
+      idempotencyKeys
+    };
+  }
+
+  async listTreatments(): Promise<TreatmentRecord[]> {
+    return Array.from(this.treatments.values()).map(t => structuredClone(t));
+  }
+
+  async getTreatment(id: string): Promise<TreatmentRecord | null> {
+    const rec = this.treatments.get(id);
+    return rec ? structuredClone(rec) : null;
+  }
+
+  async upsertTreatment(record: TreatmentRecord): Promise<void> {
+    this.treatments.set(record.id, structuredClone(sanitizeForPersistence(record)));
+  }
+
+  async getVersion(): Promise<string> {
+    return this.referenceVersion;
+  }
+
+  async bumpVersion(newVersion: string): Promise<void> {
+    this.referenceVersion = newVersion;
   }
 }
 
@@ -782,10 +983,343 @@ export class FirestoreAuthoritativeStore implements PersistenceBackendAdapter, R
 
   async deleteUserDiagnoses(uid: string): Promise<number> {
     const snap = await this.db.collection('users').doc(uid).collection('diagnoses').get();
-    const batch = this.db.batch();
-    snap.docs.forEach(d => batch.delete(d.ref));
-    await batch.commit();
+    let batch = this.db.batch();
+    let ops = 0;
+    for (const d of snap.docs) {
+      const fuSnap = await d.ref.collection('followUps').get();
+      for (const fu of fuSnap.docs) {
+        batch.delete(fu.ref);
+        ops++;
+        if (ops >= 400) {
+          await batch.commit();
+          batch = this.db.batch();
+          ops = 0;
+        }
+      }
+      batch.delete(d.ref);
+      ops++;
+      if (ops >= 400) {
+        await batch.commit();
+        batch = this.db.batch();
+        ops = 0;
+      }
+    }
+    if (ops > 0) await batch.commit();
     return snap.size;
+  }
+
+  async mirrorCommittedPlanMutation<T extends { planId?: string; planVersion?: number }>(params: {
+    uid: string;
+    endpoint: string;
+    idempotencyKey: string;
+    payloadHash: string;
+    statusCode: number;
+    planVersion: number;
+    requestState: CanonicalFarmPlanRequest;
+    planResponse: CanonicalFarmPlanResponse;
+    responseBody: T;
+  }): Promise<void> {
+    const userRef = this.db.collection('users').doc(params.uid);
+    const scopedId = buildScopedIdempotencyDocId(params.uid, params.endpoint, params.idempotencyKey);
+    const cleanReq = sanitizeForFirestorePersistence(params.requestState);
+    const cleanPlan = sanitizeForFirestorePersistence({
+      ...params.planResponse,
+      persistenceStatus: 'AUTHORITATIVE_SYNCED' as const
+    });
+    const cleanResp = sanitizeForFirestorePersistence(params.responseBody);
+    const now = new Date().toISOString();
+
+    const batch = this.db.batch();
+    batch.set(userRef.collection('planVersions').doc(String(params.planVersion)), cleanPlan, { merge: false });
+    batch.set(
+      userRef.collection('planMeta').doc('current'),
+      {
+        activePlanId: cleanPlan.planId,
+        latestVersion: params.planVersion,
+        requestState: cleanReq,
+        latestResponse: cleanPlan,
+        updatedAt: now
+      },
+      { merge: false }
+    );
+    batch.set(
+      userRef.collection('idempotencyRecords').doc(scopedId),
+      {
+        idempotencyKey: params.idempotencyKey,
+        endpoint: params.endpoint,
+        payloadHash: params.payloadHash,
+        statusCode: params.statusCode,
+        responseBody: cleanResp,
+        createdPlanVersion: params.planVersion,
+        createdAt: now
+      },
+      { merge: false }
+    );
+    for (const cycle of cleanPlan.cropCycleProfitability?.cycles || []) {
+      batch.set(userRef.collection('cropCycles').doc(cycle.cropCycleId), cycle, { merge: true });
+    }
+    for (const item of cleanPlan.inputInventorySummary?.items || []) {
+      for (const b of item.batches || []) {
+        batch.set(userRef.collection('inputBatches').doc(b.batchLotId), b, { merge: true });
+      }
+    }
+    for (const lot of cleanPlan.harvestedProduceSummary?.batches || []) {
+      batch.set(userRef.collection('harvestedLots').doc(lot.batchId), lot, { merge: true });
+    }
+    await batch.commit();
+  }
+
+  async upsertUserProfile(uid: string, profile: Partial<UserProfileRecord>): Promise<void> {
+    const now = new Date().toISOString();
+    const ref = this.db.collection('users').doc(uid);
+    const clean = sanitizeForFirestorePersistence({
+      ...profile,
+      uid,
+      updatedAt: now,
+      lastSeenAt: profile.lastSeenAt || now
+    });
+    await ref.set(clean, { merge: true });
+  }
+
+  async getUserProfile(uid: string): Promise<UserProfileRecord | null> {
+    const snap = await this.db.collection('users').doc(uid).get();
+    return snap.exists ? (snap.data() as UserProfileRecord) : null;
+  }
+
+  async saveAlert(alert: AlertRecord): Promise<void> {
+    const clean = sanitizeForFirestorePersistence({
+      ...alert,
+      createdAt: alert.createdAt || new Date().toISOString()
+    });
+    await this.db
+      .collection('alerts')
+      .doc(alert.district.toLowerCase())
+      .collection('items')
+      .doc(alert.id)
+      .set(clean, { merge: true });
+  }
+
+  async listAlerts(district: string): Promise<AlertRecord[]> {
+    const key = district.trim().toLowerCase();
+    const snap = await this.db
+      .collection('alerts')
+      .doc(key)
+      .collection('items')
+      .orderBy('createdAt', 'desc')
+      .limit(50)
+      .get();
+    if (!snap.empty) {
+      return snap.docs.map(d => d.data() as AlertRecord);
+    }
+    // Check original-case doc ID as fallback
+    if (key !== district.trim()) {
+      const altSnap = await this.db
+        .collection('alerts')
+        .doc(district.trim())
+        .collection('items')
+        .orderBy('createdAt', 'desc')
+        .limit(50)
+        .get();
+      return altSnap.docs.map(d => d.data() as AlertRecord);
+    }
+    return [];
+  }
+
+  async getMandiLatest(): Promise<MandiSnapshotPayload | null> {
+    const [latestSnap, metaSnap, logsSnap, marketsSnap] = await Promise.all([
+      this.db.collection('mandi_latest').get(),
+      this.db.collection('mandi_meta').doc('status').get(),
+      this.db.collection('mandi_meta').doc('status').collection('log').orderBy('time', 'desc').limit(20).get(),
+      this.db.collection('mandi_markets').get()
+    ]);
+
+    if (latestSnap.empty && !metaSnap.exists) {
+      return null;
+    }
+
+    const latest: Record<string, any> = {};
+    latestSnap.docs.forEach(d => {
+      latest[d.id] = d.data();
+    });
+    const markets: Record<string, any> = {};
+    marketsSnap.docs.forEach(d => {
+      markets[d.id] = d.data();
+    });
+
+    return {
+      latest,
+      meta: metaSnap.exists ? metaSnap.data() : null,
+      logs: logsSnap.docs.map(d => d.data()),
+      markets
+    };
+  }
+
+  async listMandiPrices(filter: MandiPriceQueryFilter = {}): Promise<any[]> {
+    const limitCount = Math.min(Math.max(filter.limit ?? 500, 1), 2000);
+    let q: FirebaseFirestore.Query = this.db.collection('mandi_prices');
+    if (filter.marketId) {
+      q = q.where('marketId', '==', filter.marketId);
+    }
+    if (filter.commodityId) {
+      q = q.where('commodityId', '==', filter.commodityId);
+    }
+    const snap = await q.limit(limitCount).get();
+    let rows = snap.docs.map(d => d.data());
+    if (filter.startDate) {
+      rows = rows.filter(r => String(r.date || '') >= filter.startDate!);
+    }
+    if (filter.endDate) {
+      rows = rows.filter(r => String(r.date || '') <= filter.endDate!);
+    }
+    rows.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    return rows;
+  }
+
+  async recordApiStats(snapshot: ApiStatsSnapshot): Promise<void> {
+    const id = snapshot.id || `stats_${Date.now()}`;
+    const clean = sanitizeForFirestorePersistence({
+      ...snapshot,
+      id,
+      timestamp: snapshot.timestamp || new Date().toISOString()
+    });
+    await this.db.collection('apiStats').doc(id).set(clean, { merge: true });
+  }
+
+  async exportUserData(uid: string): Promise<Record<string, any>> {
+    const userRef = this.db.collection('users').doc(uid);
+    const [
+      profileSnap,
+      activitiesSnap,
+      plansSnap,
+      alertStateSnap,
+      diagnosesSnap,
+      planMetaSnap,
+      planVersionsSnap,
+      planActualsSnap,
+      cropCyclesSnap,
+      inputBatchesSnap,
+      harvestedLotsSnap,
+      planIdemSnap,
+      globalIdemSnap
+    ] = await Promise.all([
+      userRef.get(),
+      userRef.collection('activities').get(),
+      userRef.collection('plans').get(),
+      userRef.collection('alertState').get(),
+      userRef.collection('diagnoses').get(),
+      userRef.collection('planMeta').doc('current').get(),
+      userRef.collection('planVersions').orderBy('planVersion', 'desc').get(),
+      userRef.collection('planActuals').get(),
+      userRef.collection('cropCycles').get(),
+      userRef.collection('inputBatches').get(),
+      userRef.collection('harvestedLots').get(),
+      userRef.collection('idempotencyRecords').get(),
+      this.db.collection('idempotencyKeys').where('uid', '==', uid).get()
+    ]);
+
+    const followUps: any[] = [];
+    for (const d of diagnosesSnap.docs) {
+      const fuSnap = await d.ref.collection('followUps').get();
+      fuSnap.docs.forEach(fu => followUps.push(fu.data()));
+    }
+
+    return {
+      profile: profileSnap.exists ? profileSnap.data() : null,
+      activities: activitiesSnap.docs.map(d => d.data()),
+      plans: plansSnap.docs.map(d => d.data()),
+      alertStates: alertStateSnap.docs.map(d => d.data()),
+      diagnoses: diagnosesSnap.docs.map(d => d.data()),
+      followUps,
+      planMeta: planMetaSnap.exists ? planMetaSnap.data() : null,
+      planVersions: planVersionsSnap.docs.map(d => d.data()),
+      planActuals: planActualsSnap.docs.map(d => d.data()),
+      cropCycles: cropCyclesSnap.docs.map(d => d.data()),
+      inputBatches: inputBatchesSnap.docs.map(d => d.data()),
+      harvestedLots: harvestedLotsSnap.docs.map(d => d.data()),
+      planIdempotencyRecords: planIdemSnap.docs.map(d => d.data()),
+      idempotencyKeys: globalIdemSnap.docs.map(d => d.data())
+    };
+  }
+
+  private async deleteCollectionDocs(colRef: FirebaseFirestore.CollectionReference): Promise<number> {
+    const snap = await colRef.get();
+    if (snap.empty) return 0;
+    let batch = this.db.batch();
+    let ops = 0;
+    for (const d of snap.docs) {
+      batch.delete(d.ref);
+      ops++;
+      if (ops >= 400) {
+        await batch.commit();
+        batch = this.db.batch();
+        ops = 0;
+      }
+    }
+    if (ops > 0) await batch.commit();
+    return snap.size;
+  }
+
+  async deleteAllUserData(uid: string): Promise<Record<string, number>> {
+    const userRef = this.db.collection('users').doc(uid);
+    const diagnoses = await this.deleteUserDiagnoses(uid);
+    const [
+      activities,
+      plans,
+      alertStates,
+      planMeta,
+      planVersions,
+      planActuals,
+      cropCycles,
+      inputBatches,
+      harvestedLots,
+      planIdempotencyRecords,
+      idempotencyKeys
+    ] = await Promise.all([
+      this.deleteCollectionDocs(userRef.collection('activities')),
+      this.deleteCollectionDocs(userRef.collection('plans')),
+      this.deleteCollectionDocs(userRef.collection('alertState')),
+      this.deleteCollectionDocs(userRef.collection('planMeta')),
+      this.deleteCollectionDocs(userRef.collection('planVersions')),
+      this.deleteCollectionDocs(userRef.collection('planActuals')),
+      this.deleteCollectionDocs(userRef.collection('cropCycles')),
+      this.deleteCollectionDocs(userRef.collection('inputBatches')),
+      this.deleteCollectionDocs(userRef.collection('harvestedLots')),
+      this.deleteCollectionDocs(userRef.collection('idempotencyRecords')),
+      this.db
+        .collection('idempotencyKeys')
+        .where('uid', '==', uid)
+        .get()
+        .then(async snap => {
+          if (snap.empty) return 0;
+          const b = this.db.batch();
+          snap.docs.forEach(d => b.delete(d.ref));
+          await b.commit();
+          return snap.size;
+        })
+    ]);
+
+    const userSnap = await userRef.get();
+    let users = 0;
+    if (userSnap.exists) {
+      await userRef.delete();
+      users = 1;
+    }
+
+    return {
+      users,
+      activities,
+      plans,
+      alertStates,
+      diagnoses,
+      planMeta,
+      planVersions,
+      planActuals,
+      cropCycles,
+      inputBatches,
+      harvestedLots,
+      planIdempotencyRecords,
+      idempotencyKeys
+    };
   }
 
   // RegistryStoreAdapter methods for authoritative /treatmentRegistry
@@ -835,28 +1369,109 @@ export class FirestoreAuthoritativeStore implements PersistenceBackendAdapter, R
 export class FirebaseAdminGateway {
   public app: admin.app.App | null;
   public store: PersistenceBackendAdapter;
+  public readonly firestoreConfigured: boolean;
+  public readonly mongoConfigured: boolean;
   private tokenVerifier: ((token: string) => Promise<admin.auth.DecodedIdToken>) | null = null;
   private appCheckVerifier: ((token: string) => Promise<any>) | null = null;
 
   constructor(customStore?: PersistenceBackendAdapter) {
     this.app = customStore ? null : initFirebaseAdminApp();
+    const dbCfg = resolveDbConfig();
+    const hasFirestoreCreds = Boolean(
+      this.app &&
+        (process.env.FIREBASE_SERVICE_ACCOUNT ||
+          (process.env.FIREBASE_CLIENT_EMAIL && process.env.FIREBASE_PRIVATE_KEY) ||
+          process.env.FIRESTORE_EMULATOR_HOST ||
+          process.env.GOOGLE_APPLICATION_CREDENTIALS)
+    );
+    const hasMongoCreds = Boolean(dbCfg.mongoUri);
+    this.firestoreConfigured = hasFirestoreCreds;
+    this.mongoConfigured = hasMongoCreds;
+
     if (customStore) {
       this.store = customStore;
-    } else if (
-      this.app &&
-      (process.env.FIREBASE_SERVICE_ACCOUNT ||
-        (process.env.FIREBASE_CLIENT_EMAIL && process.env.FIREBASE_PRIVATE_KEY) ||
-        process.env.FIRESTORE_EMULATOR_HOST ||
-        process.env.GOOGLE_APPLICATION_CREDENTIALS)
-    ) {
-      const db = FIRESTORE_DATABASE_ID ? getFirestore(this.app, FIRESTORE_DATABASE_ID) : getFirestore(this.app);
-      this.store = new FirestoreAuthoritativeStore(db);
+      return;
+    }
+
+    const fbStore = hasFirestoreCreds
+      ? new FirestoreAuthoritativeStore(
+          FIRESTORE_DATABASE_ID ? getFirestore(this.app!, FIRESTORE_DATABASE_ID) : getFirestore(this.app!)
+        )
+      : null;
+
+    const mongoStore =
+      hasMongoCreds && (dbCfg.mode === 'mongo' || dbCfg.mode === 'dual')
+        ? new MongoAuthoritativeStore({ uri: dbCfg.mongoUri, dbName: dbCfg.mongoDbName })
+        : null;
+
+    if (fbStore && mongoStore) {
+      this.store = new DualWriteAuthoritativeStore({
+        firebaseStore: fbStore,
+        mongoStore,
+        mode: dbCfg.mode,
+        primaryRead: dbCfg.primaryRead,
+        dualWriteStrict: dbCfg.dualWriteStrict
+      });
+    } else if (dbCfg.mode === 'mongo' && mongoStore) {
+      this.store = new DualWriteAuthoritativeStore({
+        firebaseStore: null,
+        mongoStore,
+        mode: 'mongo',
+        primaryRead: 'mongo',
+        dualWriteStrict: dbCfg.dualWriteStrict
+      });
+    } else if (fbStore) {
+      if ((dbCfg.mode === 'dual' || dbCfg.mode === 'mongo') && !mongoStore) {
+        console.warn(
+          `[DB CONFIG] DB_MODE=${dbCfg.mode} but MONGODB_URI is empty; running with Firestore only until MONGODB_URI is configured.`
+        );
+      }
+      this.store = fbStore;
+    } else if (mongoStore) {
+      console.warn(
+        `[DB CONFIG] Firestore credentials missing; running with MongoDB (${dbCfg.mongoDbName}).`
+      );
+      this.store = new DualWriteAuthoritativeStore({
+        firebaseStore: null,
+        mongoStore,
+        mode: 'mongo',
+        primaryRead: 'mongo',
+        dualWriteStrict: dbCfg.dualWriteStrict
+      });
     } else if (isProductionMode()) {
       // Fail-closed safeguard: in production without credentials, never silently write to ephemeral RAM
-      throw new Error('PRODUCTION_PERSISTENCE_UNCONFIGURED: Firestore credentials missing in production.');
+      throw new Error(
+        'PRODUCTION_PERSISTENCE_UNCONFIGURED: Neither Firestore nor MongoDB credentials are configured in production.'
+      );
     } else {
       this.store = new InMemoryAuthoritativeStore();
     }
+  }
+
+  getDbHealth(): DbHealthReport {
+    const cfg = resolveDbConfig();
+    const syncHealth =
+      this.store instanceof DualWriteAuthoritativeStore ? this.store.getSyncHealth() : null;
+    const mongoConnected = isMongoConnected();
+    const fbConnected = this.firestoreConfigured && this.app !== null;
+
+    return {
+      mode: syncHealth?.mode || cfg.mode,
+      primaryRead: syncHealth?.primaryRead || cfg.primaryRead,
+      dualWriteStrict: syncHealth?.dualWriteStrict ?? cfg.dualWriteStrict,
+      firebase: {
+        configured: this.firestoreConfigured,
+        connected: fbConnected,
+        metrics: syncHealth?.firebase
+      },
+      mongo: {
+        configured: this.mongoConfigured,
+        connected: mongoConnected,
+        dbName: cfg.mongoDbName,
+        transactionsSupported: mongoConnected ? isMongoTransactionSupported() : undefined,
+        metrics: syncHealth?.mongo
+      }
+    };
   }
 
   setTokenVerifier(fn: (token: string) => Promise<admin.auth.DecodedIdToken>): void {

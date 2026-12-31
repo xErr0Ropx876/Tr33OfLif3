@@ -7,8 +7,12 @@ export interface RawMandiRow {
   minPrice: number;
   modalPrice: number;
   maxPrice: number;
-  arrivals: number;
-  arrivalsUnit?: string;
+  /**
+   * Arrival quantity reported by the upstream source.
+   * `null` means the source does NOT provide arrivals (must never be converted to 0).
+   */
+  arrivals: number | null;
+  arrivalsUnit?: string | null;
   date: string; // DD/MM/YYYY or YYYY-MM-DD
   source?: string;
 }
@@ -23,12 +27,13 @@ export interface NormalizedMandiRecord {
   commodityId: string;
   variety: string;
   grade: string;
-  unit: string; // Rs/quintal
+  unit: string; // Price unit: ₹/quintal
   minPrice: number;
   maxPrice: number;
   modalPrice: number;
-  arrivals: number;
-  arrivalsUnit: string;
+  arrivals: number | null;
+  arrivalsUnit: string | null;
+  arrivalsAvailable: boolean;
   source: string;
   scrapedAt: string;
   flags: string[];
@@ -43,14 +48,16 @@ export interface MandiLatestRecord {
   commodityId: string;
   variety: string;
   grade: string;
+  unit?: string;
   modalPrice: number;
   prevModal: number;
   delta: number;
   pctChange: number;
   minPrice: number;
   maxPrice: number;
-  arrivals: number;
-  arrivalsUnit: string;
+  arrivals: number | null;
+  arrivalsUnit: string | null;
+  arrivalsAvailable?: boolean;
   date: string;
   scrapedAt: string;
   source: string;

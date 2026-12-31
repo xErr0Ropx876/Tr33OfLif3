@@ -3,6 +3,15 @@ import * as cheerio from 'cheerio';
 import { SourceAdapter } from './interface.js';
 import { RawMandiRow } from '../types.js';
 
+function parseArrivalQuantity(rawText: string): number | null {
+  const cleaned = rawText.replace(/,/g, '').trim();
+  if (!cleaned || cleaned === '-' || cleaned === '--' || /^n\/?a$/i.test(cleaned)) {
+    return null;
+  }
+  const num = Number(cleaned);
+  return Number.isFinite(num) && num >= 0 ? num : null;
+}
+
 export class KarnatakaMarketingBoardAdapter implements SourceAdapter {
   name = 'Krishi Marata Vahini (KSAMB)';
   private readonly baseUrl = 'https://krishimaratavahini.kar.nic.in/';
@@ -34,7 +43,7 @@ export class KarnatakaMarketingBoardAdapter implements SourceAdapter {
           const market = $(cols[0]).text().trim();
           const commodity = $(cols[1]).text().trim();
           const variety = $(cols[2]).text().trim();
-          const arrivals = parseFloat($(cols[3]).text().replace(/,/g, '').trim()) || 0;
+          const arrivals = parseArrivalQuantity($(cols[3]).text());
           const minPrice = parseFloat($(cols[4]).text().replace(/,/g, '').trim()) || 0;
           const maxPrice = parseFloat($(cols[5]).text().replace(/,/g, '').trim()) || 0;
           const modalPrice = parseFloat($(cols[6]).text().replace(/,/g, '').trim()) || 0;
@@ -45,7 +54,7 @@ export class KarnatakaMarketingBoardAdapter implements SourceAdapter {
               commodity,
               variety,
               arrivals,
-              arrivalsUnit: 'Quintal',
+              arrivalsUnit: arrivals !== null ? 'Quintal' : null,
               minPrice,
               maxPrice,
               modalPrice,

@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
@@ -41,6 +42,30 @@ import {
   type VerifiedActor,
   type RbacPermission
 } from './firebase-admin.js';
+import { MongoAuthoritativeStore } from './mongo-store.js';
+import { DualWriteAuthoritativeStore } from './dual-store.js';
+import { connectMongo, closeMongo, pingMongo } from './mongo-client.js';
+import { buildDefaultAlerts, resolveDbConfig } from './persistence-utils.js';
+import {
+  AREA_LOCATION_REGISTRY,
+  MARKET_LOCATION_REGISTRY,
+  resolveAreaCoordinates,
+  resolveMarketLocation
+} from './market-registry.js';
+import {
+  buildNearbyMarketsResponse,
+  classifyFreshness,
+  coerceHistoricalRecord,
+  computeMarketCropTrends,
+  type NormalizedHistoricalRecord
+} from './market-analytics.js';
+import {
+  DualReleaseStore,
+  ReleaseMetadataSchema,
+  ReleaseService,
+  createFirebaseFcmSender,
+  evaluateUpdateAvailability
+} from './release-service.js';
 import type { CanonicalFarmPlanRequest } from './planning-types.js';
 import { parseBigIntStrict } from './planning-types.js';
 import {
@@ -89,11 +114,22 @@ export function createApp(deps?: {
   diagnosisProvider?: DiagnosisProvider;
   firebase?: FirebaseAdminGateway;
   registry?: TreatmentRegistryService;
+  releaseService?: ReleaseService;
 }) {
   const app = express();
   const gateway = deps?.firebase || firebaseAdmin;
   const registry = deps?.registry || treatmentRegistry;
-  if (gateway.store instanceof FirestoreAuthoritativeStore) {
+  const releaseService =
+    deps?.releaseService ||
+    new ReleaseService({
+      store: new DualReleaseStore(gateway.app),
+      fcmSender: createFirebaseFcmSender(gateway.app)
+    });
+  if (
+    gateway.store instanceof FirestoreAuthoritativeStore ||
+    gateway.store instanceof MongoAuthoritativeStore ||
+    gateway.store instanceof DualWriteAuthoritativeStore
+  ) {
     registry.setAdapter(gateway.store);
   }
   const diagnosisProvider =
@@ -137,6 +173,16 @@ export function createApp(deps?: {
       );
       req.actor = actor;
       req.user = { uid: actor.uid, email: actor.email, role: actor.role };
+      // Non-blocking upsert so user profiles exist in MongoDB & Firestore even if created via Firebase Auth
+      void gateway.store
+        .upsertUserProfile(actor.uid, {
+          email: actor.email,
+          role: actor.role,
+          permissions: Array.from(actor.permissions),
+          authSource: actor.authSource,
+          lastSeenAt: new Date().toISOString()
+        })
+        .catch(() => {});
       return next();
     } catch (err: any) {
       const code = String(err.message || 'UNAUTHORIZED');
@@ -1390,92 +1436,8 @@ Rules:
     }
   );
 
-  // -------------------------------------------------------------
-  // 7. Mandi Data & Alerts Endpoints
-  // -------------------------------------------------------------
-  app.get('/api/mandi/latest', (req: Request, res: Response) => {
-    if (fs.existsSync(DEMO_STORE_FILE)) {
-      try {
-        const data = JSON.parse(fs.readFileSync(DEMO_STORE_FILE, 'utf8'));
-        return res.json(data);
-      } catch {
-        // Fallback below
-      }
-    }
-    return res.json({
-      latest: {
-        haveri_paddy: {
-          docId: 'haveri_paddy',
-          marketName: 'Haveri APMC',
-          commodity: 'Paddy (IR-64 / Sona Masoori)',
-          modalPrice: 2180,
-          prevModal: 2140,
-          delta: 40,
-          pctChange: 1.8,
-          arrivals: 420,
-          arrivalsUnit: 'Bags (75kg)',
-          date: new Date().toISOString().split('T')[0],
-          source: 'Krishi Marata Vahini (KSAMB)'
-        },
-        byadgi_paddy: {
-          docId: 'byadgi_paddy',
-          marketName: 'Byadgi APMC',
-          commodity: 'Paddy',
-          modalPrice: 2210,
-          prevModal: 2145,
-          delta: 65,
-          pctChange: 3.0,
-          arrivals: 310,
-          arrivalsUnit: 'Bags',
-          isTopRate: true,
-          source: 'Krishi Marata Vahini (KSAMB)'
-        }
-      },
-      meta: {
-        lastRunAt: new Date().toISOString(),
-        status: 'ok',
-        mode: 'snapshot',
-        source: 'Krishi Marata Vahini (KSAMB)',
-        rows: 8,
-        marketsReporting: 5
-      },
-      logs: []
-    });
-  });
-
-  app.get('/api/alerts/:district', (req: Request, res: Response) => {
-    return res.json([
-      {
-        id: 'alert_weather_1',
-        type: 'weather',
-        severity: 'urgent',
-        timeAgoEn: '15 mins ago',
-        timeAgoKn: '15 ನಿಮಿಷಗಳ ಹಿಂದೆ',
-        titleEn: 'Heavy Pre-Monsoon Showers Expected in Haveri (42mm rain)',
-        titleKn: 'ಹಾವೇರಿಯಲ್ಲಿ ಭಾರಿ ಮುಂಗಾರು ಪೂರ್ವ ಮಳೆ ನಿರೀಕ್ಷೆ (42 ಮಿ.ಮೀ ಮಳೆ)',
-        bodyEn:
-          'IMD radar shows convective cloud bands moving over Haveri and Byadgi. Postpone chemical sprays until tomorrow afternoon to avoid rain wash.',
-        bodyKn:
-          'ಹಾವೇರಿ ಮತ್ತು ಬ್ಯಾಡಗಿ ವ್ಯಾಪ್ತಿಯಲ್ಲಿ ಭಾರಿ ಮಳೆಯಾಗುವ ಸಾಧ್ಯತೆಯಿದೆ. ಔಷಧ ಸಿಂಪಡಣೆಯನ್ನು ನಾಳೆಗೆ ಮುಂದೂಡಿ.',
-        audioKannadaUrl: null
-      },
-      {
-        id: 'alert_pest_1',
-        type: 'pest',
-        severity: 'warning',
-        timeAgoEn: '3 hours ago',
-        timeAgoKn: '3 ಗಂಟೆಗಳ ಹಿಂದೆ',
-        titleEn: 'Rice Blast Cluster Reported in Byadgi / Hirekerur Paddy Belt',
-        titleKn: 'ಬ್ಯಾಡಗಿ / ಹಿರೇಕೆರೂರು ಭತ್ತದ ಬೆಲ್ಟ್‌ನಲ್ಲಿ ಬೆಂಕಿ ರೋಗದ ಹರಡುವಿಕೆ',
-        bodyEn:
-          'UAS agronomists report humid microclimates accelerating blast sporulation on susceptible BPT-5204 nursery beds.',
-        bodyKn: 'ಬಿಪಿಟಿ-5204 ಸಸಿಮಡಿಗಳಲ್ಲಿ ಬೆಂಕಿ ರೋಗ ಹರಡುವ ಸಾಧ್ಯತೆ ಹೆಚ್ಚಿದೆ. ಬೆಳೆ ಪರೀಕ್ಷಿಸಿ.',
-        audioKannadaUrl: null
-      }
-    ]);
-  });
-
-  app.get('/api/ops/stats', (req: Request, res: Response) => {
+  // Helper to build ops telemetry snapshot
+  function buildOpsTelemetrySnapshot() {
     const avgLatency =
       opsTelemetry.latencies.length > 0
         ? Math.round(opsTelemetry.latencies.reduce((a, b) => a + b, 0) / opsTelemetry.latencies.length)
@@ -1484,8 +1446,7 @@ Rules:
       opsTelemetry.geminiCallsToday > 0
         ? Math.round((opsTelemetry.cacheHits / opsTelemetry.geminiCallsToday) * 100)
         : 0;
-
-    return res.json({
+    return {
       geminiCallsToday: opsTelemetry.geminiCallsToday,
       cacheHitRatePct: cacheRate,
       averageLatencyMs: avgLatency,
@@ -1495,40 +1456,529 @@ Rules:
       visionModel: opsTelemetry.visionModel,
       fallbackModel: sanitizeModel(process.env.GEMINI_MODEL_FALLBACK, 'gemini-3.5-flash-lite'),
       lastErrors: opsTelemetry.lastErrors.slice(0, 10),
+      db: gateway.getDbHealth(),
       serverTime: new Date().toISOString()
+    };
+  }
+
+  // Persist periodic opsTelemetry snapshots (unref'd so tests/CLI exit cleanly)
+  const statsIntervalMs = Number(process.env.OPS_STATS_PERSIST_INTERVAL_MS || 5 * 60 * 1000);
+  if (statsIntervalMs > 0 && isDirectExecution) {
+    const timer = setInterval(() => {
+      const snap = buildOpsTelemetrySnapshot();
+      void gateway.store
+        .recordApiStats({
+          timestamp: snap.serverTime,
+          geminiCallsToday: snap.geminiCallsToday,
+          cacheHitRatePct: snap.cacheHitRatePct,
+          averageLatencyMs: snap.averageLatencyMs,
+          liveModel: snap.liveModel,
+          planningModel: snap.planningModel,
+          visionModel: snap.visionModel,
+          fallbackModel: snap.fallbackModel,
+          lastErrors: snap.lastErrors,
+          dbHealth: snap.db
+        })
+        .catch(() => {});
+    }, statsIntervalMs);
+    if (typeof timer.unref === 'function') timer.unref();
+  }
+
+  // -------------------------------------------------------------
+  // 7. Mandi Discovery, Historical Trends & Alerts Endpoints
+  // -------------------------------------------------------------
+  const mandiQueryCache = new Map<string, { expiresAt: number; payload: any }>();
+  const MANDI_CACHE_TTL_MS = Number(process.env.MANDI_QUERY_CACHE_TTL_MS || 60_000);
+  const mandiRateWindows = new Map<string, number[]>();
+  const MAX_MANDI_REQ_PER_MIN = Number(process.env.MANDI_RATE_LIMIT_PER_MIN || 120);
+
+  function mandiRateLimit(req: Request, res: Response, next: NextFunction) {
+    const key = req.ip || 'anon';
+    const now = Date.now();
+    const recent = (mandiRateWindows.get(key) || []).filter(ts => now - ts < 60_000);
+    if (recent.length >= MAX_MANDI_REQ_PER_MIN) {
+      return res.status(429).json({ error: 'Too many market requests. Please wait a moment and retry.' });
+    }
+    recent.push(now);
+    mandiRateWindows.set(key, recent);
+    next();
+  }
+
+  function readFileCacheMandi(): { snapshot: any | null; records: NormalizedHistoricalRecord[] } {
+    if (!fs.existsSync(DEMO_STORE_FILE)) return { snapshot: null, records: [] };
+    try {
+      const data = JSON.parse(fs.readFileSync(DEMO_STORE_FILE, 'utf8'));
+      const records: NormalizedHistoricalRecord[] = [];
+      for (const raw of Object.values(data?.prices || {})) {
+        const coerced = coerceHistoricalRecord(raw);
+        if (coerced) records.push(coerced);
+      }
+      return { snapshot: data, records };
+    } catch {
+      return { snapshot: null, records: [] };
+    }
+  }
+
+  async function loadMandiDataset(filter?: {
+    marketId?: string;
+    startDate?: string;
+    endDate?: string;
+  }): Promise<{
+    snapshot: any | null;
+    records: NormalizedHistoricalRecord[];
+    origin: 'db_live' | 'file_cache' | 'none';
+  }> {
+    let dbSnapshot: any | null = null;
+    let dbRecords: NormalizedHistoricalRecord[] = [];
+    try {
+      const [snap, rawPrices] = await Promise.all([
+        gateway.store.getMandiLatest(),
+        gateway.store.listMandiPrices({
+          marketId: filter?.marketId,
+          startDate: filter?.startDate,
+          endDate: filter?.endDate,
+          limit: 1000
+        })
+      ]);
+      dbSnapshot = snap;
+      for (const r of rawPrices || []) {
+        const coerced = coerceHistoricalRecord(r);
+        if (coerced) dbRecords.push(coerced);
+      }
+      if ((dbSnapshot?.latest && Object.keys(dbSnapshot.latest).length > 0) || dbRecords.length > 0) {
+        return { snapshot: dbSnapshot, records: dbRecords, origin: 'db_live' };
+      }
+    } catch (err: any) {
+      console.warn(`[MANDI] DB read fallback to local cache: ${scrubSensitiveMessage(err?.message)}`);
+    }
+
+    const fileCache = readFileCacheMandi();
+    if (fileCache.snapshot || fileCache.records.length > 0) {
+      let recs = fileCache.records;
+      if (filter?.marketId) {
+        recs = recs.filter(r => r.marketId === filter.marketId);
+      }
+      if (filter?.startDate) {
+        recs = recs.filter(r => r.date >= filter.startDate!);
+      }
+      if (filter?.endDate) {
+        recs = recs.filter(r => r.date <= filter.endDate!);
+      }
+      return { snapshot: fileCache.snapshot, records: recs, origin: 'file_cache' };
+    }
+    return { snapshot: null, records: [], origin: 'none' };
+  }
+
+  app.get('/api/mandi/locations', mandiRateLimit, (_req: Request, res: Response) => {
+    const districtsMap = new Map<string, { district: string; districtKn: string; taluks: Map<string, { taluk: string; talukKn: string; villages: Array<{ village: string; villageKn?: string; lat: number; lng: number }> }> }>();
+    for (const a of AREA_LOCATION_REGISTRY) {
+      if (!districtsMap.has(a.district)) {
+        districtsMap.set(a.district, { district: a.district, districtKn: a.districtKn, taluks: new Map() });
+      }
+      const d = districtsMap.get(a.district)!;
+      if (!d.taluks.has(a.taluk)) {
+        d.taluks.set(a.taluk, { taluk: a.taluk, talukKn: a.talukKn, villages: [] });
+      }
+      if (a.village) {
+        d.taluks.get(a.taluk)!.villages.push({ village: a.village, villageKn: a.villageKn, lat: a.lat, lng: a.lng });
+      }
+    }
+    return res.json({
+      coordinateSource: 'OpenStreetMap / GeoNames WGS84 reference coordinates',
+      distanceMethod: 'Haversine great-circle straight-line distance (km)',
+      districts: Array.from(districtsMap.values()).map(d => ({
+        district: d.district,
+        districtKn: d.districtKn,
+        taluks: Array.from(d.taluks.values())
+      })),
+      areas: AREA_LOCATION_REGISTRY,
+      markets: MARKET_LOCATION_REGISTRY
     });
   });
 
+  app.get('/api/mandi/nearby', mandiRateLimit, async (req: Request, res: Response) => {
+    try {
+      const rawRadius = req.query.radiusKm !== undefined ? Number(req.query.radiusKm) : 75;
+      if (!Number.isFinite(rawRadius) || rawRadius < 5 || rawRadius > 500) {
+        return res.status(400).json({ error: 'radiusKm must be a number between 5 and 500.' });
+      }
+      const radiusKm = Math.round(rawRadius);
+      const refresh = String(req.query.refresh || '').toLowerCase() === 'true';
+
+      let centerLat: number | null = null;
+      let centerLng: number | null = null;
+      let centerLabel = '';
+      let centerMode: 'gps' | 'manual' = 'manual';
+
+      if (req.query.lat !== undefined || req.query.lng !== undefined) {
+        const lat = Number(req.query.lat);
+        const lng = Number(req.query.lng);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+          return res.status(400).json({ error: 'Valid lat (-90..90) and lng (-180..180) coordinates are required.' });
+        }
+        centerLat = lat;
+        centerLng = lng;
+        centerMode = 'gps';
+        centerLabel = `Device Location (${lat.toFixed(3)}, ${lng.toFixed(3)})`;
+      } else {
+        const district = String(req.query.district || '').trim();
+        const taluk = String(req.query.taluk || '').trim();
+        const village = String(req.query.village || '').trim();
+        if (!district && !taluk && !village) {
+          return res.status(400).json({
+            error: 'Provide either device coordinates (lat, lng) or a manual location (district, taluk, or village).'
+          });
+        }
+        const resolved = resolveAreaCoordinates({ district, taluk, village });
+        if (!resolved) {
+          return res.status(404).json({
+            error: 'Coordinates unavailable for the selected area. Choose a supported district, taluk, or village.',
+            code: 'LOCATION_COORDINATES_UNAVAILABLE'
+          });
+        }
+        centerLat = resolved.lat;
+        centerLng = resolved.lng;
+        centerMode = 'manual';
+        centerLabel = [resolved.village, resolved.taluk, resolved.district].filter(Boolean).join(', ');
+      }
+
+      const cacheKey = `nearby:${centerMode}:${centerLat.toFixed(3)}:${centerLng.toFixed(3)}:${radiusKm}`;
+      const cached = mandiQueryCache.get(cacheKey);
+      if (!refresh && cached && cached.expiresAt > Date.now()) {
+        return res.json({ ...cached.payload, cacheHit: true });
+      }
+
+      const dataset = await loadMandiDataset();
+      const payload = buildNearbyMarketsResponse({
+        centerLat,
+        centerLng,
+        centerLabel,
+        centerMode,
+        radiusKm,
+        registry: MARKET_LOCATION_REGISTRY,
+        snapshot: dataset.snapshot,
+        historicalRecords: dataset.records,
+        origin: dataset.origin
+      });
+
+      mandiQueryCache.set(cacheKey, { expiresAt: Date.now() + MANDI_CACHE_TTL_MS, payload });
+      return res.json({ ...payload, cacheHit: false });
+    } catch (err: any) {
+      return res.status(503).json({
+        error: 'Unable to load nearby APMC markets.',
+        details: scrubSensitiveMessage(err?.message)
+      });
+    }
+  });
+
+  app.get('/api/mandi/markets/:marketId/trends', mandiRateLimit, async (req: Request, res: Response) => {
+    try {
+      const market = resolveMarketLocation(req.params.marketId);
+      if (!market) {
+        return res.status(404).json({
+          error: `Unknown APMC market '${req.params.marketId}'.`,
+          code: 'MARKET_NOT_FOUND'
+        });
+      }
+
+      const rawStart = req.query.startDate ? String(req.query.startDate).trim() : '';
+      const rawEnd = req.query.endDate ? String(req.query.endDate).trim() : '';
+      const rawDays = req.query.days ? String(req.query.days).trim() : '';
+
+      let startDate: string | null = null;
+      let endDate: string | null = null;
+
+      if (rawStart && !/^\d{4}-\d{2}-\d{2}$/.test(rawStart)) {
+        return res.status(400).json({ error: 'startDate must be YYYY-MM-DD.' });
+      }
+      if (rawEnd && !/^\d{4}-\d{2}-\d{2}$/.test(rawEnd)) {
+        return res.status(400).json({ error: 'endDate must be YYYY-MM-DD.' });
+      }
+
+      if (rawStart || rawEnd) {
+        startDate = rawStart || null;
+        endDate = rawEnd || null;
+      } else if (rawDays && rawDays.toLowerCase() !== 'all') {
+        const days = Number(rawDays);
+        if (!Number.isFinite(days) || days < 1 || days > 3650) {
+          return res.status(400).json({ error: 'days must be a positive number (1..3650) or "all".' });
+        }
+        const now = new Date();
+        endDate = now.toISOString().split('T')[0];
+        const start = new Date(now.getTime() - days * 86_400_000);
+        startDate = start.toISOString().split('T')[0];
+      }
+
+      const dataset = await loadMandiDataset({
+        marketId: market.marketId,
+        startDate: startDate || undefined,
+        endDate: endDate || undefined
+      });
+
+      // Also include matching entries from latest snapshot if missing from historical query
+      const combined = [...dataset.records];
+      if (dataset.snapshot?.latest) {
+        for (const raw of Object.values(dataset.snapshot.latest)) {
+          const c = coerceHistoricalRecord(raw);
+          if (c && c.marketId === market.marketId) {
+            combined.push(c);
+          }
+        }
+      }
+
+      const result = computeMarketCropTrends({
+        market,
+        startDate,
+        endDate,
+        records: combined,
+        lastUpdatedAt: dataset.snapshot?.meta?.lastRunAt || null,
+        origin: dataset.origin,
+        metaMode: dataset.snapshot?.meta?.mode || null
+      });
+
+      return res.json(result);
+    } catch (err: any) {
+      return res.status(503).json({
+        error: 'Unable to load crop and arrival trends for this market.',
+        details: scrubSensitiveMessage(err?.message)
+      });
+    }
+  });
+
+  app.get('/api/mandi/latest', async (_req: Request, res: Response) => {
+    try {
+      const dbSnapshot = await gateway.store.getMandiLatest();
+      if (dbSnapshot && dbSnapshot.latest && Object.keys(dbSnapshot.latest).length > 0) {
+        const latestDates = Object.values(dbSnapshot.latest)
+          .map((x: any) => String(x?.date || ''))
+          .filter(Boolean)
+          .sort();
+        const freshness = classifyFreshness({
+          latestObservationDate: latestDates[latestDates.length - 1] || null,
+          lastUpdatedAt: dbSnapshot.meta?.lastRunAt || null,
+          origin: 'db_live',
+          metaMode: dbSnapshot.meta?.mode || null
+        });
+        return res.json({ ...dbSnapshot, freshness });
+      }
+    } catch (err: any) {
+      console.warn(`[MANDI] DB read fallback to local cache: ${scrubSensitiveMessage(err?.message)}`);
+    }
+
+    if (fs.existsSync(DEMO_STORE_FILE)) {
+      try {
+        const data = JSON.parse(fs.readFileSync(DEMO_STORE_FILE, 'utf8'));
+        const latestDates = Object.values(data?.latest || {})
+          .map((x: any) => String(x?.date || ''))
+          .filter(Boolean)
+          .sort();
+        const freshness = classifyFreshness({
+          latestObservationDate: latestDates[latestDates.length - 1] || null,
+          lastUpdatedAt: data?.meta?.lastRunAt || null,
+          origin: 'file_cache',
+          metaMode: data?.meta?.mode || 'replay'
+        });
+        return res.json({ ...data, freshness });
+      } catch {
+        // Fallback below
+      }
+    }
+    return res.json({
+      latest: {},
+      meta: {
+        lastRunAt: null,
+        status: 'unavailable',
+        mode: 'unavailable',
+        source: 'Unavailable',
+        rows: 0,
+        marketsReporting: 0
+      },
+      freshness: classifyFreshness({ latestObservationDate: null, lastUpdatedAt: null, origin: 'none' }),
+      logs: []
+    });
+  });
+
+  app.get('/api/alerts/:district', async (req: Request, res: Response) => {
+    const district = req.params.district || 'Haveri';
+    try {
+      const dbAlerts = await gateway.store.listAlerts(district);
+      if (dbAlerts && dbAlerts.length > 0) {
+        return res.json(dbAlerts);
+      }
+    } catch (err: any) {
+      console.warn(`[ALERTS] DB read fallback to default alerts: ${scrubSensitiveMessage(err?.message)}`);
+    }
+    return res.json(buildDefaultAlerts(district));
+  });
+
+  app.get('/api/ops/stats', async (_req: Request, res: Response) => {
+    const snap = buildOpsTelemetrySnapshot();
+    if (gateway.mongoConfigured) {
+      const mongoPing = await pingMongo();
+      snap.db.mongo.connected = mongoPing.connected;
+    }
+    void gateway.store
+      .recordApiStats({
+        timestamp: snap.serverTime,
+        geminiCallsToday: snap.geminiCallsToday,
+        cacheHitRatePct: snap.cacheHitRatePct,
+        averageLatencyMs: snap.averageLatencyMs,
+        liveModel: snap.liveModel,
+        planningModel: snap.planningModel,
+        visionModel: snap.visionModel,
+        fallbackModel: snap.fallbackModel,
+        lastErrors: snap.lastErrors,
+        dbHealth: snap.db
+      })
+      .catch(() => {});
+    return res.json(snap);
+  });
+
   // -------------------------------------------------------------
-  // 10. User Data Export & Privacy Wipe
+  // 10b. Android App Release Metadata & FCM Opt-In Notifications
+  // -------------------------------------------------------------
+  app.get('/api/app-release/latest', async (req: Request, res: Response) => {
+    try {
+      const refresh = String(req.query.refresh || '').toLowerCase() === 'true';
+      const latest = await releaseService.getLatestRelease(refresh);
+
+      const rawCode = req.query.currentVersionCode;
+      const rawName = req.query.currentVersionName;
+      const rawSdk = req.query.deviceSdk;
+      if (rawCode !== undefined) {
+        const currentVersionCode = Number(rawCode);
+        const currentVersionName = String(rawName || '0.0.0');
+        const deviceSdk = rawSdk !== undefined ? Number(rawSdk) : undefined;
+        const evaluation = evaluateUpdateAvailability({
+          currentVersionCode: Number.isFinite(currentVersionCode) ? currentVersionCode : 0,
+          currentVersionName,
+          deviceSdk: deviceSdk !== undefined && Number.isFinite(deviceSdk) ? deviceSdk : undefined,
+          latestRelease: latest
+        });
+        return res.json({ latest, updateEvaluation: evaluation });
+      }
+
+      if (!latest) {
+        return res.status(404).json({
+          error: 'No published app release metadata available yet.',
+          latest: null
+        });
+      }
+      return res.json(latest);
+    } catch (err: any) {
+      return res.status(503).json({
+        error: 'Unable to fetch release metadata.',
+        details: scrubSensitiveMessage(err?.message)
+      });
+    }
+  });
+
+  app.post('/api/app-release/notifications/register', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const uid = req.actor!.uid;
+      const { token, optedIn, appVersionCode, platform } = req.body || {};
+      const record = await releaseService.registerNotificationToken({
+        uid,
+        token: String(token || ''),
+        optedIn: Boolean(optedIn),
+        appVersionCode: typeof appVersionCode === 'number' ? appVersionCode : undefined,
+        platform: platform === 'web' ? 'web' : 'android'
+      });
+      return res.json({ status: 'REGISTERED', topic: record.topic, optedIn: record.optedIn });
+    } catch (err: any) {
+      return res.status(400).json({ error: scrubSensitiveMessage(err?.message) });
+    }
+  });
+
+  app.delete('/api/app-release/notifications/token', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const uid = req.actor!.uid;
+      const token = req.query.token ? String(req.query.token) : req.body?.token ? String(req.body.token) : undefined;
+      const deletedCount = await releaseService.optOutAndDeleteToken(uid, token);
+      return res.json({ status: 'OPTED_OUT', deletedCount });
+    } catch (err: any) {
+      return res.status(500).json({ error: scrubSensitiveMessage(err?.message) });
+    }
+  });
+
+  app.post(
+    '/api/admin/app-release/publish',
+    authMiddleware,
+    requirePermission('ADMIN'),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const parsed = ReleaseMetadataSchema.safeParse(req.body);
+        if (!parsed.success) {
+          return res.status(400).json({
+            error: 'Invalid release metadata payload',
+            details: parsed.error.issues.map(i => `${i.path.join('.')}: ${i.message}`)
+          });
+        }
+        const saved = await releaseService.publishRelease(parsed.data);
+        const notify = req.body?.sendNotification === true;
+        const notification = notify
+          ? await releaseService.notifyOptedInUsers(saved, { dryRun: req.body?.dryRun !== false })
+          : null;
+        return res.json({ status: 'PUBLISHED', release: saved, notification });
+      } catch (err: any) {
+        return res.status(400).json({ error: scrubSensitiveMessage(err?.message) });
+      }
+    }
+  );
+
+  // -------------------------------------------------------------
+  // 10. User Data Export & Privacy Wipe (All Collections Across Both DBs)
   // -------------------------------------------------------------
   app.get('/api/user/export', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
-    const uid = req.actor!.uid;
-    const diagnoses = await gateway.store.listDiagnoses(uid, 100);
-    return res.json({
-      exportedAt: new Date().toISOString(),
-      uid,
-      diagnoses,
-      privacyCommitment: 'Tree of Life stores image SHA-256 digests and deletes private scan payloads on request.'
-    });
+    try {
+      const uid = req.actor!.uid;
+      const exportBundle = await gateway.store.exportUserData(uid);
+      return res.json({
+        exportedAt: new Date().toISOString(),
+        uid,
+        ...exportBundle,
+        privacyCommitment: 'Tree of Life stores image SHA-256 digests and deletes private scan payloads on request.'
+      });
+    } catch (err: any) {
+      return res.status(500).json({ error: scrubSensitiveMessage(err.message) });
+    }
   });
 
   app.delete('/api/user/delete', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
-    const uid = req.actor!.uid;
-    const deletedCount = await gateway.store.deleteUserDiagnoses(uid);
-    return res.json({
-      status: 'DELETED',
-      deletedDiagnosesCount: deletedCount,
-      message: 'All stored diagnosis logs and follow-ups for this user have been deleted.'
-    });
+    try {
+      const uid = req.actor!.uid;
+      const deletedCounts = await gateway.store.deleteAllUserData(uid);
+      return res.json({
+        status: 'DELETED',
+        deletedDiagnosesCount: deletedCounts.diagnoses || 0,
+        deletedCounts,
+        message: 'All stored user profile, farm plans, inventory, diagnoses, follow-ups, and idempotency records have been deleted.'
+      });
+    } catch (err: any) {
+      return res.status(500).json({ error: scrubSensitiveMessage(err.message) });
+    }
   });
 
-  app.get(['/', '/api/health'], (_req: Request, res: Response) => {
+  app.get(['/', '/api/health'], async (_req: Request, res: Response) => {
+    const dbHealth = gateway.getDbHealth();
+    if (gateway.mongoConfigured) {
+      const mongoPing = await pingMongo();
+      dbHealth.mongo.connected = mongoPing.connected;
+    }
     return res.json({
       service: 'Tree of Life Krishi Backend',
       status: 'ok',
       webClientUrl: 'http://localhost:3000',
-      endpoints: ['/api/health', '/api/mandi/latest', '/api/reference/all', '/api/diagnose', '/api/ops/stats'],
+      db: dbHealth,
+      endpoints: [
+        '/api/health',
+        '/api/mandi/latest',
+        '/api/alerts/Haveri',
+        '/api/reference/all',
+        '/api/diagnose',
+        '/api/ops/stats',
+        '/api/user/export'
+      ],
       serverTime: new Date().toISOString()
     });
   });
@@ -1566,9 +2016,27 @@ const isDirectExecution =
 
 if (isDirectExecution) {
   const PORT = resolveServerPort(process.env);
+  const dbCfg = resolveDbConfig(process.env);
+  if (dbCfg.mongoUri && (dbCfg.mode === 'mongo' || dbCfg.mode === 'dual')) {
+    void connectMongo(dbCfg.mongoUri, dbCfg.mongoDbName).catch(() => {
+      // Logged inside connectMongo; server continues cleanly with Firestore / degraded mode
+    });
+  }
   const app = createApp();
   const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`[API SERVER] Tree of Life Krishi Backend running on http://localhost:${PORT}`);
+    console.log(`[DB CONFIG] mode=${dbCfg.mode} primaryRead=${dbCfg.primaryRead} strict=${dbCfg.dualWriteStrict}`);
+  });
+  const shutdown = async () => {
+    server.close();
+    await closeMongo();
+    process.exit(0);
+  };
+  process.once('SIGINT', () => {
+    void shutdown();
+  });
+  process.once('SIGTERM', () => {
+    void shutdown();
   });
   server.on('error', (err: NodeJS.ErrnoException) => {
     if (err.code === 'EADDRINUSE') {

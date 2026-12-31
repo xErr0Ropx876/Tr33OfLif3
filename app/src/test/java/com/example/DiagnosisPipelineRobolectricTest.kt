@@ -10,6 +10,7 @@ import com.example.data.local.PendingScanEntity
 import com.example.data.local.QueuedImageRef
 import com.example.data.local.SyncStatus
 import com.example.data.network.ApiService
+import com.example.data.network.AppReleaseCheckResponseDto
 import com.example.data.network.DiagnoseRequestDto
 import com.example.data.network.DiagnosisDetailDto
 import com.example.data.network.DiagnosisHistoryResponseDto
@@ -23,6 +24,13 @@ import com.example.data.network.ExpertVerdictRequestDto
 import com.example.data.network.ExpertVerdictResponseDto
 import com.example.data.network.FollowUpRequestDto
 import com.example.data.network.FollowUpResponseDto
+import com.example.data.network.MandiLatestResponseDto
+import com.example.data.network.MandiLocationsResponseDto
+import com.example.data.network.MarketTrendsResponseDto
+import com.example.data.network.NearbyMarketsResponseDto
+import com.example.data.network.NotificationOptOutResponseDto
+import com.example.data.network.NotificationRegisterRequestDto
+import com.example.data.network.NotificationRegisterResponseDto
 import com.example.data.network.OcrSeedTagRequestDto
 import com.example.data.network.OcrSeedTagResponseDto
 import com.example.data.network.ReferenceAllResponseDto
@@ -85,6 +93,35 @@ private class FakeApiService(
         ExpertSubmitResponseDto("ENQUEUED", ExpertCaseDto(id = "CASE-1", crop = request.crop))
     override suspend fun submitExpertVerdict(request: ExpertVerdictRequestDto) =
         ExpertVerdictResponseDto("VERIFIED", ExpertCaseDto(id = request.caseId, crop = "paddy", status = "verified"))
+
+    override suspend fun getMandiLatest() = MandiLatestResponseDto()
+    override suspend fun getMandiLocations() = MandiLocationsResponseDto()
+    override suspend fun getNearbyMarkets(
+        lat: Double?,
+        lng: Double?,
+        district: String?,
+        taluk: String?,
+        village: String?,
+        radiusKm: Int,
+        refresh: Boolean
+    ) = NearbyMarketsResponseDto()
+    override suspend fun getMarketTrends(
+        marketId: String,
+        days: String?,
+        startDate: String?,
+        endDate: String?
+    ) = MarketTrendsResponseDto()
+    override suspend fun getLatestAppRelease(
+        url: String,
+        currentVersionCode: Int,
+        currentVersionName: String,
+        deviceSdk: Int,
+        refresh: Boolean
+    ) = AppReleaseCheckResponseDto()
+    override suspend fun registerNotificationToken(request: NotificationRegisterRequestDto) =
+        NotificationRegisterResponseDto(status = "REGISTERED", topic = "app_releases", optedIn = request.optedIn)
+    override suspend fun deleteNotificationToken(token: String?) =
+        NotificationOptOutResponseDto(status = "OPTED_OUT", deletedCount = 0)
 }
 
 @RunWith(RobolectricTestRunner::class)

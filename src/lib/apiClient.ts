@@ -192,3 +192,37 @@ export const planApi = {
   recordActual: (body: unknown, idempotencyKey: string) =>
     apiRequest('/api/plan/actuals', { method: 'POST', body, idempotencyKey })
 };
+
+export const mandiApi = {
+  getLocations: () => apiRequest('/api/mandi/locations'),
+  getNearbyMarkets: (params: {
+    lat?: number;
+    lng?: number;
+    district?: string;
+    taluk?: string;
+    village?: string;
+    radiusKm: number;
+    refresh?: boolean;
+  }) => {
+    const qs = new URLSearchParams();
+    if (params.lat !== undefined && params.lng !== undefined) {
+      qs.set('lat', String(params.lat));
+      qs.set('lng', String(params.lng));
+    } else {
+      if (params.district) qs.set('district', params.district);
+      if (params.taluk) qs.set('taluk', params.taluk);
+      if (params.village) qs.set('village', params.village);
+    }
+    qs.set('radiusKm', String(params.radiusKm));
+    if (params.refresh) qs.set('refresh', 'true');
+    return apiRequest(`/api/mandi/nearby?${qs.toString()}`);
+  },
+  getMarketTrends: (marketId: string, params: { days?: string; startDate?: string; endDate?: string }) => {
+    const qs = new URLSearchParams();
+    if (params.startDate) qs.set('startDate', params.startDate);
+    if (params.endDate) qs.set('endDate', params.endDate);
+    if (params.days && !params.startDate && !params.endDate) qs.set('days', params.days);
+    const q = qs.toString();
+    return apiRequest(`/api/mandi/markets/${encodeURIComponent(marketId)}/trends${q ? `?${q}` : ''}`);
+  }
+};

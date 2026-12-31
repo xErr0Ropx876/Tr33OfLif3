@@ -15,9 +15,11 @@
 - Four bootstrap treatments (`tricyclazole_75_wp`, `pseudomonas_fluorescens`, `azoxystrobin_23_sc`, `neem_oil_1500_ppm`) preserve existing IDs and complete safety metadata; additional multi-crop candidates remain `UNVERIFIED_CANDIDATE` until approved by an authorized `TREATMENT_APPROVER` or `ADMIN` via `/api/admin/treatments/:id/verify`.
 - `EXPERT_REVIEW` permits clinical case review (`/api/expert/verdict`) but cannot promote global treatment records (`403 Forbidden`).
 
-## 4. APMC Freshness & Economic Disclaimers
+## 4. APMC Freshness, Nearby Discovery & Economic Disclaimers
 - Treatment expenditure scales deterministically by user acreage using registry prices (`pricePerAcre`).
 - `cropValueAtRiskTotal`, `potentialValueProtectedTotal`, and `estimatedNetSavingsTotal` require fresh APMC price data (`<= 48h` for daily APMC) and documented local trial protection evidence; missing or stale inputs yield `UNAVAILABLE` (`null`). No outcomes are guaranteed.
+- Nearby APMC discovery uses verified WGS84 coordinates in `server/src/market-registry.ts` (OpenStreetMap / GeoNames reference centroids) and Haversine straight-line distance estimates. Unmatched upstream market names are excluded from distance ranking rather than assigned synthetic coordinates.
+- Missing arrival quantities (notably from Agmarknet resource `35985678-0d79-46b4-9ed6-6f13308a1d24`) are stored and surfaced as `null` (`No arrival data available`), distinct from a true reported `0`. Historical crop trends are strictly descriptive observations and never forecasts. See `docs/MARKET_DISCOVERY_AND_TRENDS.md`.
 
 ## 5. Offline Storage, Privacy & Retention Governance
 - Firestore never stores raw base64 crop photographs; only SHA-256 image digests and metadata are persisted.

@@ -1,7 +1,17 @@
 package com.example.ui.screens
 
+import android.Manifest
 import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import com.example.BuildConfig
+import com.example.data.updates.UpdateAvailabilityStatus
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -40,7 +50,32 @@ fun SettingsScreen(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val signedInAccount by repository.signedInAccount.collectAsState()
+    val updateCheckState by repository.updateCheckState.collectAsState()
+    val updateCheckLoading by repository.updateCheckLoading.collectAsState()
+    val releaseNotificationsOptIn by repository.releaseNotificationsOptIn.collectAsState()
+    val releaseNotificationStatus by repository.releaseNotificationStatus.collectAsState()
     var selectedLanguage by remember { mutableStateOf(if (isKannada) "Kannada" else "English") }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            repository.setReleaseNotificationsOptIn(true)
+        } else {
+            repository.setReleaseNotificationsOptIn(false)
+            Toast.makeText(
+                context,
+                if (isKannada) "ಅಧಿಸೂಚನೆ ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ — ಆ್ಯಪ್‌ನಲ್ಲಿ ಅಪ್‌ಡೇಟ್ ಪರಿಶೀಲನೆ ಲಭ್ಯವಿರುತ್ತದೆ."
+                else "Notification permission denied — in-app update notices remain active.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    // Check once when Settings / About is opened
+    LaunchedEffect(Unit) {
+        repository.checkForAppUpdate(forceRefresh = false)
+    }
 
     var alertWeather by remember { mutableStateOf(true) }
     var alertPrice by remember { mutableStateOf(true) }
@@ -496,6 +531,199 @@ fun SettingsScreen(
             }
         }
 
+        // Window: APP_UPDATES_&_ABOUT.SYS
+        val updateBadgeText = when (updateCheckState?.status) {
+            UpdateAvailabilityStatus.UPDATE_AVAILABLE -> "UPDATE"
+            UpdateAvailabilityStatus.UP_TO_DATE -> "CURRENT"
+            UpdateAvailabilityStatus.UNSUPPORTED_DEVICE -> "INCOMPATIBLE"
+            else -> if (updateCheckLoading) "CHECKING" else "OFFLINE"
+        }
+        val updateBadgeColor = when (updateCheckState?.status) {
+            UpdateAvailabilityStatus.UPDATE_AVAILABLE -> TolPink
+            UpdateAvailabilityStatus.UP_TO_DATE -> TolMint
+            else -> TolButter
+        }
+        RetroWindow(
+            title = "APP_UPDATES_&_ABOUT.SYS",
+            badgeText = updateBadgeText,
+            badgeColor = updateBadgeColor,
+            headerColor = TolMint
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(
+                            text = if (isKannada) "ಸ್ಥಾಪಿಸಲಾದ ಆವೃತ್ತಿ" else "INSTALLED VERSION",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = TolInk
+                        )
+                        Text(
+                            text = "v${BuildConfig.VERSION_NAME} (code ${BuildConfig.VERSION_CODE})",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .background(TolButter, RoundedCornerShape(3.dp))
+                            .border(1.dp, TolInk, RoundedCornerShape(3.dp))
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = "GITHUB RELEASES",
+                            fontSize = 8.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TolInk
+                        )
+                    }
+                }
+
+                val eval = updateCheckState
+                if (eval != null) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                if (eval.status == UpdateAvailabilityStatus.UPDATE_AVAILABLE) TolPeach else MaterialTheme.colorScheme.background,
+                                RoundedCornerShape(4.dp)
+                            )
+                            .border(1.dp, TolInk, RoundedCornerShape(4.dp))
+                            .padding(8.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = eval.message,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TolInk
+                            )
+                            val rel = eval.latestRelease
+                            if (rel != null && rel.releaseDate.isNotBlank()) {
+                                Text(
+                                    text = "Latest: ${rel.tagName} (${rel.releaseDate.take(10)})",
+                                    fontSize = 9.sp,
+                                    color = TolInk.copy(alpha = 0.75f)
+                                )
+                            }
+                            if (rel != null && eval.status == UpdateAvailabilityStatus.UPDATE_AVAILABLE && rel.releaseNotes.isNotBlank()) {
+                                Text(
+                                    text = rel.releaseNotes.take(220),
+                                    fontSize = 10.sp,
+                                    color = TolInk.copy(alpha = 0.85f)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    RetroButton(
+                        text = if (updateCheckLoading)
+                            (if (isKannada) "ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ..." else "Checking...")
+                        else
+                            (if (isKannada) "ಅಪ್‌ಡೇಟ್ ಪರಿಶೀಲಿಸಿ" else "Check for Updates"),
+                        onClick = { repository.checkForAppUpdate(forceRefresh = true) },
+                        backgroundColor = TolButter,
+                        leadingIcon = Icons.Default.SystemUpdate,
+                        modifier = Modifier.weight(1f),
+                        testTag = "settings_check_update_btn"
+                    )
+                }
+
+                val releaseTargetUrl = eval?.latestRelease?.releasePageUrl ?: BuildConfig.GITHUB_RELEASES_URL
+                RetroButton(
+                    text = if (isKannada) "GitHub Releases ನಿಂದ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ" else "Open GitHub Releases Page",
+                    onClick = {
+                        val openIntent = Intent(Intent.ACTION_VIEW, Uri.parse(releaseTargetUrl))
+                        runCatching { context.startActivity(openIntent) }.onFailure {
+                            Toast.makeText(context, "Could not open browser", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    backgroundColor = if (eval?.status == UpdateAvailabilityStatus.UPDATE_AVAILABLE) TolMint else Color.White,
+                    leadingIcon = Icons.Default.OpenInBrowser,
+                    modifier = Modifier.fillMaxWidth(),
+                    testTag = "settings_open_release_btn"
+                )
+
+                Text(
+                    text = if (isKannada)
+                        "ಸೂಚನೆ: GitHub APK ಸ್ಥಾಪಿಸಲು Android 'ಅಜ್ಞಾತ ಆ್ಯಪ್‌ಗಳನ್ನು ಸ್ಥಾಪಿಸಿ' ಅನುಮತಿಯನ್ನು ಕೇಳಬಹುದು. ಇದು ಸ್ವಯಂಚಾಲಿತ Google Play ಅಪ್‌ಡೇಟ್ ಅಲ್ಲ."
+                    else
+                        "Note: Installing an APK from GitHub Releases requires user action and may prompt Android to allow 'Install unknown apps'. It is not an automatic Google Play update.",
+                    fontSize = 9.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                )
+
+                Divider(color = TolInk.copy(alpha = 0.2f))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                        Text(
+                            text = if (isKannada) "ಹೊಸ ಆವೃತ್ತಿಯ ಅಧಿಸೂಚನೆಗಳು" else "Notify me of new releases",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = if (isKannada)
+                                "ಆಯ್ಕೆ ಮಾಡಿದರೆ ಮಾತ್ರ FCM ಪುಶ್ ಅಧಿಸೂಚನೆ. ಆ್ಯಪ್‌ನಲ್ಲಿ ಪರಿಶೀಲನೆ ಯಾವಾಗಲೂ ಲಭ್ಯ."
+                            else
+                                "Optional FCM push alert when a new version ships. In-app notice always works as fallback.",
+                            fontSize = 9.sp,
+                            color = Color.Gray
+                        )
+                    }
+                    Switch(
+                        checked = releaseNotificationsOptIn,
+                        onCheckedChange = { wantEnable ->
+                            if (wantEnable &&
+                                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.POST_NOTIFICATIONS
+                                ) != PackageManager.PERMISSION_GRANTED
+                            ) {
+                                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                repository.setReleaseNotificationsOptIn(wantEnable)
+                            }
+                        },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = TolInk,
+                            checkedTrackColor = TolMint,
+                            uncheckedTrackColor = Color.LightGray
+                        )
+                    )
+                }
+
+                if (!releaseNotificationStatus.isNullOrBlank()) {
+                    Text(
+                        text = releaseNotificationStatus ?: "",
+                        fontSize = 9.sp,
+                        color = TolInk.copy(alpha = 0.8f)
+                    )
+                }
+            }
+        }
+
         // Footer Card
         Box(
             modifier = Modifier
@@ -506,7 +734,7 @@ fun SettingsScreen(
             contentAlignment = Alignment.Center
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Tree of Life v1.0.0 - Krishi OS", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TolInk)
+                Text("Tree of Life v${BuildConfig.VERSION_NAME} - Krishi OS", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TolInk)
                 Text("Dedicated to Indian farmers · Davangere & Haveri Cluster", fontSize = 9.sp, color = TolInk.copy(alpha = 0.8f))
             }
         }

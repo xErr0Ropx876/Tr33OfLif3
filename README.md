@@ -88,3 +88,10 @@ npm run dev            # Starts Express API on :3001 and Vite Web PWA on :3000
 - **Web PWA**: Open `http://localhost:3000` in your desktop browser.
 - **Express Backend**: Verify `http://localhost:3001/api/health` or `http://localhost:3001/api/mandi/latest`.
 - **Local Android Emulator**: Debug builds target `http://10.0.2.2:3001/`, which is the Android Emulator's internal loopback to `localhost:3001` on your host machine (never open `10.0.2.2` in a desktop browser). For remote/cloud devices or the AI Studio Streaming Emulator, point `API_BASE_URL` in `app/build.gradle.kts` to a deployed HTTPS backend endpoint.
+
+---
+
+## Additional Documentation
+
+- [Android Release & Update Workflow (GitHub Releases + FCM)](docs/ANDROID_RELEASE_AND_UPDATES.md)
+- [Nearby APMC Market Discovery & Crop/Arrival Trends](docs/MARKET_DISCOVERY_AND_TRENDS.md)
