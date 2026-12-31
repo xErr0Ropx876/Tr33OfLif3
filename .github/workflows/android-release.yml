@@ -122,8 +122,12 @@ jobs:
       - name: Run unit tests & lint check before signing
         shell: bash
         run: |
+          # Override local Windows JDK 17 daemon pin so CI uses JDK 21 (required by Robolectric 4.16.1 SDK 36)
+          rm -f gradle/gradle-daemon-jvm.properties
           gradle :app:testDebugUnitTest \
+            -Dorg.gradle.java.home="$JAVA_HOME" \
             -Dorg.gradle.java.installations.auto-detect=true \
+            -Dorg.gradle.java.installations.paths="$JAVA_HOME" \
             -PAPP_VERSION_CODE="${{ steps.version.outputs.version_code }}" \
             -PAPP_VERSION_NAME="${{ steps.version.outputs.version_name }}" \
             --no-daemon
@@ -139,8 +143,11 @@ jobs:
           RELEASE_METADATA_URL: ${{ vars.RELEASE_METADATA_URL || 'https://api.treeoflife-e1838.web.app/api/app-release/latest' }}
           GITHUB_RELEASES_URL: "https://github.com/${{ github.repository }}/releases/latest"
         run: |
+          rm -f gradle/gradle-daemon-jvm.properties
           gradle :app:assembleRelease :app:bundleRelease \
+            -Dorg.gradle.java.home="$JAVA_HOME" \
             -Dorg.gradle.java.installations.auto-detect=true \
+            -Dorg.gradle.java.installations.paths="$JAVA_HOME" \
             --no-daemon
 
       - name: Verify APK signature, rename artifacts & generate SHA-256 checksums
