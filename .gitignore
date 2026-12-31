@@ -16,10 +16,13 @@
 local.properties
 .env
 debug.keystore
+serviceAccountKey.json
+*serviceAccount*.json
 node_modules
 dist
 .build-outputs
 *.tsbuildinfo
 .aistudio
+.vs/
 
 

@@ -68,8 +68,8 @@ data class VarietyGuessDto(
 
 @JsonClass(generateAdapter = true)
 data class ImageQualityDto(
-    val score: Int,
-    val technicalGrade: String,
+    val score: Double = 0.0,
+    val technicalGrade: String = "MEDIUM",
     val missingAngles: List<String> = emptyList(),
     val issues: List<String> = emptyList()
 )
@@ -164,6 +164,25 @@ data class RejectedTreatmentDto(
 )
 
 @JsonClass(generateAdapter = true)
+data class MetricValueDto(
+    val status: String = "UNAVAILABLE",
+    val amountInr: Double? = null,
+    val reason: String? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class PriceValidationDto(
+    val priceStatus: String = "MISSING",
+    val modalPricePerQuintal: Double? = null,
+    val marketName: String? = null,
+    val priceSource: String? = null,
+    val priceTimestamp: String? = null,
+    val priceUnit: String? = null,
+    val frequency: String? = null,
+    val stalenessReason: String? = null
+)
+
+@JsonClass(generateAdapter = true)
 data class EconomicsAssumptionsDto(
     val acres: Double? = null,
     val expectedYieldQuintalsPerAcre: Double? = null,
@@ -173,7 +192,23 @@ data class EconomicsAssumptionsDto(
 
 @JsonClass(generateAdapter = true)
 data class EconomicsDto(
-    val status: String = "UNAVAILABLE",
+    val acres: Double? = null,
+    val crop: String? = null,
+    val expectedYieldQuintals: Double? = null,
+    val yieldAtRiskPct: Double? = null,
+    val priceValidation: PriceValidationDto? = null,
+    val treatmentExpenditure: MetricValueDto? = null,
+    val estimatedCropValueAtRisk: MetricValueDto? = null,
+    val potentialValueProtected: MetricValueDto? = null,
+    val estimatedNetSavings: MetricValueDto? = null,
+    val modalPricePerQuintal: Double? = null,
+    val yieldAtRiskAmount: Double? = null,
+    val treatmentCostTotal: Double? = null,
+    val netProtectedAmount: Double? = null,
+    val assumptions: List<String> = emptyList(),
+    val nonGuaranteeNotice: String? = null,
+    val calculationFormula: String? = null,
+    val status: String = "AVAILABLE",
     val statusReason: String? = null,
     val priceSource: String? = null,
     val priceTimestamp: String? = null,
@@ -186,9 +221,25 @@ data class EconomicsDto(
     val cropValueAtRiskTotal: Double? = null,
     val potentialValueProtectedTotal: Double? = null,
     val estimatedNetSavingsTotal: Double? = null,
-    val assumptions: EconomicsAssumptionsDto? = null,
     val disclaimer: String? = null
-)
+) {
+    val displayTreatmentCost: Double?
+        get() = totalTreatmentCost ?: treatmentCostTotal ?: treatmentExpenditure?.amountInr
+    val displayCropValueAtRisk: Double?
+        get() = cropValueAtRiskTotal ?: yieldAtRiskAmount ?: estimatedCropValueAtRisk?.amountInr
+    val displayPotentialProtected: Double?
+        get() = potentialValueProtectedTotal ?: potentialValueProtected?.amountInr
+    val displayNetSavings: Double?
+        get() = estimatedNetSavingsTotal ?: netProtectedAmount ?: estimatedNetSavings?.amountInr
+    val displayMarketName: String?
+        get() = marketName ?: priceValidation?.marketName
+    val displayPriceSource: String?
+        get() = priceSource ?: priceValidation?.priceSource
+    val displayDisclaimer: String?
+        get() = disclaimer ?: nonGuaranteeNotice
+    val displayStatus: String
+        get() = if (status != "UNAVAILABLE") status else (estimatedNetSavings?.status ?: priceValidation?.priceStatus ?: "INTEGRITY_CHECKED")
+}
 
 @JsonClass(generateAdapter = true)
 data class TraceStageDto(
@@ -403,3 +454,32 @@ data class ExpertVerdictResponseDto(
     val status: String,
     val case: ExpertCaseDto
 )
+
+@JsonClass(generateAdapter = true)
+data class MandiLatestItemDto(
+    val docId: String? = null,
+    val marketName: String? = null,
+    val marketId: String? = null,
+    val district: String? = null,
+    val commodity: String? = null,
+    val commodityId: String? = null,
+    val variety: String? = null,
+    val grade: String? = null,
+    val modalPrice: Double? = null,
+    val prevModal: Double? = null,
+    val delta: Double? = null,
+    val pctChange: Double? = null,
+    val minPrice: Double? = null,
+    val maxPrice: Double? = null,
+    val arrivals: Double? = null,
+    val arrivalsUnit: String? = null,
+    val date: String? = null,
+    val source: String? = null,
+    val isTopRate: Boolean? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class MandiLatestResponseDto(
+    val latest: Map<String, MandiLatestItemDto>? = null
+)
+

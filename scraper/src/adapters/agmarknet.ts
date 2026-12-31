@@ -15,32 +15,44 @@ export class AgmarknetAdapter implements SourceAdapter {
       throw new Error('DATA_GOV_API_KEY is not configured for Agmarknet adapter');
     }
 
-    try {
-      const url = `https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070?api-key=${this.apiKey}&format=json&filters[state]=Karnataka&limit=100`;
-      const response = await axios.get(url, { timeout: 6000 });
+    // Target Karnataka districts relevant to Tree of Life
+    const districts = ['Haveri', 'Dharwad', 'Davanagere', 'Shimoga', 'Belgaum'];
+    const allRows: RawMandiRow[] = [];
 
-      if (!response.data || !response.data.records) {
-        throw new Error('Agmarknet response missing records array');
+    for (const district of districts) {
+      try {
+        const url = `https://api.data.gov.in/resource/35985678-0d79-46b4-9ed6-6f13308a1d24?api-key=${this.apiKey}&format=json&filters[State]=Karnataka&filters[District]=${encodeURIComponent(district)}&limit=100`;
+        const response = await axios.get(url, { timeout: 8000 });
+
+        if (!response.data || !response.data.records) {
+          continue;
+        }
+
+        const rows: RawMandiRow[] = response.data.records.map((rec: any) => ({
+          market: rec.Market || '',
+          district: rec.District || district,
+          commodity: rec.Commodity || '',
+          variety: rec.Variety || '',
+          grade: rec.Grade || 'FAQ',
+          arrivals: 0, // Not provided by this endpoint
+          arrivalsUnit: 'Quintal',
+          minPrice: parseFloat(rec.Min_Price) || 0,
+          maxPrice: parseFloat(rec.Max_Price) || 0,
+          modalPrice: parseFloat(rec.Modal_Price) || 0,
+          date: rec.Arrival_Date || dateStr || new Date().toISOString().split('T')[0],
+          source: this.name
+        }));
+
+        allRows.push(...rows.filter(r => r.market && r.commodity && r.modalPrice > 0));
+      } catch (err: any) {
+        console.warn(`  [Agmarknet] Failed to fetch ${district}: ${err.message}`);
       }
-
-      const rows: RawMandiRow[] = response.data.records.map((rec: any) => ({
-        market: rec.market || rec.market_name || '',
-        district: rec.district || '',
-        commodity: rec.commodity || '',
-        variety: rec.variety || '',
-        grade: rec.grade || 'FAQ',
-        arrivals: parseFloat(rec.arrivals) || 0,
-        arrivalsUnit: 'Quintal',
-        minPrice: parseFloat(rec.min_price) || 0,
-        maxPrice: parseFloat(rec.max_price) || 0,
-        modalPrice: parseFloat(rec.modal_price) || 0,
-        date: rec.arrival_date || dateStr || new Date().toISOString().split('T')[0],
-        source: this.name
-      }));
-
-      return rows.filter(r => r.market && r.commodity && r.modalPrice > 0);
-    } catch (err: any) {
-      throw new Error(`Agmarknet data.gov.in query failed: ${err.message}`);
     }
+
+    if (allRows.length === 0) {
+      throw new Error(`Agmarknet returned 0 valid records across all districts`);
+    }
+
+    return allRows;
   }
 }

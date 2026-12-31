@@ -1,5 +1,6 @@
 import admin from 'firebase-admin';
 import { getFirestore } from 'firebase-admin/firestore';
+import fs from 'fs';
 import type { RegistryStoreAdapter } from './treatment-registry.js';
 import {
   SEED_TREATMENTS,
@@ -141,7 +142,12 @@ function initFirebaseAdminApp(): admin.app.App | null {
   const projectId = process.env.FIREBASE_PROJECT_ID || 'treeoflife-e1838';
   try {
     if (process.env.FIREBASE_SERVICE_ACCOUNT) {
-      const parsed = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
+      let parsed: any;
+      if (fs.existsSync(process.env.FIREBASE_SERVICE_ACCOUNT)) {
+        parsed = JSON.parse(fs.readFileSync(process.env.FIREBASE_SERVICE_ACCOUNT, 'utf8'));
+      } else {
+        parsed = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
+      }
       return admin.initializeApp({
         credential: admin.credential.cert(parsed),
         projectId: parsed.project_id || projectId

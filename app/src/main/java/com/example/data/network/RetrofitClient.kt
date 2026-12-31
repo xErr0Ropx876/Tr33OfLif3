@@ -31,13 +31,14 @@ object RetrofitClient {
         }
         val isLocalDebug = normalized.startsWith("http://10.0.2.2") ||
             normalized.startsWith("http://localhost") ||
-            normalized.startsWith("http://127.0.0.1")
+            normalized.startsWith("http://127.0.0.1") ||
+            normalized.startsWith("http://192.168.") ||
+            normalized.startsWith("http://10.")
         if (isDebug && isLocalDebug) {
             return normalized
         }
         throw IllegalStateException("Release builds require an HTTPS API_BASE_URL (got $normalized)")
     }
-
     fun createOkHttpClient(
         tokenProvider: TokenProvider,
         isDebug: Boolean = BuildConfig.DEBUG
@@ -119,7 +120,17 @@ object RetrofitClient {
         baseUrl: String = BuildConfig.API_BASE_URL,
         isDebug: Boolean = BuildConfig.DEBUG
     ): ApiService {
-        val safeUrl = validateEndpointUrl(baseUrl, isDebug)
+        val resolvedUrl = if (isDebug && baseUrl.contains("10.0.2.2")) {
+            val isEmulator = android.os.Build.FINGERPRINT.startsWith("generic") ||
+                android.os.Build.MODEL.contains("google_sdk") ||
+                android.os.Build.MODEL.contains("Emulator") ||
+                android.os.Build.HARDWARE.contains("goldfish") ||
+                android.os.Build.HARDWARE.contains("ranchu")
+            if (isEmulator) baseUrl else "http://127.0.0.1:3001/"
+        } else {
+            baseUrl
+        }
+        val safeUrl = validateEndpointUrl(resolvedUrl, isDebug)
         val retrofit = Retrofit.Builder()
             .baseUrl(safeUrl)
             .client(createOkHttpClient(tokenProvider, isDebug))

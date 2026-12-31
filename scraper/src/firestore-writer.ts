@@ -1,20 +1,26 @@
 import admin from 'firebase-admin';
+import { getFirestore } from 'firebase-admin/firestore';
 import fs from 'fs';
 import path from 'path';
 import { NormalizedMandiRecord, MandiLatestRecord, MandiMetaStatus, MandiRunLogEntry } from './types.js';
 
-let db: admin.firestore.Firestore | null = null;
+let db: any = null;
 let isOfflineMock = false;
 
 // In-memory or file-backed storage fallback if Firebase Admin credentials are not yet supplied
 const LOCAL_STORE_PATH = path.resolve(process.cwd(), 'public/mandi_data_cache.json');
+const FIRESTORE_DATABASE_ID = process.env.FIRESTORE_DATABASE_ID || 'ai-studio-android-treeofli-dfdc9d31-0937-4fc9-944d-fbc845c9cdb5';
 
-export function initFirestore(): admin.firestore.Firestore | null {
+function getDbInstance(app: admin.app.App) {
+  return FIRESTORE_DATABASE_ID ? getFirestore(app, FIRESTORE_DATABASE_ID) : getFirestore(app);
+}
+
+export function initFirestore(): any {
   if (db) return db;
 
   try {
     if (admin.apps.length > 0) {
-      db = admin.firestore();
+      db = getDbInstance(admin.apps[0]!);
       return db;
     }
 
@@ -30,15 +36,15 @@ export function initFirestore(): admin.firestore.Firestore | null {
       } else {
         certObj = JSON.parse(serviceAccountVar);
       }
-      admin.initializeApp({
+      const app = admin.initializeApp({
         credential: admin.credential.cert(certObj),
         projectId: certObj.project_id || projectId
       });
-      db = admin.firestore();
-      console.log('  [DB] Firebase Admin initialized with service account.');
+      db = getDbInstance(app);
+      console.log(`  [DB] Firebase Admin initialized with service account (database: ${FIRESTORE_DATABASE_ID || '(default)'}).`);
       return db;
     } else if (clientEmail && privateKey) {
-      admin.initializeApp({
+      const app = admin.initializeApp({
         credential: admin.credential.cert({
           projectId,
           clientEmail,
@@ -46,8 +52,8 @@ export function initFirestore(): admin.firestore.Firestore | null {
         }),
         projectId
       });
-      db = admin.firestore();
-      console.log('  [DB] Firebase Admin initialized with env credentials.');
+      db = getDbInstance(app);
+      console.log(`  [DB] Firebase Admin initialized with env credentials (database: ${FIRESTORE_DATABASE_ID || '(default)'}).`);
       return db;
     } else {
       // Offline/Local Demo Mode
@@ -102,82 +108,59 @@ export async function upsertMandiRecords(
     const marketId = groupKeys[g];
     const groupRecords = marketGroups[marketId];
 
+    // Always update local cache for Express server API
+    for (const record of groupRecords) {
+      const latestDocId = `${record.marketId}_${record.commodityId}`;
+      const prev = localCache.latest[latestDocId]?.modalPrice || record.modalPrice;
+      const delta = record.modalPrice - prev;
+      const pctChange = prev > 0 ? parseFloat(((delta / prev) * 100).toFixed(1)) : 0;
+
+      localCache.prices[record.docId] = record;
+      const latestRec: MandiLatestRecord = {
+        docId: latestDocId,
+        marketId: record.marketId,
+        marketName: record.marketName,
+        district: record.district,
+        commodity: record.commodity,
+        commodityId: record.commodityId,
+        variety: record.variety,
+        grade: record.grade,
+        modalPrice: record.modalPrice,
+        prevModal: prev,
+        delta,
+        pctChange,
+        minPrice: record.minPrice,
+        maxPrice: record.maxPrice,
+        arrivals: record.arrivals,
+        arrivalsUnit: record.arrivalsUnit,
+        date: record.date,
+        scrapedAt: record.scrapedAt,
+        source: sourceName
+      };
+
+      localCache.latest[latestDocId] = latestRec;
+      latestMap[latestDocId] = latestRec;
+      written++;
+    }
+
+    // Also sync to Cloud Firestore if available
     if (db) {
-      const batch = db.batch();
-      for (const record of groupRecords) {
-        const ref = db.collection('mandi_prices').doc(record.docId);
-        batch.set(ref, record, { merge: true });
+      try {
+        const batch = db.batch();
+        for (const record of groupRecords) {
+          const ref = db.collection('mandi_prices').doc(record.docId);
+          batch.set(ref, record, { merge: true });
 
-        // Update latest
-        const latestDocId = `${record.marketId}_${record.commodityId}`;
-        const latestRef = db.collection('mandi_latest').doc(latestDocId);
-
-        // Calculate delta against prev
-        let prevModal = record.modalPrice;
-        let delta = 0;
-        let pctChange = 0;
-
-        const latestRecord: MandiLatestRecord = {
-          docId: latestDocId,
-          marketId: record.marketId,
-          marketName: record.marketName,
-          district: record.district,
-          commodity: record.commodity,
-          commodityId: record.commodityId,
-          variety: record.variety,
-          grade: record.grade,
-          modalPrice: record.modalPrice,
-          prevModal,
-          delta,
-          pctChange,
-          minPrice: record.minPrice,
-          maxPrice: record.maxPrice,
-          arrivals: record.arrivals,
-          arrivalsUnit: record.arrivalsUnit,
-          date: record.date,
-          scrapedAt: record.scrapedAt,
-          source: sourceName
-        };
-
-        batch.set(latestRef, latestRecord, { merge: true });
-        latestMap[latestDocId] = latestRecord;
-        written++;
-      }
-      await batch.commit();
-    } else {
-      // Local fallback file store
-      for (const record of groupRecords) {
-        const latestDocId = `${record.marketId}_${record.commodityId}`;
-        const prev = localCache.latest[latestDocId]?.modalPrice || record.modalPrice;
-        const delta = record.modalPrice - prev;
-        const pctChange = prev > 0 ? parseFloat(((delta / prev) * 100).toFixed(1)) : 0;
-
-        localCache.prices[record.docId] = record;
-        const latestRec: MandiLatestRecord = {
-          docId: latestDocId,
-          marketId: record.marketId,
-          marketName: record.marketName,
-          district: record.district,
-          commodity: record.commodity,
-          commodityId: record.commodityId,
-          variety: record.variety,
-          grade: record.grade,
-          modalPrice: record.modalPrice,
-          prevModal: prev,
-          delta,
-          pctChange,
-          minPrice: record.minPrice,
-          maxPrice: record.maxPrice,
-          arrivals: record.arrivals,
-          arrivalsUnit: record.arrivalsUnit,
-          date: record.date,
-          scrapedAt: record.scrapedAt,
-          source: sourceName
-        };
-
-        localCache.latest[latestDocId] = latestRec;
-        latestMap[latestDocId] = latestRec;
-        written++;
+          const latestDocId = `${record.marketId}_${record.commodityId}`;
+          const latestRef = db.collection('mandi_latest').doc(latestDocId);
+          const latestRec = latestMap[latestDocId];
+          if (latestRec) {
+            batch.set(latestRef, latestRec, { merge: true });
+          }
+        }
+        await batch.commit();
+      } catch (err: any) {
+        console.warn(`  [DB] Firestore sync deferred: ${err.message}`);
       }
     }
 
@@ -223,14 +206,16 @@ export async function upsertMandiRecords(
     status: statusRecord.status
   };
 
+  localCache.meta = statusRecord;
+  localCache.logs = [logEntry, ...(localCache.logs || []).slice(0, 15)];
+  fs.mkdirSync(path.dirname(LOCAL_STORE_PATH), { recursive: true });
+  fs.writeFileSync(LOCAL_STORE_PATH, JSON.stringify(localCache, null, 2));
+
   if (db) {
-    await db.collection('mandi_meta').doc('status').set(statusRecord, { merge: true });
-    await db.collection('mandi_meta').doc('status').collection('log').doc(logEntry.id).set(logEntry);
-  } else {
-    localCache.meta = statusRecord;
-    localCache.logs = [logEntry, ...(localCache.logs || []).slice(0, 15)];
-    fs.mkdirSync(path.dirname(LOCAL_STORE_PATH), { recursive: true });
-    fs.writeFileSync(LOCAL_STORE_PATH, JSON.stringify(localCache, null, 2));
+    try {
+      await db.collection('mandi_meta').doc('status').set(statusRecord, { merge: true });
+      await db.collection('mandi_meta').doc('status').collection('log').doc(logEntry.id).set(logEntry);
+    } catch (_: any) {}
   }
 
   return { written, skipped };
