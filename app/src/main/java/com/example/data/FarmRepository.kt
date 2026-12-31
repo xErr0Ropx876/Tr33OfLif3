@@ -69,9 +69,12 @@ class FarmRepository(
     private val appContext: Context? = context?.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    private var apiInitError: String? = null
     private val apiService: ApiService? by lazy {
         injectedApi ?: runCatching {
             RetrofitClient.createApiService(authProvider)
+        }.onFailure { err ->
+            apiInitError = RetrofitClient.describeNetworkFailure(err, BuildConfig.API_BASE_URL, BuildConfig.DEBUG)
         }.getOrNull()
     }
 
@@ -461,7 +464,11 @@ class FarmRepository(
 
     fun refreshAlerts(district: String = "Haveri", forceRefresh: Boolean = false) {
         val api = apiService ?: run {
-            _alertsError.value = "Network client unavailable."
+            _alertsError.value = apiInitError ?: RetrofitClient.describeNetworkFailure(
+                IllegalStateException("Network client unavailable."),
+                BuildConfig.API_BASE_URL,
+                BuildConfig.DEBUG
+            )
             return
         }
         scope.launch {
@@ -528,7 +535,11 @@ class FarmRepository(
                     )
                 }
             }.onFailure { err ->
-                _alertsError.value = err.message ?: "Unable to load live alerts."
+                _alertsError.value = RetrofitClient.describeNetworkFailure(
+                    err,
+                    BuildConfig.API_BASE_URL,
+                    BuildConfig.DEBUG
+                )
             }.also {
                 _alertsLoading.value = false
             }

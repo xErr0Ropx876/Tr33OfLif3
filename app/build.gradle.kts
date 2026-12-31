@@ -56,18 +56,24 @@ android {
       isCrunchPngs = false
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-      buildConfigField("String", "API_BASE_URL", "\"https://api.treeoflife-e1838.web.app/\"")
+      val releaseApiBase = (System.getenv("RELEASE_API_BASE_URL")
+        ?: providers.gradleProperty("RELEASE_API_BASE_URL").orNull
+        ?: "https://api.treeoflife-e1838.web.app/").let { if (it.endsWith("/")) it else "$it/" }
+      buildConfigField("String", "API_BASE_URL", "\"$releaseApiBase\"")
       val releaseMetaUrl = (System.getenv("RELEASE_METADATA_URL")
         ?: providers.gradleProperty("RELEASE_METADATA_URL").orNull
-        ?: "https://api.treeoflife-e1838.web.app/api/app-release/latest")
+        ?: "${releaseApiBase}api/app-release/latest")
       buildConfigField("String", "RELEASE_METADATA_URL", "\"$releaseMetaUrl\"")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
-      buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:3001/\"")
-      buildConfigField("String", "RELEASE_METADATA_URL", "\"http://10.0.2.2:3001/api/app-release/latest\"")
+      val debugApiBase = (System.getenv("DEBUG_API_BASE_URL")
+        ?: providers.gradleProperty("DEBUG_API_BASE_URL").orNull
+        ?: "http://10.0.2.2:3001/").let { if (it.endsWith("/")) it else "$it/" }
+      buildConfigField("String", "API_BASE_URL", "\"$debugApiBase\"")
+      buildConfigField("String", "RELEASE_METADATA_URL", "\"${debugApiBase}api/app-release/latest\"")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")
