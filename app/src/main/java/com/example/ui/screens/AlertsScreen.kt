@@ -37,6 +37,8 @@ import androidx.core.content.ContextCompat
 import com.example.data.AlertCategory
 import com.example.data.FarmAlert
 import com.example.data.FarmRepository
+import com.example.data.alerts.WeatherActionHandler
+import com.example.data.alerts.WeatherLaunchResult
 import com.example.ui.components.RetroWindow
 import com.example.ui.theme.*
 import java.util.Locale
@@ -54,6 +56,7 @@ fun AlertsScreen(
     val sourceStatuses by repository.alertsSourceStatuses.collectAsState()
     val alertPrefs by repository.alertPreferences.collectAsState()
     var selectedCategory by remember { mutableStateOf(AlertCategory.ALL) }
+    var weatherActionError by remember { mutableStateOf<String?>(null) }
     val district = alertPrefs.district.ifBlank { "Haveri" }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
@@ -374,6 +377,38 @@ fun AlertsScreen(
             }
         }
 
+        // Honest error banner if external weather/radar launch failed (keeps alert visible)
+        if (!weatherActionError.isNullOrBlank()) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, TolInk, RoundedCornerShape(6.dp))
+                    .testTag("weather_action_error_banner"),
+                color = TolPink
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = weatherActionError ?: "",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TolInk,
+                        modifier = Modifier.weight(1f).padding(end = 8.dp)
+                    )
+                    Text(
+                        text = if (isKannada) "ಮುಚ್ಚಿ" else "Dismiss",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TolInk,
+                        modifier = Modifier.clickable { weatherActionError = null }
+                    )
+                }
+            }
+        }
+
         // Empty state (honest — never fills with fake demo cards!)
         if (!isLoading && errorMsg == null && filteredAlerts.isEmpty()) {
             Surface(
@@ -497,6 +532,16 @@ fun AlertsScreen(
                         Text("Updated: ${alert.timestamp}", fontSize = 9.sp, color = TolInk.copy(alpha = 0.75f))
                     }
 
+                    if (alert.category == AlertCategory.WEATHER || alert.actionType == "weather") {
+                        val destination = WeatherActionHandler.resolveWeatherDestination(alert, fallbackDistrict = district)
+                        Text(
+                            text = if (isKannada) destination.coverageNoteKn else destination.coverageNoteEn,
+                            fontSize = 9.sp,
+                            color = TolInk.copy(alpha = 0.72f),
+                            lineHeight = 12.sp
+                        )
+                    }
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -516,7 +561,78 @@ fun AlertsScreen(
                             }
                         }
 
-                        if (alert.actionType in listOf("market", "scan", "plan")) {
+                        if (alert.category == AlertCategory.WEATHER || alert.actionType == "weather") {
+                            val destination = WeatherActionHandler.resolveWeatherDestination(alert, fallbackDistrict = district)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                if (!destination.localMapUrl.isNullOrBlank()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .background(TolMint, RoundedCornerShape(4.dp))
+                                            .border(1.dp, TolInk, RoundedCornerShape(4.dp))
+                                            .clickable {
+                                                weatherActionError = null
+                                                when (val res = WeatherActionHandler.launchExternalWeatherUrl(context, destination.localMapUrl)) {
+                                                    is WeatherLaunchResult.Launched -> repository.markAlertRead(alert.id)
+                                                    is WeatherLaunchResult.Failed -> {
+                                                        weatherActionError = if (isKannada) res.messageKn else res.messageEn
+                                                    }
+                                                }
+                                            }
+                                            .padding(horizontal = 8.dp, vertical = 5.dp)
+                                            .semantics {
+                                                contentDescription = if (isKannada)
+                                                    "ಸ್ಥಳೀಯ ಹವಾಮಾನ ನಕ್ಷೆ ತೆರೆಯಿರಿ: ${destination.locationLabel}"
+                                                else
+                                                    "Open local weather radar map for ${destination.locationLabel}"
+                                            }
+                                            .testTag("weather_local_map_btn_${alert.id}")
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            Text(
+                                                text = if (isKannada) "ಸ್ಥಳೀಯ ನಕ್ಷೆ" else "Local Map",
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = TolInk
+                                            )
+                                            Icon(Icons.Default.OpenInBrowser, contentDescription = null, tint = TolInk, modifier = Modifier.size(13.dp))
+                                        }
+                                    }
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .background(TolButter, RoundedCornerShape(4.dp))
+                                        .border(1.dp, TolInk, RoundedCornerShape(4.dp))
+                                        .clickable {
+                                            weatherActionError = null
+                                            when (val res = WeatherActionHandler.launchExternalWeatherUrl(context, destination.officialImdUrl)) {
+                                                is WeatherLaunchResult.Launched -> repository.markAlertRead(alert.id)
+                                                is WeatherLaunchResult.Failed -> {
+                                                    weatherActionError = if (isKannada) res.messageKn else res.messageEn
+                                                }
+                                            }
+                                        }
+                                        .padding(horizontal = 8.dp, vertical = 5.dp)
+                                        .semantics {
+                                            contentDescription = if (isKannada)
+                                                "ಅಧಿಕೃತ IMD ಹವಾಮಾನ ರೇಡಾರ್ ಪೋರ್ಟಲ್ ತೆರೆಯಿರಿ"
+                                            else
+                                                "Open official IMD weather radar portal"
+                                        }
+                                        .testTag("weather_action_btn_${alert.id}")
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Text(
+                                            text = if (isKannada) "IMD ರೇಡಾರ್" else "IMD Radar",
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = TolInk
+                                        )
+                                        Icon(Icons.Default.OpenInBrowser, contentDescription = null, tint = TolInk, modifier = Modifier.size(13.dp))
+                                    }
+                                }
+                            }
+                        } else if (alert.actionType in listOf("market", "scan", "plan")) {
                             Box(
                                 modifier = Modifier
                                     .background(TolButter, RoundedCornerShape(4.dp))

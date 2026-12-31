@@ -304,7 +304,21 @@ export const AlertsScreen: React.FC = () => {
               </div>
 
               {/* Action buttons */}
-              <div className="flex gap-2">
+              <div className="flex gap-2 flex-wrap">
+                {(alert.type === 'weather' || alert.actionType === 'weather') && (
+                  <a
+                    href="https://mausam.imd.gov.in/responsive/radar.php"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={e => {
+                      e.stopPropagation();
+                      markAlertRead(alert.id);
+                    }}
+                    className="flex-1 py-2 px-2 bg-pastel-butter border border-ink rounded-lg font-mono text-[10px] font-bold text-ink text-center shadow-sticker-sm"
+                  >
+                    {lang === 'kn' ? 'IMD ರೇಡಾರ್ ↗' : 'IMD Radar ↗'}
+                  </a>
+                )}
                 {alert.actionType === 'market' && (
                   <button
                     onClick={e => {

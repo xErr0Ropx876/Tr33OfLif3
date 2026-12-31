@@ -480,6 +480,7 @@ class FarmRepository(
                         else -> AlertCategory.WEATHER
                     }
                     val (actEn, actKn) = when (dto.actionType ?: dto.type) {
+                        "weather" -> "IMD Radar" to "IMD ರೇಡಾರ್"
                         "market", "price" -> "Open Market" to "ಮಾರುಕಟ್ಟೆ ನೋಡಿ"
                         "scan", "disease", "follow_up" -> "Scan Crop" to "ಬೆಳೆ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ"
                         "plan", "cash" -> "Open Plan" to "ಯೋಜನೆ ತೆರೆಯಿರಿ"

@@ -104,7 +104,7 @@ export interface AlertRecord {
   commodity?: string | null;
   eventKey?: string;
   resetCondition?: string | null;
-  actionType?: 'market' | 'scan' | 'plan' | 'alerts' | 'none';
+  actionType?: 'weather' | 'market' | 'scan' | 'plan' | 'alerts' | 'none';
   actionTarget?: string | null;
   metrics?: Record<string, any> | null;
   scope?: 'regional' | 'user';
