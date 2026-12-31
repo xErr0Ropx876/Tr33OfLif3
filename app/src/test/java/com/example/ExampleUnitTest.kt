@@ -49,9 +49,10 @@ class ExampleUnitTest {
     }
 
     @Test
-    fun repository_markAllAlertsRead() {
+    fun repository_startsWithoutSeededAlerts_and_markAllAlertsRead_isSafe() {
         val repo = FarmRepository()
-        assertTrue(repo.alerts.value.any { it.isUnread })
+        // Source-backed alerts must start empty rather than shipping seeded fake alerts
+        assertTrue("Alerts should start empty until fetched from backend sources", repo.alerts.value.isEmpty())
 
         repo.markAllAlertsRead()
         assertFalse(repo.alerts.value.any { it.isUnread })
