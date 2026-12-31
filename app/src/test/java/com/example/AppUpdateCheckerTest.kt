@@ -7,7 +7,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
 class AppUpdateCheckerTest {
 
     private fun sampleRelease(
@@ -94,5 +99,41 @@ class AppUpdateCheckerTest {
             latestRelease = sampleRelease(downloadUrl = "http://insecure.example/app.apk")
         )
         assertEquals(UpdateAvailabilityStatus.UNAVAILABLE, insecureLink.status)
+    }
+
+    @Test
+    fun parseGitHubReleaseJson_extractsVersionCodeApkUrlAndSha256() {
+        val raw = """
+            {
+              "tag_name": "v1.1.2",
+              "html_url": "https://github.com/xErr0Ropx876/Tr33OfLif3/releases/tag/v1.1.2",
+              "published_at": "2026-12-31T06:00:00Z",
+              "body": "## Tree of Life\n- **Version Code:** `4`\n- **APK SHA-256:** `0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef`\n",
+              "assets": [
+                { "name": "SHA256SUMS.txt", "browser_download_url": "https://github.com/xErr0Ropx876/Tr33OfLif3/releases/download/v1.1.2/SHA256SUMS.txt" },
+                { "name": "tree-of-life-v1.1.2.apk", "browser_download_url": "https://github.com/xErr0Ropx876/Tr33OfLif3/releases/download/v1.1.2/tree-of-life-v1.1.2.apk" }
+              ]
+            }
+        """.trimIndent()
+
+        val parsed = AppUpdateChecker.parseGitHubReleaseJson(raw)
+        assertEquals("v1.1.2", parsed?.tagName)
+        assertEquals("1.1.2", parsed?.versionName)
+        assertEquals(4, parsed?.versionCode)
+        assertEquals("tree-of-life-v1.1.2.apk", parsed?.apkAssetName)
+        assertEquals(
+            "https://github.com/xErr0Ropx876/Tr33OfLif3/releases/download/v1.1.2/tree-of-life-v1.1.2.apk",
+            parsed?.downloadUrl
+        )
+        assertEquals("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", parsed?.sha256Checksum)
+        assertEquals("github", parsed?.source)
+    }
+
+    @Test
+    fun matchesSha256_validatesIntegrityAndRejectsMismatch() {
+        val hash = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        assertTrue(AppUpdateChecker.matchesSha256(hash, hash.uppercase()))
+        assertTrue(AppUpdateChecker.matchesSha256(hash, null))
+        assertFalse(AppUpdateChecker.matchesSha256(hash, "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"))
     }
 }

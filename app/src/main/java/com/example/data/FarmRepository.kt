@@ -36,8 +36,10 @@ import com.example.data.notifications.AppReleaseMessagingService
 import com.example.data.sync.AuthTokenProvider
 import com.example.data.sync.SyncDiagnosesWorker
 import com.example.data.sync.SyncQueueGovernance
+import com.example.data.updates.ApkUpdateProgress
 import com.example.data.updates.AppReleaseInfo
 import com.example.data.updates.AppUpdateChecker
+import com.example.data.updates.InAppApkUpdater
 import com.example.data.updates.UpdateAvailabilityStatus
 import com.example.data.updates.UpdateEvaluationResult
 import com.google.firebase.messaging.FirebaseMessaging
@@ -188,6 +190,9 @@ class FarmRepository(
 
     private val _updateBannerDismissed = MutableStateFlow(false)
     val updateBannerDismissed: StateFlow<Boolean> = _updateBannerDismissed.asStateFlow()
+
+    private val _apkUpdateProgress = MutableStateFlow<ApkUpdateProgress>(ApkUpdateProgress.Idle)
+    val apkUpdateProgress: StateFlow<ApkUpdateProgress> = _apkUpdateProgress.asStateFlow()
 
     private val _releaseNotificationsOptIn = MutableStateFlow(
         releasePrefs?.getBoolean(AppReleaseMessagingService.KEY_OPT_IN, false) ?: false
@@ -1095,29 +1100,47 @@ class FarmRepository(
         scope.launch {
             _updateCheckLoading.value = true
             try {
-                val res = api.getLatestAppRelease(
-                    url = metadataUrl,
-                    currentVersionCode = BuildConfig.VERSION_CODE,
-                    currentVersionName = BuildConfig.VERSION_NAME,
-                    deviceSdk = Build.VERSION.SDK_INT,
-                    refresh = forceRefresh
-                )
-                val releaseDto = res.latest ?: res.updateEvaluation?.latestRelease
-                val releaseInfo = releaseDto?.let {
-                    AppReleaseInfo(
-                        tagName = it.tagName,
-                        versionName = it.versionName,
-                        versionCode = it.versionCode,
-                        minSdk = it.minSdk,
-                        releaseDate = it.releaseDate,
-                        releaseNotes = it.releaseNotes,
-                        downloadUrl = it.downloadUrl,
-                        releasePageUrl = it.releasePageUrl,
-                        apkAssetName = it.apkAssetName,
-                        sha256Checksum = it.sha256Checksum,
-                        source = it.source
+                // 1. Try configured backend metadata endpoint first
+                var releaseInfo: AppReleaseInfo? = runCatching {
+                    val res = api.getLatestAppRelease(
+                        url = metadataUrl,
+                        currentVersionCode = BuildConfig.VERSION_CODE,
+                        currentVersionName = BuildConfig.VERSION_NAME,
+                        deviceSdk = Build.VERSION.SDK_INT,
+                        refresh = forceRefresh
                     )
+                    (res.latest ?: res.updateEvaluation?.latestRelease)?.let {
+                        AppReleaseInfo(
+                            tagName = it.tagName,
+                            versionName = it.versionName,
+                            versionCode = it.versionCode,
+                            minSdk = it.minSdk,
+                            releaseDate = it.releaseDate,
+                            releaseNotes = it.releaseNotes,
+                            downloadUrl = it.downloadUrl,
+                            releasePageUrl = it.releasePageUrl,
+                            apkAssetName = it.apkAssetName,
+                            sha256Checksum = it.sha256Checksum,
+                            source = it.source
+                        )
+                    }
+                }.getOrNull()
+
+                // 2. Zero-server fallback: check public GitHub Releases HTTPS API directly (works 24/7 on standalone phones)
+                if (releaseInfo == null) {
+                    releaseInfo = InAppApkUpdater.fetchLatestReleaseFromGitHub()
                 }
+
+                if (releaseInfo == null) {
+                    _updateCheckState.value = UpdateEvaluationResult(
+                        status = UpdateAvailabilityStatus.UNAVAILABLE,
+                        currentVersionCode = BuildConfig.VERSION_CODE,
+                        currentVersionName = BuildConfig.VERSION_NAME,
+                        message = "Offline or release feed unreachable. Please try again later."
+                    )
+                    return@launch
+                }
+
                 val evaluated = AppUpdateChecker.evaluateUpdateAvailability(
                     currentVersionCode = BuildConfig.VERSION_CODE,
                     currentVersionName = BuildConfig.VERSION_NAME,
@@ -1128,32 +1151,66 @@ class FarmRepository(
                 if (forceRefresh && evaluated.status == UpdateAvailabilityStatus.UPDATE_AVAILABLE) {
                     _updateBannerDismissed.value = false
                 }
-            } catch (e: HttpException) {
-                val msg = if (e.code() == 404) {
-                    "No published release metadata found yet."
-                } else {
-                    "Unable to check updates right now (HTTP ${e.code()})."
-                }
-                _updateCheckState.value = UpdateEvaluationResult(
-                    status = UpdateAvailabilityStatus.UNAVAILABLE,
-                    currentVersionCode = BuildConfig.VERSION_CODE,
-                    currentVersionName = BuildConfig.VERSION_NAME,
-                    message = msg,
-                    errorDetail = e.message()
-                )
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 _updateCheckState.value = UpdateEvaluationResult(
                     status = UpdateAvailabilityStatus.UNAVAILABLE,
                     currentVersionCode = BuildConfig.VERSION_CODE,
                     currentVersionName = BuildConfig.VERSION_NAME,
-                    message = "Offline or server unreachable. You can still check GitHub Releases manually.",
+                    message = "Offline or server unreachable. Please try again later.",
                     errorDetail = e.message
                 )
             } finally {
                 _updateCheckLoading.value = false
             }
         }
+    }
+
+    /**
+     * Downloads the signed APK in-app (only after explicit user tap on [Update]),
+     * verifies SHA-256 checksum, and launches Android's Package Installer sheet directly.
+     */
+    fun startInAppUpdate(release: AppReleaseInfo) {
+        val ctx = appContext ?: return
+        val cur = _apkUpdateProgress.value
+        if (cur is ApkUpdateProgress.Downloading || cur is ApkUpdateProgress.Verifying) return
+
+        scope.launch {
+            val result = InAppApkUpdater.downloadAndVerifyApk(ctx, release) { progress ->
+                _apkUpdateProgress.value = progress
+            }
+            if (result is ApkUpdateProgress.ReadyToInstall) {
+                val launched = InAppApkUpdater.launchPackageInstaller(ctx, result.apkFile)
+                if (!launched) {
+                    _apkUpdateProgress.value = ApkUpdateProgress.Error(
+                        messageEn = "Could not open Android package installer on this device.",
+                        messageKn = "ಈ ಸಾಧನದಲ್ಲಿ Android ಸ್ಥಾಪಕವನ್ನು ತೆರೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ."
+                    )
+                }
+            }
+        }
+    }
+
+    fun installDownloadedUpdateOrRequestPermission() {
+        val ctx = appContext ?: return
+        when (val cur = _apkUpdateProgress.value) {
+            is ApkUpdateProgress.NeedsInstallPermission -> {
+                if (InAppApkUpdater.canRequestInstallPackages(ctx)) {
+                    _apkUpdateProgress.value = ApkUpdateProgress.ReadyToInstall(cur.apkFile)
+                    InAppApkUpdater.launchPackageInstaller(ctx, cur.apkFile)
+                } else {
+                    InAppApkUpdater.openUnknownSourcesSettings(ctx)
+                }
+            }
+            is ApkUpdateProgress.ReadyToInstall -> {
+                InAppApkUpdater.launchPackageInstaller(ctx, cur.apkFile)
+            }
+            else -> Unit
+        }
+    }
+
+    fun resetApkUpdateProgress() {
+        _apkUpdateProgress.value = ApkUpdateProgress.Idle
     }
 
     fun setReleaseNotificationsOptIn(enabled: Boolean) {

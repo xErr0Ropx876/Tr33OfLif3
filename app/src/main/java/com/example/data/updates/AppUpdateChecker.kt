@@ -1,5 +1,6 @@
 package com.example.data.updates
 
+import org.json.JSONObject
 import java.net.URI
 
 enum class UpdateAvailabilityStatus {
@@ -34,7 +35,80 @@ data class UpdateEvaluationResult(
 
 object AppUpdateChecker {
 
+    const val GITHUB_RELEASES_API_URL =
+        "https://api.github.com/repos/xErr0Ropx876/Tr33OfLif3/releases/latest"
+
     private val semverRegex = Regex("""^(\d+)\.(\d+)(?:\.(\d+))?""")
+    private val versionCodeRegex = Regex("""Version Code:\*?\*?\s*`?(\d+)`?""", RegexOption.IGNORE_CASE)
+    private val minSdkRegex = Regex("""minSdk:\*?\*?\s*`?(\d+)`?""", RegexOption.IGNORE_CASE)
+    private val sha256Regex = Regex("""APK SHA-256:\*?\*?\s*`?([0-9a-fA-F]{64})`?""", RegexOption.IGNORE_CASE)
+
+    /**
+     * Parses GitHub Releases API JSON directly so standalone phones can check for updates
+     * 24/7 over HTTPS even when no backend server is running.
+     */
+    fun parseGitHubReleaseJson(rawJson: String): AppReleaseInfo? {
+        return try {
+            val obj = JSONObject(rawJson)
+            val tag = obj.optString("tag_name", "").trim()
+            val versionName = tag.removePrefix("v").removePrefix("V")
+            val parsedSemver = parseSemver(versionName) ?: return null
+            val body = obj.optString("body", "")
+
+            val versionCode = versionCodeRegex.find(body)?.groupValues?.get(1)?.toIntOrNull()
+                ?: (parsedSemver.first * 10000 + parsedSemver.second * 100 + parsedSemver.third)
+            val minSdk = minSdkRegex.find(body)?.groupValues?.get(1)?.toIntOrNull() ?: 24
+            val sha256 = sha256Regex.find(body)?.groupValues?.get(1)?.lowercase()
+
+            val releasePageUrl = obj.optString("html_url", "").trim()
+            var apkAssetName: String? = null
+            var downloadUrl = ""
+
+            val assets = obj.optJSONArray("assets")
+            if (assets != null) {
+                for (i in 0 until assets.length()) {
+                    val asset = assets.optJSONObject(i) ?: continue
+                    val name = asset.optString("name", "")
+                    if (name.endsWith(".apk", ignoreCase = true)) {
+                        apkAssetName = name
+                        downloadUrl = asset.optString("browser_download_url", "").trim()
+                        break
+                    }
+                }
+            }
+            if (downloadUrl.isBlank()) downloadUrl = releasePageUrl
+            if (!isValidHttpsUrl(downloadUrl, allowLocalDebugHttp = false) ||
+                !isValidHttpsUrl(releasePageUrl, allowLocalDebugHttp = false)
+            ) {
+                return null
+            }
+
+            AppReleaseInfo(
+                tagName = tag,
+                versionName = versionName,
+                versionCode = versionCode,
+                minSdk = minSdk,
+                releaseDate = obj.optString("published_at", ""),
+                releaseNotes = body.take(2000),
+                downloadUrl = downloadUrl,
+                releasePageUrl = releasePageUrl,
+                apkAssetName = apkAssetName,
+                sha256Checksum = sha256,
+                source = "github"
+            )
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /**
+     * Checks SHA-256 hex digest when an expected checksum is supplied by release metadata.
+     */
+    fun matchesSha256(computedHex: String, expectedHex: String?): Boolean {
+        val expected = expectedHex?.trim()?.lowercase().orEmpty()
+        if (expected.isEmpty()) return true
+        return computedHex.trim().lowercase() == expected
+    }
 
     fun parseSemver(raw: String): Triple<Int, Int, Int>? {
         val cleaned = raw.trim().removePrefix("v").removePrefix("V")

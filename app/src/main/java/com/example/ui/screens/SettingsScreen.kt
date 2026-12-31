@@ -11,6 +11,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.example.BuildConfig
+import com.example.data.updates.ApkUpdateProgress
 import com.example.data.updates.UpdateAvailabilityStatus
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -54,6 +55,7 @@ fun SettingsScreen(
     val signedInAccount by repository.signedInAccount.collectAsState()
     val updateCheckState by repository.updateCheckState.collectAsState()
     val updateCheckLoading by repository.updateCheckLoading.collectAsState()
+    val apkUpdateProgress by repository.apkUpdateProgress.collectAsState()
     val releaseNotificationsOptIn by repository.releaseNotificationsOptIn.collectAsState()
     val releaseNotificationStatus by repository.releaseNotificationStatus.collectAsState()
     var selectedLanguage by remember { mutableStateOf(if (isKannada) "Kannada" else "English") }
@@ -719,26 +721,87 @@ fun SettingsScreen(
                     )
                 }
 
-                val releaseTargetUrl = eval?.latestRelease?.releasePageUrl ?: BuildConfig.GITHUB_RELEASES_URL
-                RetroButton(
-                    text = if (isKannada) "GitHub Releases ನಿಂದ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ" else "Open GitHub Releases Page",
-                    onClick = {
-                        val openIntent = Intent(Intent.ACTION_VIEW, Uri.parse(releaseTargetUrl))
-                        runCatching { context.startActivity(openIntent) }.onFailure {
-                            Toast.makeText(context, "Could not open browser", Toast.LENGTH_SHORT).show()
+                val availableRel = eval?.latestRelease?.takeIf {
+                    eval.status == UpdateAvailabilityStatus.UPDATE_AVAILABLE
+                }
+                val prog = apkUpdateProgress
+                if (availableRel != null) {
+                    when (prog) {
+                        is ApkUpdateProgress.Downloading -> {
+                            LinearProgressIndicator(
+                                progress = { prog.percent / 100f },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Text(
+                                text = if (isKannada) "ಡೌನ್‌ಲೋಡ್ ಆಗುತ್ತಿದೆ... ${prog.percent}%" else "Downloading update... ${prog.percent}%",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TolInk
+                            )
                         }
-                    },
-                    backgroundColor = if (eval?.status == UpdateAvailabilityStatus.UPDATE_AVAILABLE) TolMint else Color.White,
-                    leadingIcon = Icons.Default.OpenInBrowser,
-                    modifier = Modifier.fillMaxWidth(),
-                    testTag = "settings_open_release_btn"
-                )
+                        is ApkUpdateProgress.Verifying -> {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                            Text(
+                                text = if (isKannada) "SHA-256 ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ..." else "Verifying APK integrity (SHA-256)...",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TolInk
+                            )
+                        }
+                        is ApkUpdateProgress.NeedsInstallPermission -> {
+                            RetroButton(
+                                text = if (isKannada) "[ ಅನುಮತಿ ನೀಡಿ / ಸ್ಥಾಪಿಸಿ ]" else "[ Allow Install & Continue ]",
+                                onClick = { repository.installDownloadedUpdateOrRequestPermission() },
+                                backgroundColor = TolMint,
+                                leadingIcon = Icons.Default.Security,
+                                modifier = Modifier.fillMaxWidth(),
+                                testTag = "settings_direct_update_btn"
+                            )
+                        }
+                        is ApkUpdateProgress.ReadyToInstall -> {
+                            RetroButton(
+                                text = if (isKannada) "[ ಈಗ ಸ್ಥಾಪಿಸಿ ]" else "[ Install Update Now ]",
+                                onClick = { repository.installDownloadedUpdateOrRequestPermission() },
+                                backgroundColor = TolMint,
+                                leadingIcon = Icons.Default.DownloadDone,
+                                modifier = Modifier.fillMaxWidth(),
+                                testTag = "settings_direct_update_btn"
+                            )
+                        }
+                        is ApkUpdateProgress.Error -> {
+                            Text(
+                                text = if (isKannada) prog.messageKn else prog.messageEn,
+                                fontSize = 10.sp,
+                                color = Color(0xFFC62828),
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            RetroButton(
+                                text = if (isKannada) "[ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ — ಅಪ್‌ಡೇಟ್ ]" else "[ Update ]",
+                                onClick = { repository.startInAppUpdate(availableRel) },
+                                backgroundColor = TolMint,
+                                leadingIcon = Icons.Default.SystemUpdate,
+                                modifier = Modifier.fillMaxWidth(),
+                                testTag = "settings_direct_update_btn"
+                            )
+                        }
+                        is ApkUpdateProgress.Idle -> {
+                            RetroButton(
+                                text = if (isKannada) "[ ಅಪ್‌ಡೇಟ್ ${availableRel.tagName} ]" else "[ Update to ${availableRel.tagName} ]",
+                                onClick = { repository.startInAppUpdate(availableRel) },
+                                backgroundColor = TolMint,
+                                leadingIcon = Icons.Default.SystemUpdate,
+                                modifier = Modifier.fillMaxWidth(),
+                                testTag = "settings_direct_update_btn"
+                            )
+                        }
+                    }
+                }
 
                 Text(
                     text = if (isKannada)
-                        "ಸೂಚನೆ: GitHub APK ಸ್ಥಾಪಿಸಲು Android 'ಅಜ್ಞಾತ ಆ್ಯಪ್‌ಗಳನ್ನು ಸ್ಥಾಪಿಸಿ' ಅನುಮತಿಯನ್ನು ಕೇಳಬಹುದು. ಇದು ಸ್ವಯಂಚಾಲಿತ Google Play ಅಪ್‌ಡೇಟ್ ಅಲ್ಲ."
+                        "ಸೂಚನೆ: [Update] ಒತ್ತಿದಾಗ APK ನೇರವಾಗಿ ಆ್ಯಪ್‌ನಲ್ಲೇ ಡೌನ್‌ಲೋಡ್ & SHA-256 ಪರಿಶೀಲನೆಯಾಗಿ Android ಸ್ಥಾಪಕ ತೆರೆಯುತ್ತದೆ (ಬ್ರೌಸರ್ ಇಲ್ಲ). Android ಭದ್ರತಾ ನಿಯಮದಂತೆ ಕೊನೆಯ 'Install' ಒತ್ತುವಿಕೆ ಅಗತ್ಯ."
                     else
-                        "Note: Installing an APK from GitHub Releases requires user action and may prompt Android to allow 'Install unknown apps'. It is not an automatic Google Play update.",
+                        "Note: Tapping [Update] downloads and SHA-256-verifies the APK directly inside the app with no browser redirect. Android still requires tapping Install on the system confirmation dialog (silent installs are only possible via Google Play).",
                     fontSize = 9.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                 )

@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.FarmRepository
 import com.example.data.notifications.AppReleaseMessagingService
+import com.example.data.updates.ApkUpdateProgress
 import com.example.data.updates.UpdateAvailabilityStatus
 import com.example.ui.components.FloatingAiAssistant
 import com.example.ui.components.SharedBottomBar
@@ -45,6 +46,7 @@ class MainActivity : ComponentActivity() {
             val unreadAlertsCount = alerts.count { it.isUnread }
             val updateCheckState by repository.updateCheckState.collectAsState()
             val updateBannerDismissed by repository.updateBannerDismissed.collectAsState()
+            val apkUpdateProgress by repository.apkUpdateProgress.collectAsState()
 
             // Check once at app startup (no background polling) and handle notification deep links
             LaunchedEffect(Unit) {
@@ -229,15 +231,19 @@ class MainActivity : ComponentActivity() {
                             }
                         )
 
-                        // Dismissible in-app update notice (never silently downloads or installs)
+                        // Dismissible in-app one-tap [Update] dialog (downloads & verifies SHA-256 in-app, opens OS installer)
                         val availableUpdate = updateCheckState
                         if (!updateBannerDismissed &&
                             availableUpdate?.status == UpdateAvailabilityStatus.UPDATE_AVAILABLE &&
                             availableUpdate.latestRelease != null
                         ) {
                             val rel = availableUpdate.latestRelease
+                            val prog = apkUpdateProgress
+                            val isBusy = prog is ApkUpdateProgress.Downloading || prog is ApkUpdateProgress.Verifying
                             AlertDialog(
-                                onDismissRequest = { repository.dismissUpdateBanner() },
+                                onDismissRequest = {
+                                    if (!isBusy) repository.dismissUpdateBanner()
+                                },
                                 title = {
                                     Text(
                                         text = if (isKannada)
@@ -257,36 +263,105 @@ class MainActivity : ComponentActivity() {
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.SemiBold
                                         )
-                                        if (rel.releaseNotes.isNotBlank()) {
+                                        if (rel.releaseNotes.isNotBlank() && prog is ApkUpdateProgress.Idle) {
                                             Text(
-                                                text = rel.releaseNotes.take(400),
+                                                text = rel.releaseNotes.take(300),
                                                 fontSize = 12.sp
                                             )
                                         }
-                                        Text(
-                                            text = if (isKannada)
-                                                "GitHub Releases ಪುಟವು ಬ್ರೌಸರ್‌ನಲ್ಲಿ ತೆರೆಯುತ್ತದೆ. APK ಸ್ಥಾಪಿಸಲು Android 'ಅಜ್ಞಾತ ಆ್ಯಪ್‌ಗಳನ್ನು ಸ್ಥಾಪಿಸಿ' ಅನುಮತಿಯನ್ನು ಕೇಳಬಹುದು. ಇದು ಸ್ವಯಂಚಾಲಿತ Play Store ಅಪ್‌ಡೇಟ್ ಅಲ್ಲ."
-                                            else
-                                                "Opens the official GitHub Releases page in your browser. Android may ask you to allow 'Install unknown apps' from your browser. This is not an automatic Play Store update.",
-                                            fontSize = 11.sp,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
+                                        when (prog) {
+                                            is ApkUpdateProgress.Downloading -> {
+                                                Text(
+                                                    text = if (isKannada)
+                                                        "ಡೌನ್‌ಲೋಡ್ ಆಗುತ್ತಿದೆ... ${prog.percent}%"
+                                                    else
+                                                        "Downloading update... ${prog.percent}%",
+                                                    fontSize = 12.sp,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                                LinearProgressIndicator(
+                                                    progress = { prog.percent / 100f },
+                                                    modifier = Modifier.fillMaxWidth()
+                                                )
+                                            }
+                                            is ApkUpdateProgress.Verifying -> {
+                                                Text(
+                                                    text = if (isKannada) "SHA-256 ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ..." else "Verifying APK integrity (SHA-256)...",
+                                                    fontSize = 12.sp,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                                            }
+                                            is ApkUpdateProgress.NeedsInstallPermission -> {
+                                                Text(
+                                                    text = if (isKannada)
+                                                        "ಅಪ್‌ಡೇಟ್ ಡೌನ್‌ಲೋಡ್ ಆಗಿದೆ ಮತ್ತು ಪರಿಶೀಲಿಸಲಾಗಿದೆ. ಮುಂದುವರಿಸಲು 'ಅಜ್ಞಾತ ಆ್ಯಪ್‌ಗಳನ್ನು ಸ್ಥಾಪಿಸಿ' ಅನುಮತಿ ನೀಡಿ, ನಂತರ 'ಸ್ಥಾಪಿಸಿ' ಒತ್ತಿರಿ."
+                                                    else
+                                                        "Update downloaded and verified. Allow 'Install unknown apps' once for Tree of Life, then tap Install.",
+                                                    fontSize = 12.sp
+                                                )
+                                            }
+                                            is ApkUpdateProgress.ReadyToInstall -> {
+                                                Text(
+                                                    text = if (isKannada)
+                                                        "ಅಪ್‌ಡೇಟ್ ಸಿದ್ಧವಾಗಿದೆ. Android ಸ್ಥಾಪಕದಲ್ಲಿ 'Install / Update' ಒತ್ತಿರಿ."
+                                                    else
+                                                        "Verified update ready. Tap Install in the Android system dialog to finish.",
+                                                    fontSize = 12.sp
+                                                )
+                                            }
+                                            is ApkUpdateProgress.Error -> {
+                                                Text(
+                                                    text = if (isKannada) prog.messageKn else prog.messageEn,
+                                                    fontSize = 12.sp,
+                                                    color = MaterialTheme.colorScheme.error
+                                                )
+                                            }
+                                            is ApkUpdateProgress.Idle -> {
+                                                Text(
+                                                    text = if (isKannada)
+                                                        "ನೇರವಾಗಿ ಆ್ಯಪ್‌ನಲ್ಲೇ ಡೌನ್‌ಲೋಡ್ ಆಗುತ್ತದೆ (SHA-256 ಪರಿಶೀಲನೆಯೊಂದಿಗೆ). Android ಭದ್ರತಾ ನಿಯಮದಂತೆ ಕೊನೆಯಲ್ಲಿ 'Install' ಒತ್ತಬೇಕು."
+                                                    else
+                                                        "Downloads directly in-app with SHA-256 verification (no browser redirect). Android requires one confirmation tap on Install.",
+                                                    fontSize = 11.sp,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                        }
                                     }
                                 },
                                 confirmButton = {
-                                    Button(
-                                        onClick = {
-                                            repository.dismissUpdateBanner()
-                                            val openIntent = Intent(Intent.ACTION_VIEW, Uri.parse(rel.releasePageUrl))
-                                            runCatching { startActivity(openIntent) }
+                                    when (prog) {
+                                        is ApkUpdateProgress.Downloading, is ApkUpdateProgress.Verifying -> {
+                                            Button(onClick = {}, enabled = false) {
+                                                Text(if (isKannada) "ಡೌನ್‌ಲೋಡ್..." else "Updating...")
+                                            }
                                         }
-                                    ) {
-                                        Text(if (isKannada) "Release ಪುಟ ತೆರೆಯಿರಿ" else "Open Release Page")
+                                        is ApkUpdateProgress.NeedsInstallPermission -> {
+                                            Button(onClick = { repository.installDownloadedUpdateOrRequestPermission() }) {
+                                                Text(if (isKannada) "ಅನುಮತಿ ನೀಡಿ / ಸ್ಥಾಪಿಸಿ" else "Allow & Install")
+                                            }
+                                        }
+                                        is ApkUpdateProgress.ReadyToInstall -> {
+                                            Button(onClick = { repository.installDownloadedUpdateOrRequestPermission() }) {
+                                                Text(if (isKannada) "ಈಗ ಸ್ಥಾಪಿಸಿ" else "Install Now")
+                                            }
+                                        }
+                                        else -> {
+                                            Button(onClick = { repository.startInAppUpdate(rel) }) {
+                                                Text(if (isKannada) "ಅಪ್‌ಡೇಟ್" else "Update")
+                                            }
+                                        }
                                     }
                                 },
                                 dismissButton = {
-                                    TextButton(onClick = { repository.dismissUpdateBanner() }) {
-                                        Text(if (isKannada) "ನಂತರ" else "Later")
+                                    if (!isBusy) {
+                                        TextButton(onClick = {
+                                            repository.resetApkUpdateProgress()
+                                            repository.dismissUpdateBanner()
+                                        }) {
+                                            Text(if (isKannada) "ನಂತರ" else "Later")
+                                        }
                                     }
                                 }
                             )
