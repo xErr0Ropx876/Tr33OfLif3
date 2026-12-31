@@ -436,11 +436,11 @@ export class ReleaseService {
       const parsedSemver = parseSemver(versionName);
       if (!parsedSemver) return null;
 
-      // Parse versionCode from release body (`Version Code: `N``) or derive monotonic integer
+      // Parse versionCode from release body (`- **Version Code:** \`N\``) or derive monotonic integer
       const bodyStr = String(resp.data?.body || '');
-      const vcMatch = bodyStr.match(/Version Code:\s*`?(\d+)`?/i);
+      const vcMatch = bodyStr.match(/Version Code:\*?\*?\s*`?(\d+)`?/i);
       const versionCode = vcMatch ? Number(vcMatch[1]) : parsedSemver[0] * 10000 + parsedSemver[1] * 100 + parsedSemver[2];
-      const minSdkMatch = bodyStr.match(/minSdk:\s*`?(\d+)`?/i);
+      const minSdkMatch = bodyStr.match(/minSdk:\*?\*?\s*`?(\d+)`?/i);
       const minSdk = minSdkMatch ? Number(minSdkMatch[1]) : 24;
 
       const apkAsset = Array.isArray(resp.data?.assets)
