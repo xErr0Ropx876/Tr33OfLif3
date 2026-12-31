@@ -48,6 +48,7 @@ data class MandiPrice(
 data class FarmAlert(
     val id: String,
     val category: AlertCategory,
+    val severity: String = "info",
     val titleEn: String,
     val titleKn: String,
     val descriptionEn: String,
@@ -56,7 +57,39 @@ data class FarmAlert(
     val actionTextEn: String,
     val actionTextKn: String,
     val isUnread: Boolean,
-    val audioNoteSeconds: Int = 45
+    val source: String = "",
+    val sourceType: String = "",
+    val freshness: String = "unavailable",
+    val affectedArea: String? = null,
+    val timeWindow: String? = null,
+    val expiresAt: String? = null,
+    val actionType: String = "none",
+    val actionTarget: String? = null,
+    val audioNoteSeconds: Int = 0
+)
+
+data class AlertSourceStatusItem(
+    val key: String,
+    val status: String,
+    val source: String,
+    val freshness: String,
+    val updatedAt: String? = null,
+    val message: String = ""
+)
+
+data class AlertPreferencesModel(
+    val weather: Boolean = true,
+    val price: Boolean = true,
+    val disease: Boolean = true,
+    val cash: Boolean = true,
+    val insurance: Boolean = false,
+    val followUp: Boolean = true,
+    val pushEnabled: Boolean = false,
+    val quietHoursEnabled: Boolean = true,
+    val quietHoursStart: String = "22:00",
+    val quietHoursEnd: String = "07:00",
+    val severeWeatherBypassQuietHours: Boolean = true,
+    val district: String = "Haveri"
 )
 
 enum class AlertCategory {

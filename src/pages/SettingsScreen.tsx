@@ -1,17 +1,65 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { alertsApi } from '../lib/apiClient';
 
 export const SettingsScreen: React.FC = () => {
-  const { lang, setLang, role } = useApp();
+  const { lang, setLang, role, profile } = useApp();
   const navigate = useNavigate();
 
   const [alertWeather, setAlertWeather] = useState<boolean>(true);
   const [alertPrice, setAlertPrice] = useState<boolean>(true);
   const [alertDisease, setAlertDisease] = useState<boolean>(true);
   const [alertCash, setAlertCash] = useState<boolean>(true);
-  const [alertInsurance, setAlertInsurance] = useState<boolean>(true);
+  const [alertInsurance, setAlertInsurance] = useState<boolean>(false);
+  const [alertFollowUp, setAlertFollowUp] = useState<boolean>(true);
+  const [pushEnabled, setPushEnabled] = useState<boolean>(false);
   const [quietHours, setQuietHours] = useState<boolean>(true);
+  const [severeWeatherBypass, setSevereWeatherBypass] = useState<boolean>(true);
+  const [prefsStatus, setPrefsStatus] = useState<string>('');
+
+  useEffect(() => {
+    alertsApi
+      .getPreferences(profile.district || 'Haveri')
+      .then((p: any) => {
+        if (!p) return;
+        setAlertWeather(Boolean(p.weather));
+        setAlertPrice(Boolean(p.price));
+        setAlertDisease(Boolean(p.disease));
+        setAlertCash(Boolean(p.cash));
+        setAlertInsurance(Boolean(p.insurance));
+        setAlertFollowUp(Boolean(p.follow_up));
+        setPushEnabled(Boolean(p.pushEnabled));
+        setQuietHours(Boolean(p.quietHoursEnabled));
+        setSevereWeatherBypass(Boolean(p.severeWeatherBypassQuietHours));
+      })
+      .catch(() => {});
+  }, [profile.district]);
+
+  const savePrefs = async (patch: Record<string, any>) => {
+    const next = {
+      weather: alertWeather,
+      price: alertPrice,
+      disease: alertDisease,
+      cash: alertCash,
+      insurance: alertInsurance,
+      follow_up: alertFollowUp,
+      pushEnabled,
+      quietHoursEnabled: quietHours,
+      quietHoursStart: '22:00',
+      quietHoursEnd: '07:00',
+      severeWeatherBypassQuietHours: severeWeatherBypass,
+      district: profile.district || 'Haveri',
+      ...patch
+    };
+    setPrefsStatus(lang === 'kn' ? 'ಉಳಿಸಲಾಗುತ್ತಿದೆ...' : 'Saving...');
+    try {
+      await alertsApi.updatePreferences(next);
+      setPrefsStatus(lang === 'kn' ? 'ಉಳಿಸಲಾಗಿದೆ ✓' : 'Saved ✓');
+    } catch {
+      setPrefsStatus(lang === 'kn' ? 'ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ' : 'Save failed (offline)');
+    }
+  };
 
   const handleExportData = async () => {
     try {
@@ -127,38 +175,70 @@ export const SettingsScreen: React.FC = () => {
           <div className="p-2.5 bg-pastel-lavender border-b-2 border-ink flex items-center justify-between font-bold text-ink">
             <span>ALERTS_CONFIG.DAT</span>
             <span className="px-1.5 py-0.5 bg-pastel-mint border border-ink text-[9px] rounded">
-              STATE: LIVE
+              {prefsStatus || 'SERVER SYNC'}
             </span>
           </div>
 
           <div className="p-3.5 space-y-2.5">
             <div className="flex items-center justify-between">
+              <div>
+                <div className="font-bold text-ink text-[11px]">Weather &amp; APMC push alerts</div>
+                <div className="text-[9px] text-[#777]">Separate from app-release update notifications</div>
+              </div>
+              <input
+                type="checkbox"
+                checked={pushEnabled}
+                onChange={() => {
+                  const v = !pushEnabled;
+                  setPushEnabled(v);
+                  void savePrefs({ pushEnabled: v });
+                }}
+                className="w-4 h-4 rounded border-ink text-hot-coral focus:ring-0"
+              />
+            </div>
+            <div className="flex items-center justify-between">
               <span>Weather alerts</span>
-              <input type="checkbox" checked={alertWeather} onChange={() => setAlertWeather(!alertWeather)} className="w-4 h-4 rounded border-ink text-hot-coral focus:ring-0"/>
+              <input type="checkbox" checked={alertWeather} onChange={() => { const v = !alertWeather; setAlertWeather(v); void savePrefs({ weather: v }); }} className="w-4 h-4 rounded border-ink text-hot-coral focus:ring-0"/>
             </div>
             <div className="flex items-center justify-between">
               <span>Price alerts (APMC)</span>
-              <input type="checkbox" checked={alertPrice} onChange={() => setAlertPrice(!alertPrice)} className="w-4 h-4 rounded border-ink text-hot-coral focus:ring-0"/>
+              <input type="checkbox" checked={alertPrice} onChange={() => { const v = !alertPrice; setAlertPrice(v); void savePrefs({ price: v }); }} className="w-4 h-4 rounded border-ink text-hot-coral focus:ring-0"/>
             </div>
             <div className="flex items-center justify-between">
-              <span>Disease &amp; pest warnings</span>
-              <input type="checkbox" checked={alertDisease} onChange={() => setAlertDisease(!alertDisease)} className="w-4 h-4 rounded border-ink text-hot-coral focus:ring-0"/>
+              <span>Disease alerts (from your scans)</span>
+              <input type="checkbox" checked={alertDisease} onChange={() => { const v = !alertDisease; setAlertDisease(v); void savePrefs({ disease: v }); }} className="w-4 h-4 rounded border-ink text-hot-coral focus:ring-0"/>
             </div>
             <div className="flex items-center justify-between">
               <span>Cash flow reminders</span>
-              <input type="checkbox" checked={alertCash} onChange={() => setAlertCash(!alertCash)} className="w-4 h-4 rounded border-ink text-hot-coral focus:ring-0"/>
+              <input type="checkbox" checked={alertCash} onChange={() => { const v = !alertCash; setAlertCash(v); void savePrefs({ cash: v }); }} className="w-4 h-4 rounded border-ink text-hot-coral focus:ring-0"/>
             </div>
             <div className="flex items-center justify-between">
-              <span>Insurance deadlines</span>
-              <input type="checkbox" checked={alertInsurance} onChange={() => setAlertInsurance(!alertInsurance)} className="w-4 h-4 rounded border-ink text-hot-coral focus:ring-0"/>
+              <span>Follow-up scan reminders</span>
+              <input type="checkbox" checked={alertFollowUp} onChange={() => { const v = !alertFollowUp; setAlertFollowUp(v); void savePrefs({ follow_up: v }); }} className="w-4 h-4 rounded border-ink text-hot-coral focus:ring-0"/>
+            </div>
+            <div className="flex items-center justify-between">
+              <div>
+                <span>Insurance deadlines</span>
+                <div className="text-[9px] text-[#777]">No live PMFBY feed configured yet</div>
+              </div>
+              <input type="checkbox" checked={alertInsurance} onChange={() => { const v = !alertInsurance; setAlertInsurance(v); void savePrefs({ insurance: v }); }} className="w-4 h-4 rounded border-ink text-hot-coral focus:ring-0"/>
             </div>
 
-            <div className="pt-2 border-t border-ink/20 flex items-center justify-between">
-              <div>
-                <div className="font-bold text-ink text-[11px]">QUIET HOURS (10 PM - 7 AM)</div>
-                <div className="text-[9px] text-[#777]">Mutes routine notifications during sleep</div>
+            <div className="pt-2 border-t border-ink/20 space-y-2">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="font-bold text-ink text-[11px]">QUIET HOURS (22:00 - 07:00 IST)</div>
+                  <div className="text-[9px] text-[#777]">Mutes routine push alerts during sleep</div>
+                </div>
+                <input type="checkbox" checked={quietHours} onChange={() => { const v = !quietHours; setQuietHours(v); void savePrefs({ quietHoursEnabled: v }); }} className="w-4 h-4 rounded border-ink text-hot-coral focus:ring-0"/>
               </div>
-              <input type="checkbox" checked={quietHours} onChange={() => setQuietHours(!quietHours)} className="w-4 h-4 rounded border-ink text-hot-coral focus:ring-0"/>
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="text-[10px] font-bold text-ink">Severe weather exception</div>
+                  <div className="text-[9px] text-[#777]">Allow critical weather alerts during quiet hours</div>
+                </div>
+                <input type="checkbox" checked={severeWeatherBypass} onChange={() => { const v = !severeWeatherBypass; setSevereWeatherBypass(v); void savePrefs({ severeWeatherBypassQuietHours: v }); }} className="w-4 h-4 rounded border-ink text-hot-coral focus:ring-0"/>
+              </div>
             </div>
           </div>
         </section>

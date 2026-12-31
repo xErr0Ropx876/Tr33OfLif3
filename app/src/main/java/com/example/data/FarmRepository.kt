@@ -7,6 +7,10 @@ import com.example.data.local.CachedDiagnosisEntity
 import com.example.data.local.PendingScanEntity
 import com.example.data.local.QueuedImageRef
 import com.example.data.local.SyncStatus
+import com.example.data.network.AlertPreferencesDto
+import com.example.data.network.AlertReadAllRequestDto
+import com.example.data.network.AlertRefreshRequestDto
+import com.example.data.network.AlertTokenRegisterRequestDto
 import com.example.data.network.ApiService
 import com.example.data.network.DiagnoseRequestDto
 import com.example.data.network.DiagnosisResponseDto
@@ -387,59 +391,24 @@ class FarmRepository(
     )
     val activities: StateFlow<List<CropActivity>> = _activities.asStateFlow()
 
-    private val _alerts = MutableStateFlow(
-        listOf(
-            FarmAlert(
-                id = "a1",
-                category = AlertCategory.WEATHER,
-                titleEn = "Heavy rain forecast — next 3 days",
-                titleKn = "ಮುಂದಿನ 3 ದಿನ ಭಾರಿ ಮಳೆ ಮುನ್ಸೂಚನೆ",
-                descriptionEn = "IMD warns 60-80mm rainfall in Haveri. Delay pesticide application. Risk of fungal spread.",
-                descriptionKn = "ಹಾವೇರಿಯಲ್ಲಿ 60-80ಮಿಮೀ ಮಳೆ ಎಚ್ಚರಿಕೆ. ಕೀಟನಾಶಕ ಸಿಂಪಡಣೆಯನ್ನು 2 ದಿನ ಮುಂದೂಡಿ.",
-                timestamp = "2 hours ago",
-                actionTextEn = "View Weather Radar",
-                actionTextKn = "ಮಳೆ ರೇಡಾರ್ ವೀಕ್ಷಿಸಿ",
-                isUnread = true
-            ),
-            FarmAlert(
-                id = "a2",
-                category = AlertCategory.PRICE,
-                titleEn = "Rice price up +₹40 at Haveri APMC",
-                titleKn = "ಹಾವೇರಿ ಮಂಡಿಯಲ್ಲಿ ಭತ್ತದ ಬೆಲೆ +₹40 ಏರಿಕೆ",
-                descriptionEn = "₹2,180/qtl today. Consider selling if you have stored stock.",
-                descriptionKn = "ಇಂದು ಕ್ವಿಂಟಾಲ್‌ಗೆ ₹2,180. ದಾಸ್ತಾನು ಇದ್ದರೆ ಮಾರಾಟ ಮಾಡಲು ಯೋಚಿಸಿ.",
-                timestamp = "5 hours ago",
-                actionTextEn = "Compare Mandis",
-                actionTextKn = "ಮಂಡಿ ದರ ಹೋಲಿಕೆ",
-                isUnread = true
-            ),
-            FarmAlert(
-                id = "a3",
-                category = AlertCategory.DISEASE,
-                titleEn = "Rice Blast cluster — Haveri district",
-                titleKn = "ಹಾವೇರಿ ಜಿಲ್ಲೆಯಲ್ಲಿ ಬೆಂಕಿ ರೋಗ ಎಚ್ಚರಿಕೆ",
-                descriptionEn = "Monitor susceptible nursery beds. Inspect upper & underside leaf surfaces before spraying.",
-                descriptionKn = "ಸಸಿಮಡಿಗಳಲ್ಲಿ ಎಲೆ ಮೇಲ್ಭಾಗ ಮತ್ತು ಹಿಂಭಾಗ ಪರಿಶೀಲಿಸಿ.",
-                timestamp = "Yesterday",
-                actionTextEn = "Scan Crop",
-                actionTextKn = "ಸ್ಕ್ಯಾನ್ ಮಾಡಿ",
-                isUnread = true
-            ),
-            FarmAlert(
-                id = "a4",
-                category = AlertCategory.CASH,
-                titleEn = "Liquidity gap approaching — July",
-                titleKn = "ಜುಲೈ ತಿಂಗಳಲ್ಲಿ ಹಣಕಾಸಿನ ಕೊರತೆ",
-                descriptionEn = "Your farm plan shows ₹12,400 shortfall in July. Tap to explore scenarios.",
-                descriptionKn = "ನಿಮ್ಮ ಕೃಷಿ ಯೋಜನೆಯಲ್ಲಿ ಜುಲೈನಲ್ಲಿ ₹12,400 ಕೊರತೆ ಕಂಡುಬಂದಿದೆ. ಪರಿಹಾರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.",
-                timestamp = "2 days ago",
-                actionTextEn = "Simulate Solutions",
-                actionTextKn = "ಪರ್ಯಾಯ ಸನ್ನಿವೇಶ ನೋಡಿ",
-                isUnread = false
-            )
-        )
-    )
+    // Source-backed alerts (starts empty — never seeds fake rain/price/disease alerts!)
+    private val _alerts = MutableStateFlow<List<FarmAlert>>(emptyList())
     val alerts: StateFlow<List<FarmAlert>> = _alerts.asStateFlow()
+
+    private val _alertsLoading = MutableStateFlow(false)
+    val alertsLoading: StateFlow<Boolean> = _alertsLoading.asStateFlow()
+
+    private val _alertsError = MutableStateFlow<String?>(null)
+    val alertsError: StateFlow<String?> = _alertsError.asStateFlow()
+
+    private val _alertsSourceStatuses = MutableStateFlow<List<AlertSourceStatusItem>>(emptyList())
+    val alertsSourceStatuses: StateFlow<List<AlertSourceStatusItem>> = _alertsSourceStatuses.asStateFlow()
+
+    private val _alertPreferences = MutableStateFlow(AlertPreferencesModel())
+    val alertPreferences: StateFlow<AlertPreferencesModel> = _alertPreferences.asStateFlow()
+
+    private val _alertPushStatus = MutableStateFlow<String?>(null)
+    val alertPushStatus: StateFlow<String?> = _alertPushStatus.asStateFlow()
 
     private val _mandiPrices = MutableStateFlow(
         listOf(
@@ -468,7 +437,202 @@ class FarmRepository(
     fun toggleLanguage() = _isKannada.update { !it }
     fun toggleDarkMode() = _isDarkMode.update { !it }
     fun toggleRole() = _isExpertMode.update { !it }
-    fun markAllAlertsRead() = _alerts.update { list -> list.map { it.copy(isUnread = false) } }
+    fun markAlertRead(id: String) {
+        _alerts.update { list -> list.map { if (it.id == id) it.copy(isUnread = false) else it } }
+        val api = apiService ?: return
+        scope.launch {
+            runCatching { api.markAlertRead(id) }
+        }
+    }
+
+    fun markAllAlertsRead(district: String = "Haveri") {
+        val ids = _alerts.value.map { it.id }
+        _alerts.update { list -> list.map { it.copy(isUnread = false) } }
+        val api = apiService ?: return
+        scope.launch {
+            runCatching { api.markAllAlertsRead(AlertReadAllRequestDto(district = district, alertIds = ids)) }
+        }
+    }
+
+    fun refreshAlerts(district: String = "Haveri", forceRefresh: Boolean = false) {
+        val api = apiService ?: run {
+            _alertsError.value = "Network client unavailable."
+            return
+        }
+        scope.launch {
+            _alertsLoading.value = true
+            _alertsError.value = null
+            runCatching {
+                if (forceRefresh) {
+                    api.refreshAlerts(AlertRefreshRequestDto(district = district))
+                } else {
+                    api.listAlerts(district = district, limit = 50, refresh = false)
+                }
+            }.onSuccess { res ->
+                val mapped = res.alerts.map { dto ->
+                    val cat = when (dto.type.lowercase()) {
+                        "weather" -> AlertCategory.WEATHER
+                        "price" -> AlertCategory.PRICE
+                        "disease" -> AlertCategory.DISEASE
+                        "cash" -> AlertCategory.CASH
+                        "insurance" -> AlertCategory.INSURANCE
+                        "follow_up" -> AlertCategory.FOLLOW_UP
+                        else -> AlertCategory.WEATHER
+                    }
+                    val (actEn, actKn) = when (dto.actionType ?: dto.type) {
+                        "market", "price" -> "Open Market" to "ಮಾರುಕಟ್ಟೆ ನೋಡಿ"
+                        "scan", "disease", "follow_up" -> "Scan Crop" to "ಬೆಳೆ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ"
+                        "plan", "cash" -> "Open Plan" to "ಯೋಜನೆ ತೆರೆಯಿರಿ"
+                        else -> "Mark Read" to "ಓದಲಾಗಿದೆ"
+                    }
+                    val windowText = if (!dto.timeWindowStart.isNullOrBlank() || !dto.timeWindowEnd.isNullOrBlank()) {
+                        "${dto.timeWindowStart?.take(10) ?: ""} → ${dto.timeWindowEnd?.take(10) ?: ""}".trim()
+                    } else null
+                    FarmAlert(
+                        id = dto.id,
+                        category = cat,
+                        severity = dto.severity,
+                        titleEn = dto.titleEn,
+                        titleKn = dto.titleKn.ifBlank { dto.titleEn },
+                        descriptionEn = dto.bodyEn,
+                        descriptionKn = dto.bodyKn.ifBlank { dto.bodyEn },
+                        timestamp = (dto.updatedAt ?: dto.createdAt).take(16).replace("T", " "),
+                        actionTextEn = actEn,
+                        actionTextKn = actKn,
+                        isUnread = !dto.isRead,
+                        source = dto.source ?: "",
+                        sourceType = dto.sourceType ?: "",
+                        freshness = dto.freshness ?: "unavailable",
+                        affectedArea = dto.affectedArea,
+                        timeWindow = windowText,
+                        expiresAt = dto.expiresAt,
+                        actionType = dto.actionType ?: "none",
+                        actionTarget = dto.actionTarget
+                    )
+                }
+                _alerts.value = mapped
+                _alertsSourceStatuses.value = res.sourceStatus.entries.map { (k, v) ->
+                    AlertSourceStatusItem(
+                        key = k,
+                        status = v.status,
+                        source = v.source,
+                        freshness = v.freshness,
+                        updatedAt = v.updatedAt,
+                        message = v.message
+                    )
+                }
+            }.onFailure { err ->
+                _alertsError.value = err.message ?: "Unable to load live alerts."
+            }.also {
+                _alertsLoading.value = false
+            }
+        }
+    }
+
+    fun loadAlertPreferences(district: String = "Haveri") {
+        val api = apiService ?: return
+        scope.launch {
+            runCatching { api.getAlertPreferences(district) }.onSuccess { dto ->
+                val model = AlertPreferencesModel(
+                    weather = dto.weather,
+                    price = dto.price,
+                    disease = dto.disease,
+                    cash = dto.cash,
+                    insurance = dto.insurance,
+                    followUp = dto.follow_up,
+                    pushEnabled = dto.pushEnabled,
+                    quietHoursEnabled = dto.quietHoursEnabled,
+                    quietHoursStart = dto.quietHoursStart,
+                    quietHoursEnd = dto.quietHoursEnd,
+                    severeWeatherBypassQuietHours = dto.severeWeatherBypassQuietHours,
+                    district = dto.district
+                )
+                _alertPreferences.value = model
+                releasePrefs?.edit()?.putBoolean(AppReleaseMessagingService.KEY_ALERT_PUSH_OPT_IN, model.pushEnabled)?.apply()
+            }
+        }
+    }
+
+    fun saveAlertPreferences(next: AlertPreferencesModel) {
+        _alertPreferences.value = next
+        releasePrefs?.edit()?.putBoolean(AppReleaseMessagingService.KEY_ALERT_PUSH_OPT_IN, next.pushEnabled)?.apply()
+        appContext?.let { AppReleaseMessagingService.ensureAlertChannel(it) }
+        val api = apiService ?: return
+        scope.launch {
+            runCatching {
+                api.updateAlertPreferences(
+                    AlertPreferencesDto(
+                        weather = next.weather,
+                        price = next.price,
+                        disease = next.disease,
+                        cash = next.cash,
+                        insurance = next.insurance,
+                        follow_up = next.followUp,
+                        pushEnabled = next.pushEnabled,
+                        quietHoursEnabled = next.quietHoursEnabled,
+                        quietHoursStart = next.quietHoursStart,
+                        quietHoursEnd = next.quietHoursEnd,
+                        severeWeatherBypassQuietHours = next.severeWeatherBypassQuietHours,
+                        district = next.district
+                    )
+                )
+            }
+            if (next.pushEnabled) {
+                registerAlertPushToken(next.district)
+            } else {
+                val savedToken = releasePrefs?.getString(AppReleaseMessagingService.KEY_FCM_TOKEN, null)
+                runCatching { api.deleteAlertNotificationToken(savedToken) }
+                _alertPushStatus.value = "Alert push notifications off. In-app inbox remains active."
+            }
+        }
+    }
+
+    private fun registerAlertPushToken(district: String) {
+        val api = apiService ?: return
+        runCatching {
+            FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
+                releasePrefs?.edit()?.putString(AppReleaseMessagingService.KEY_FCM_TOKEN, token)?.apply()
+                scope.launch {
+                    runCatching {
+                        api.registerAlertNotificationToken(
+                            AlertTokenRegisterRequestDto(
+                                token = token,
+                                district = district,
+                                optedIn = true,
+                                platform = "android"
+                            )
+                        )
+                    }.onSuccess {
+                        _alertPushStatus.value = "Alert push enabled for $district (distinct from app updates)."
+                    }.onFailure {
+                        _alertPushStatus.value = "Saved locally; server token sync unavailable. In-app inbox still works."
+                    }
+                }
+            }.addOnFailureListener {
+                _alertPushStatus.value = "Push unavailable on this device. In-app alerts remain active."
+            }
+        }.onFailure {
+            _alertPushStatus.value = "Push unavailable on this device. In-app alerts remain active."
+        }
+    }
+
+    fun refreshAlertFcmTokenIfOptedIn(token: String) {
+        val optedIn = releasePrefs?.getBoolean(AppReleaseMessagingService.KEY_ALERT_PUSH_OPT_IN, false) ?: false
+        if (!optedIn) return
+        val api = apiService ?: return
+        scope.launch {
+            runCatching {
+                api.registerAlertNotificationToken(
+                    AlertTokenRegisterRequestDto(
+                        token = token,
+                        district = _alertPreferences.value.district,
+                        optedIn = true,
+                        platform = "android"
+                    )
+                )
+            }
+        }
+    }
 
     fun addActivity(activity: CropActivity) {
         _activities.update { listOf(activity) + it }
@@ -884,6 +1048,14 @@ class FarmRepository(
     }
 
     fun signOut() {
+        val savedToken = releasePrefs?.getString(AppReleaseMessagingService.KEY_FCM_TOKEN, null)
+        val api = apiService
+        if (api != null) {
+            scope.launch {
+                runCatching { api.deleteAlertNotificationToken(savedToken) }
+            }
+        }
+        releasePrefs?.edit()?.putBoolean(AppReleaseMessagingService.KEY_ALERT_PUSH_OPT_IN, false)?.apply()
         authProvider.signOut()
         _signedInAccount.value = null
     }

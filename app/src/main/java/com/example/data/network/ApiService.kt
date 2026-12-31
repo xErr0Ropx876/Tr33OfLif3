@@ -5,6 +5,7 @@ import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 import retrofit2.http.Url
@@ -87,6 +88,49 @@ interface ApiService {
 
     @DELETE("api/app-release/notifications/token")
     suspend fun deleteNotificationToken(
+        @Query("token") token: String? = null
+    ): NotificationOptOutResponseDto
+
+    @GET("api/alerts")
+    suspend fun listAlerts(
+        @Query("district") district: String = "Haveri",
+        @Query("type") type: String? = null,
+        @Query("limit") limit: Int = 50,
+        @Query("refresh") refresh: Boolean = false
+    ): AlertsListResponseDto
+
+    @POST("api/alerts/refresh")
+    suspend fun refreshAlerts(
+        @Body request: AlertRefreshRequestDto
+    ): AlertsListResponseDto
+
+    @POST("api/alerts/{alertId}/read")
+    suspend fun markAlertRead(
+        @Path("alertId") alertId: String
+    ): AlertReadResponseDto
+
+    @POST("api/alerts/read-all")
+    suspend fun markAllAlertsRead(
+        @Body request: AlertReadAllRequestDto
+    ): AlertReadResponseDto
+
+    @GET("api/alerts/preferences")
+    suspend fun getAlertPreferences(
+        @Query("district") district: String = "Haveri"
+    ): AlertPreferencesDto
+
+    @PUT("api/alerts/preferences")
+    suspend fun updateAlertPreferences(
+        @Body request: AlertPreferencesDto
+    ): AlertPreferencesDto
+
+    @POST("api/alerts/notifications/register")
+    suspend fun registerAlertNotificationToken(
+        @Body request: AlertTokenRegisterRequestDto
+    ): NotificationRegisterResponseDto
+
+    @DELETE("api/alerts/notifications/token")
+    suspend fun deleteAlertNotificationToken(
         @Query("token") token: String? = null
     ): NotificationOptOutResponseDto
 }

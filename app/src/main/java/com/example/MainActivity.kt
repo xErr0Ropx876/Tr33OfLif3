@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.FarmRepository
+import com.example.data.notifications.AppReleaseMessagingService
 import com.example.data.updates.UpdateAvailabilityStatus
 import com.example.ui.components.FloatingAiAssistant
 import com.example.ui.components.SharedBottomBar
@@ -45,13 +46,21 @@ class MainActivity : ComponentActivity() {
             val updateCheckState by repository.updateCheckState.collectAsState()
             val updateBannerDismissed by repository.updateBannerDismissed.collectAsState()
 
-            // Check once at app startup (no background polling)
+            // Check once at app startup (no background polling) and handle notification deep links
             LaunchedEffect(Unit) {
                 repository.checkForAppUpdate(forceRefresh = false)
+                repository.refreshAlerts(district = "Haveri", forceRefresh = false)
             }
 
-            var currentScreen by remember { mutableStateOf("home") }
-            val screenHistory = remember { mutableStateListOf("home") }
+            val initialRoute = remember {
+                when (intent?.getStringExtra(AppReleaseMessagingService.EXTRA_ALERT_ROUTE)) {
+                    "market" -> "market"
+                    "alerts" -> "alerts"
+                    else -> "home"
+                }
+            }
+            var currentScreen by remember { mutableStateOf(initialRoute) }
+            val screenHistory = remember { mutableStateListOf(initialRoute) }
 
             fun navigateTo(route: String) {
                 if (currentScreen != route) {

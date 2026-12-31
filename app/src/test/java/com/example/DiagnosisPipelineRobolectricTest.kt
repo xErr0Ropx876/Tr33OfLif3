@@ -9,6 +9,12 @@ import com.example.data.local.AppDatabase
 import com.example.data.local.PendingScanEntity
 import com.example.data.local.QueuedImageRef
 import com.example.data.local.SyncStatus
+import com.example.data.network.AlertPreferencesDto
+import com.example.data.network.AlertReadAllRequestDto
+import com.example.data.network.AlertReadResponseDto
+import com.example.data.network.AlertRefreshRequestDto
+import com.example.data.network.AlertTokenRegisterRequestDto
+import com.example.data.network.AlertsListResponseDto
 import com.example.data.network.ApiService
 import com.example.data.network.AppReleaseCheckResponseDto
 import com.example.data.network.DiagnoseRequestDto
@@ -121,6 +127,19 @@ private class FakeApiService(
     override suspend fun registerNotificationToken(request: NotificationRegisterRequestDto) =
         NotificationRegisterResponseDto(status = "REGISTERED", topic = "app_releases", optedIn = request.optedIn)
     override suspend fun deleteNotificationToken(token: String?) =
+        NotificationOptOutResponseDto(status = "OPTED_OUT", deletedCount = 0)
+
+    override suspend fun listAlerts(district: String, type: String?, limit: Int, refresh: Boolean) =
+        AlertsListResponseDto()
+    override suspend fun refreshAlerts(request: AlertRefreshRequestDto) = AlertsListResponseDto()
+    override suspend fun markAlertRead(alertId: String) = AlertReadResponseDto(status = "READ", alertId = alertId)
+    override suspend fun markAllAlertsRead(request: AlertReadAllRequestDto) =
+        AlertReadResponseDto(status = "READ_ALL", markedCount = request.alertIds.size)
+    override suspend fun getAlertPreferences(district: String) = AlertPreferencesDto(district = district)
+    override suspend fun updateAlertPreferences(request: AlertPreferencesDto) = request
+    override suspend fun registerAlertNotificationToken(request: AlertTokenRegisterRequestDto) =
+        NotificationRegisterResponseDto(status = "REGISTERED", topic = "farm_alerts", optedIn = request.optedIn)
+    override suspend fun deleteAlertNotificationToken(token: String?) =
         NotificationOptOutResponseDto(status = "OPTED_OUT", deletedCount = 0)
 }
 

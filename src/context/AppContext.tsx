@@ -10,7 +10,7 @@ import {
   type PlanSyncState,
   type StoredPlanDraftRecord
 } from '../lib/offlineStore';
-import { apiRequest, createIdempotencyKey, planApi, ApiHttpError } from '../lib/apiClient';
+import { apiRequest, createIdempotencyKey, planApi, alertsApi, ApiHttpError } from '../lib/apiClient';
 import { parsePaiseBigInt } from '../lib/money';
 
 export interface UserProfile {
@@ -88,9 +88,15 @@ export interface AppContextType {
   commitPlanMutation: (endpoint: string, payload: any, optimisticRequestPatch?: any) => Promise<any>;
   flushPlanQueue: () => Promise<void>;
   confirmMergePlan: (strategy: 'USE_LOCAL_DRAFT' | 'KEEP_CLOUD_PLAN' | 'MERGE_ACTIVITIES_AND_RECORDS') => Promise<void>;
+  alerts: any[];
+  alertsSourceStatus: Record<string, any> | null;
+  alertsThresholds: Record<string, any> | null;
+  alertsLoading: boolean;
+  alertsError: string | null;
+  refreshAlerts: (forceRefresh?: boolean) => Promise<void>;
   readAlertIds: Set<string>;
-  markAlertRead: (id: string) => void;
-  markAllAlertsRead: () => void;
+  markAlertRead: (id: string) => Promise<void>;
+  markAllAlertsRead: () => Promise<void>;
   unreadAlertCount: number;
   mandiFlash: boolean;
   triggerMandiFlash: () => void;
@@ -223,6 +229,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return [...cycles, ...rawActs];
   }, [planRequest]);
 
+  const [alerts, setAlerts] = useState<any[]>([]);
+  const [alertsSourceStatus, setAlertsSourceStatus] = useState<Record<string, any> | null>(null);
+  const [alertsThresholds, setAlertsThresholds] = useState<Record<string, any> | null>(null);
+  const [alertsLoading, setAlertsLoading] = useState<boolean>(false);
+  const [alertsError, setAlertsError] = useState<string | null>(null);
   const [readAlertIds, setReadAlertIds] = useState<Set<string>>(new Set());
   const [mandiFlash, setMandiFlash] = useState<boolean>(false);
   const [mandiData, setMandiData] = useState<any>(null);
@@ -638,15 +649,52 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return dict[key] || (enTranslations as any)[key] || key;
   };
 
-  const markAlertRead = (id: string) => {
+  const refreshAlerts = useCallback(
+    async (forceRefresh = false) => {
+      const dist = profile.district || 'Haveri';
+      setAlertsLoading(true);
+      setAlertsError(null);
+      try {
+        const res = forceRefresh
+          ? await alertsApi.refreshAlerts({ district: dist })
+          : await alertsApi.listAlerts({ district: dist, limit: 50 });
+        const list = Array.isArray(res?.alerts) ? res.alerts : [];
+        setAlerts(list);
+        setAlertsSourceStatus(res?.sourceStatus || null);
+        setAlertsThresholds(res?.thresholds || null);
+        const serverRead = new Set<string>(list.filter((a: any) => a?.isRead).map((a: any) => String(a.id)));
+        setReadAlertIds(serverRead);
+      } catch (err: any) {
+        setAlertsError(err?.message || 'Unable to load alerts.');
+      } finally {
+        setAlertsLoading(false);
+      }
+    },
+    [profile.district]
+  );
+
+  const markAlertRead = useCallback(async (id: string) => {
     setReadAlertIds(prev => new Set([...prev, id]));
-  };
+    setAlerts(prev => prev.map(a => (a.id === id ? { ...a, isRead: true } : a)));
+    try {
+      await alertsApi.markRead(id);
+    } catch {
+      // Optimistic local state remains until next sync
+    }
+  }, []);
 
-  const markAllAlertsRead = () => {
-    setReadAlertIds(new Set(['alert_weather_1', 'alert_pest_1', 'alert_govt_1']));
-  };
+  const markAllAlertsRead = useCallback(async () => {
+    const ids = alerts.map(a => String(a.id));
+    setReadAlertIds(new Set(ids));
+    setAlerts(prev => prev.map(a => ({ ...a, isRead: true })));
+    try {
+      await alertsApi.markAllRead(profile.district || 'Haveri', ids);
+    } catch {
+      // Retry on next sync
+    }
+  }, [alerts, profile.district]);
 
-  const unreadAlertCount = Math.max(0, 3 - readAlertIds.size);
+  const unreadAlertCount = alerts.filter(a => !readAlertIds.has(a.id) && !a.isRead).length;
 
   const triggerMandiFlash = () => {
     setMandiFlash(true);
@@ -750,6 +798,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         commitPlanMutation,
         flushPlanQueue,
         confirmMergePlan,
+        alerts,
+        alertsSourceStatus,
+        alertsThresholds,
+        alertsLoading,
+        alertsError,
+        refreshAlerts,
         readAlertIds,
         markAlertRead,
         markAllAlertsRead,

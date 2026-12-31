@@ -404,6 +404,7 @@ tree-of-life/
 ├── scripts/                         # seed-demo, sync-firebase-to-mongo, set-expert, release notify
 ├── eval/                            # GOVERNANCE.md, dataset manifest & evaluation runner
 ├── docs/                            # Additional engineering documentation
+│   ├── ALERTS_SYSTEM.md
 │   ├── ANDROID_RELEASE_AND_UPDATES.md
 │   ├── MARKET_DISCOVERY_AND_TRENDS.md
 │   └── local-inference-contract.md

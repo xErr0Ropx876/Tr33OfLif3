@@ -71,11 +71,16 @@ export interface UserProfileRecord {
   lastSeenAt?: string;
 }
 
+export type AlertType = 'weather' | 'price' | 'disease' | 'cash' | 'insurance' | 'follow_up';
+export type AlertSeverity = 'info' | 'warning' | 'urgent' | 'critical';
+export type AlertFreshness = 'live' | 'cached' | 'stale' | 'unavailable';
+export type AlertSourceType = 'weather_api' | 'apmc_mandi' | 'user_record' | 'unavailable';
+
 export interface AlertRecord {
   id: string;
   district: string;
-  type: string;
-  severity: string;
+  type: AlertType | string;
+  severity: AlertSeverity | string;
   timeAgoEn?: string;
   timeAgoKn?: string;
   titleEn: string;
@@ -84,6 +89,27 @@ export interface AlertRecord {
   bodyKn: string;
   audioKannadaUrl?: string | null;
   createdAt: string;
+  updatedAt?: string;
+  expiresAt?: string | null;
+  source?: string;
+  sourceType?: AlertSourceType;
+  sourceRecordRefs?: string[];
+  affectedArea?: string;
+  timeWindowStart?: string | null;
+  timeWindowEnd?: string | null;
+  freshness?: AlertFreshness;
+  marketId?: string | null;
+  marketName?: string | null;
+  commodityId?: string | null;
+  commodity?: string | null;
+  eventKey?: string;
+  resetCondition?: string | null;
+  actionType?: 'market' | 'scan' | 'plan' | 'alerts' | 'none';
+  actionTarget?: string | null;
+  metrics?: Record<string, any> | null;
+  scope?: 'regional' | 'user';
+  ownerUid?: string | null;
+  isRead?: boolean;
 }
 
 export interface MandiSnapshotPayload {
@@ -152,42 +178,4 @@ export function createEmptySyncMetrics(): StoreSyncMetrics {
     writeFailureCount: 0,
     readFallbackCount: 0
   };
-}
-
-export function buildDefaultAlerts(district = 'Haveri'): AlertRecord[] {
-  const now = new Date().toISOString();
-  const normalizedDistrict = district.trim() || 'Haveri';
-  return [
-    {
-      id: 'alert_weather_1',
-      district: normalizedDistrict,
-      type: 'weather',
-      severity: 'urgent',
-      timeAgoEn: '15 mins ago',
-      timeAgoKn: '15 ನಿಮಿಷಗಳ ಹಿಂದೆ',
-      titleEn: `Heavy Pre-Monsoon Showers Expected in ${normalizedDistrict} (42mm rain)`,
-      titleKn: 'ಹಾವೇರಿಯಲ್ಲಿ ಭಾರಿ ಮುಂಗಾರು ಪೂರ್ವ ಮಳೆ ನಿರೀಕ್ಷೆ (42 ಮಿ.ಮೀ ಮಳೆ)',
-      bodyEn:
-        'IMD radar shows convective cloud bands moving over Haveri and Byadgi. Postpone chemical sprays until tomorrow afternoon to avoid rain wash.',
-      bodyKn:
-        'ಹಾವೇರಿ ಮತ್ತು ಬ್ಯಾಡಗಿ ವ್ಯಾಪ್ತಿಯಲ್ಲಿ ಭಾರಿ ಮಳೆಯಾಗುವ ಸಾಧ್ಯತೆಯಿದೆ. ಔಷಧ ಸಿಂಪಡಣೆಯನ್ನು ನಾಳೆಗೆ ಮುಂದೂಡಿ.',
-      audioKannadaUrl: null,
-      createdAt: now
-    },
-    {
-      id: 'alert_pest_1',
-      district: normalizedDistrict,
-      type: 'pest',
-      severity: 'warning',
-      timeAgoEn: '3 hours ago',
-      timeAgoKn: '3 ಗಂಟೆಗಳ ಹಿಂದೆ',
-      titleEn: 'Rice Blast Cluster Reported in Byadgi / Hirekerur Paddy Belt',
-      titleKn: 'ಬ್ಯಾಡಗಿ / ಹಿರೇಕೆರೂರು ಭತ್ತದ ಬೆಲ್ಟ್‌ನಲ್ಲಿ ಬೆಂಕಿ ರೋಗದ ಹರಡುವಿಕೆ',
-      bodyEn:
-        'UAS agronomists report humid microclimates accelerating blast sporulation on susceptible BPT-5204 nursery beds.',
-      bodyKn: 'ಬಿಪಿಟಿ-5204 ಸಸಿಮಡಿಗಳಲ್ಲಿ ಬೆಂಕಿ ರೋಗ ಹರಡುವ ಸಾಧ್ಯತೆ ಹೆಚ್ಚಿದೆ. ಬೆಳೆ ಪರೀಕ್ಷಿಸಿ.',
-      audioKannadaUrl: null,
-      createdAt: now
-    }
-  ];
 }

@@ -45,7 +45,13 @@ import {
 import { MongoAuthoritativeStore } from './mongo-store.js';
 import { DualWriteAuthoritativeStore } from './dual-store.js';
 import { connectMongo, closeMongo, pingMongo } from './mongo-client.js';
-import { buildDefaultAlerts, resolveDbConfig } from './persistence-utils.js';
+import { resolveDbConfig } from './persistence-utils.js';
+import {
+  AlertsService,
+  DualAlertsMetaStore,
+  createFirebaseAlertFcmSender,
+  isAlertExpired
+} from './alerts-service.js';
 import {
   AREA_LOCATION_REGISTRY,
   MARKET_LOCATION_REGISTRY,
@@ -115,6 +121,7 @@ export function createApp(deps?: {
   firebase?: FirebaseAdminGateway;
   registry?: TreatmentRegistryService;
   releaseService?: ReleaseService;
+  alertsService?: AlertsService;
 }) {
   const app = express();
   const gateway = deps?.firebase || firebaseAdmin;
@@ -124,6 +131,12 @@ export function createApp(deps?: {
     new ReleaseService({
       store: new DualReleaseStore(gateway.app),
       fcmSender: createFirebaseFcmSender(gateway.app)
+    });
+  const alertsService =
+    deps?.alertsService ||
+    new AlertsService({
+      store: new DualAlertsMetaStore(gateway.app),
+      fcmSender: createFirebaseAlertFcmSender(gateway.app)
     });
   if (
     gateway.store instanceof FirestoreAuthoritativeStore ||
@@ -1798,17 +1811,202 @@ Rules:
     });
   });
 
+  // -------------------------------------------------------------
+  // 9b. Source-Backed Alerts API (Weather + APMC + User Records)
+  // -------------------------------------------------------------
+  const alertsRefreshWindows = new Map<string, number[]>();
+  function alertsRateLimit(req: Request, res: Response, next: NextFunction) {
+    const key = req.ip || 'local';
+    const now = Date.now();
+    const recent = (alertsRefreshWindows.get(key) || []).filter(t => now - t < 60_000);
+    if (recent.length >= 20) {
+      return res.status(429).json({ error: 'Too many alert refresh requests. Please retry shortly.' });
+    }
+    recent.push(now);
+    alertsRefreshWindows.set(key, recent);
+    next();
+  }
+
+  async function loadAlertsContextForUser(uid: string) {
+    const [activePlan, diagnoses] = await Promise.all([
+      gateway.store.getCurrentPlanState(uid).then(m => m?.latestResponse || null).catch(() => null),
+      gateway.store.listDiagnoses(uid, 10).catch(() => [])
+    ]);
+    return { activePlan, diagnoses };
+  }
+
+  app.get('/api/alerts', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const uid = req.actor!.uid;
+      const district = String(req.query.district || 'Haveri').trim() || 'Haveri';
+      const typeFilter = req.query.type ? String(req.query.type).trim().toLowerCase() : 'all';
+      const unreadOnly = String(req.query.unreadOnly || '').toLowerCase() === 'true';
+      const includeExpired = String(req.query.includeExpired || '').toLowerCase() === 'true';
+      const refresh = String(req.query.refresh || '').toLowerCase() === 'true';
+      const limit = req.query.limit !== undefined ? Number(req.query.limit) : 25;
+      const offset = req.query.offset !== undefined ? Number(req.query.offset) : 0;
+
+      let liveSourceStatus: any = undefined;
+      if (refresh) {
+        const dataset = await loadMandiDataset();
+        const gen = await alertsService.refreshRegionalAlerts({
+          district,
+          mandiRecords: dataset.records,
+          mandiLastUpdatedAt: dataset.snapshot?.meta?.lastRunAt || null,
+          force: true
+        });
+        liveSourceStatus = gen.sourceStatus;
+        // Also sync generated regional alerts into gateway.store so legacy reads stay aligned
+        for (const a of gen.alerts) {
+          void gateway.store.saveAlert(a).catch(() => {});
+        }
+      }
+
+      const { activePlan, diagnoses } = await loadAlertsContextForUser(uid);
+      const result = await alertsService.listAlertsForUser({
+        uid,
+        district,
+        typeFilter,
+        unreadOnly,
+        includeExpired,
+        limit: Number.isFinite(limit) ? limit : 25,
+        offset: Number.isFinite(offset) ? offset : 0,
+        activePlan,
+        diagnoses,
+        liveSourceStatus
+      });
+      return res.json(result);
+    } catch (err: any) {
+      return res.status(503).json({
+        error: 'Unable to load source-backed alerts.',
+        details: scrubSensitiveMessage(err?.message)
+      });
+    }
+  });
+
+  app.post('/api/alerts/refresh', authMiddleware, alertsRateLimit, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const uid = req.actor!.uid;
+      const district = String(req.body?.district || req.query.district || 'Haveri').trim() || 'Haveri';
+      const lat = req.body?.lat !== undefined ? Number(req.body.lat) : undefined;
+      const lng = req.body?.lng !== undefined ? Number(req.body.lng) : undefined;
+      const dataset = await loadMandiDataset();
+      const gen = await alertsService.refreshRegionalAlerts({
+        district,
+        lat: Number.isFinite(lat) ? lat : undefined,
+        lng: Number.isFinite(lng) ? lng : undefined,
+        mandiRecords: dataset.records,
+        mandiLastUpdatedAt: dataset.snapshot?.meta?.lastRunAt || null,
+        force: true
+      });
+      for (const a of gen.alerts) {
+        void gateway.store.saveAlert(a).catch(() => {});
+      }
+      // Deduplicated dry-run-safe push dispatch (only actually sends if SEND_ALERT_NOTIFICATIONS=true)
+      const pushSummary = await alertsService.dispatchPushAlerts({
+        alerts: gen.alerts,
+        dryRun: true
+      });
+      const { activePlan, diagnoses } = await loadAlertsContextForUser(uid);
+      const listing = await alertsService.listAlertsForUser({
+        uid,
+        district,
+        activePlan,
+        diagnoses,
+        liveSourceStatus: gen.sourceStatus
+      });
+      return res.json({ ...listing, generatedAt: gen.generatedAt, pushSummary });
+    } catch (err: any) {
+      return res.status(503).json({
+        error: 'Failed to refresh alerts from live sources.',
+        details: scrubSensitiveMessage(err?.message)
+      });
+    }
+  });
+
+  app.get('/api/alerts/preferences', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const uid = req.actor!.uid;
+      const district = String(req.query.district || 'Haveri').trim() || 'Haveri';
+      const prefs = await alertsService.getPreferences(uid, district);
+      return res.json(prefs);
+    } catch (err: any) {
+      return res.status(500).json({ error: scrubSensitiveMessage(err?.message) });
+    }
+  });
+
+  app.put('/api/alerts/preferences', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const uid = req.actor!.uid;
+      const updated = await alertsService.updatePreferences(uid, req.body || {});
+      return res.json(updated);
+    } catch (err: any) {
+      return res.status(400).json({ error: 'Invalid alert preferences', details: scrubSensitiveMessage(err?.message) });
+    }
+  });
+
+  app.post('/api/alerts/notifications/register', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const uid = req.actor!.uid;
+      const { token, district, optedIn, platform } = req.body || {};
+      const record = await alertsService.registerAlertToken({
+        uid,
+        token: String(token || ''),
+        district: String(district || 'Haveri'),
+        optedIn: Boolean(optedIn),
+        platform: platform === 'web' ? 'web' : 'android'
+      });
+      return res.json({ status: 'REGISTERED', ...record });
+    } catch (err: any) {
+      return res.status(400).json({ error: scrubSensitiveMessage(err?.message) });
+    }
+  });
+
+  app.delete('/api/alerts/notifications/token', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const uid = req.actor!.uid;
+      const token = req.query.token ? String(req.query.token) : req.body?.token ? String(req.body.token) : undefined;
+      const deletedCount = await alertsService.deleteAlertToken(uid, token);
+      return res.json({ status: 'OPTED_OUT', deletedCount });
+    } catch (err: any) {
+      return res.status(500).json({ error: scrubSensitiveMessage(err?.message) });
+    }
+  });
+
+  app.post('/api/alerts/read-all', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const uid = req.actor!.uid;
+      const district = String(req.body?.district || 'Haveri').trim() || 'Haveri';
+      const ids = Array.isArray(req.body?.alertIds) ? req.body.alertIds.map(String) : undefined;
+      const count = await alertsService.markAllRead(uid, district, ids);
+      return res.json({ status: 'READ_ALL', markedCount: count });
+    } catch (err: any) {
+      return res.status(500).json({ error: scrubSensitiveMessage(err?.message) });
+    }
+  });
+
+  app.post('/api/alerts/:alertId/read', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const uid = req.actor!.uid;
+      await alertsService.markAlertRead(uid, String(req.params.alertId || ''));
+      return res.json({ status: 'READ', alertId: req.params.alertId });
+    } catch (err: any) {
+      return res.status(400).json({ error: scrubSensitiveMessage(err?.message) });
+    }
+  });
+
+  // Backwards-compatible district alerts read (STRICTLY DB-backed; NEVER returns seeded/default fake alerts)
   app.get('/api/alerts/:district', async (req: Request, res: Response) => {
-    const district = req.params.district || 'Haveri';
+    const district = String(req.params.district || 'Haveri').trim() || 'Haveri';
+    const now = new Date();
     try {
       const dbAlerts = await gateway.store.listAlerts(district);
-      if (dbAlerts && dbAlerts.length > 0) {
-        return res.json(dbAlerts);
-      }
+      const valid = (dbAlerts || []).filter(a => !isAlertExpired(a, now));
+      return res.json(valid);
     } catch (err: any) {
-      console.warn(`[ALERTS] DB read fallback to default alerts: ${scrubSensitiveMessage(err?.message)}`);
+      console.warn(`[ALERTS] DB read failed for ${district}: ${scrubSensitiveMessage(err?.message)}`);
+      return res.status(503).json([]);
     }
-    return res.json(buildDefaultAlerts(district));
   });
 
   app.get('/api/ops/stats', async (_req: Request, res: Response) => {
@@ -1973,6 +2171,7 @@ Rules:
       endpoints: [
         '/api/health',
         '/api/mandi/latest',
+        '/api/alerts',
         '/api/alerts/Haveri',
         '/api/reference/all',
         '/api/diagnose',
@@ -2022,12 +2221,51 @@ if (isDirectExecution) {
       // Logged inside connectMongo; server continues cleanly with Firestore / degraded mode
     });
   }
-  const app = createApp();
+  const alertsScheduler = new AlertsService({
+    store: new DualAlertsMetaStore(firebaseAdmin.app),
+    fcmSender: createFirebaseAlertFcmSender(firebaseAdmin.app)
+  });
+  const app = createApp({ alertsService: alertsScheduler });
   const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`[API SERVER] Tree of Life Krishi Backend running on http://localhost:${PORT}`);
     console.log(`[DB CONFIG] mode=${dbCfg.mode} primaryRead=${dbCfg.primaryRead} strict=${dbCfg.dualWriteStrict}`);
   });
+  // Periodic idempotent regional alerts refresh (disabled in tests; push remains dry-run unless SEND_ALERT_NOTIFICATIONS=true)
+  const alertIntervalMs = Number(process.env.ALERTS_JOB_INTERVAL_MS || 30 * 60_000);
+  const runAlertJob = async () => {
+    try {
+      const districts = String(process.env.ALERTS_DISTRICTS || 'Haveri,Davanagere,Shivamogga,Bagalkot')
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean);
+      const rawPrices = await firebaseAdmin.store.listMandiPrices({ limit: 1000 }).catch(() => []);
+      const normalized = (rawPrices || []).map(coerceHistoricalRecord).filter((x): x is NormalizedHistoricalRecord => Boolean(x));
+      for (const dist of districts) {
+        const res = await alertsScheduler.refreshRegionalAlerts({
+          district: dist,
+          mandiRecords: normalized,
+          force: false
+        });
+        for (const a of res.alerts) {
+          void firebaseAdmin.store.saveAlert(a).catch(() => {});
+        }
+        await alertsScheduler.dispatchPushAlerts({
+          alerts: res.alerts,
+          dryRun: process.env.SEND_ALERT_NOTIFICATIONS !== 'true'
+        });
+      }
+    } catch (err: any) {
+      console.warn(`[ALERTS JOB] Skipped run: ${scrubSensitiveMessage(err?.message)}`);
+    }
+  };
+  let alertTimer: NodeJS.Timeout | null = null;
+  if (process.env.NODE_ENV !== 'test' && Number.isFinite(alertIntervalMs) && alertIntervalMs >= 60_000) {
+    alertTimer = setInterval(() => { void runAlertJob(); }, alertIntervalMs);
+    alertTimer.unref();
+    setTimeout(() => { void runAlertJob(); }, 5000).unref();
+  }
   const shutdown = async () => {
+    if (alertTimer) clearInterval(alertTimer);
     server.close();
     await closeMongo();
     process.exit(0);

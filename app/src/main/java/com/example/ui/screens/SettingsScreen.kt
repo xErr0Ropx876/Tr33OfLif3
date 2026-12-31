@@ -49,6 +49,8 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+    val alertPrefs by repository.alertPreferences.collectAsState()
+    val alertPushStatus by repository.alertPushStatus.collectAsState()
     val signedInAccount by repository.signedInAccount.collectAsState()
     val updateCheckState by repository.updateCheckState.collectAsState()
     val updateCheckLoading by repository.updateCheckLoading.collectAsState()
@@ -72,9 +74,26 @@ fun SettingsScreen(
         }
     }
 
+    val alertPushPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            repository.saveAlertPreferences(alertPrefs.copy(pushEnabled = true))
+        } else {
+            repository.saveAlertPreferences(alertPrefs.copy(pushEnabled = false))
+            Toast.makeText(
+                context,
+                if (isKannada) "ಅಧಿಸೂಚನೆ ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ — ಆ್ಯಪ್ ಒಳಗಿನ ಎಚ್ಚರಿಕೆಗಳು ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತವೆ."
+                else "Notification permission denied — in-app alerts remain active.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
     // Check once when Settings / About is opened
     LaunchedEffect(Unit) {
         repository.checkForAppUpdate(forceRefresh = false)
+        repository.loadAlertPreferences()
     }
 
     var alertWeather by remember { mutableStateOf(true) }
@@ -269,8 +288,8 @@ fun SettingsScreen(
         // Window: ALERTS_CONFIG.DAT
         RetroWindow(
             title = "ALERTS_CONFIG.DAT",
-            badgeText = "STATE: LIVE",
-            badgeColor = TolMint,
+            badgeText = if (alertPrefs.pushEnabled) "PUSH ON" else "IN-APP ONLY",
+            badgeColor = if (alertPrefs.pushEnabled) TolMint else TolButter,
             headerColor = TolLavender
         ) {
             Column(
@@ -279,14 +298,54 @@ fun SettingsScreen(
                     .padding(10.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                        Text(
+                            text = if (isKannada) "ಹವಾಮಾನ & APMC ಪುಶ್ ಎಚ್ಚರಿಕೆಗಳು" else "Weather & APMC push alerts",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = if (isKannada)
+                                "ಆ್ಯಪ್-ರಿಲೀಸ್ ಅಧಿಸೂಚನೆಯಿಂದ ಪ್ರತ್ಯೇಕ ಅನುಮತಿ."
+                            else
+                                "Separate opt-in from app-release update notifications.",
+                            fontSize = 9.sp,
+                            color = Color.Gray
+                        )
+                    }
+                    Switch(
+                        checked = alertPrefs.pushEnabled,
+                        onCheckedChange = { enable ->
+                            if (enable &&
+                                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.POST_NOTIFICATIONS
+                                ) != PackageManager.PERMISSION_GRANTED
+                            ) {
+                                alertPushPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                repository.saveAlertPreferences(alertPrefs.copy(pushEnabled = enable))
+                            }
+                        },
+                        colors = SwitchDefaults.colors(checkedThumbColor = TolInk, checkedTrackColor = TolMint)
+                    )
+                }
+
                 listOf(
-                    Pair("Weather alerts", alertWeather to { alertWeather = !alertWeather }),
-                    Pair("Price alerts", alertPrice to { alertPrice = !alertPrice }),
-                    Pair("Disease alerts", alertDisease to { alertDisease = !alertDisease }),
-                    Pair("Cash flow reminders", alertCash to { alertCash = !alertCash }),
-                    Pair("Insurance deadlines", alertInsurance to { alertInsurance = !alertInsurance }),
-                    Pair("Follow-up reminders", alertFollowUp to { alertFollowUp = !alertFollowUp })
-                ).forEach { (label, toggle) ->
+                    Triple("Weather alerts", alertPrefs.weather) { v: Boolean -> repository.saveAlertPreferences(alertPrefs.copy(weather = v)) },
+                    Triple("Price alerts (APMC)", alertPrefs.price) { v: Boolean -> repository.saveAlertPreferences(alertPrefs.copy(price = v)) },
+                    Triple("Disease alerts (from scans)", alertPrefs.disease) { v: Boolean -> repository.saveAlertPreferences(alertPrefs.copy(disease = v)) },
+                    Triple("Cash flow reminders", alertPrefs.cash) { v: Boolean -> repository.saveAlertPreferences(alertPrefs.copy(cash = v)) },
+                    Triple("Insurance deadlines (feed pending)", alertPrefs.insurance) { v: Boolean -> repository.saveAlertPreferences(alertPrefs.copy(insurance = v)) },
+                    Triple("Follow-up reminders", alertPrefs.followUp) { v: Boolean -> repository.saveAlertPreferences(alertPrefs.copy(followUp = v)) }
+                ).forEach { (label, checked, onChange) ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -294,8 +353,8 @@ fun SettingsScreen(
                     ) {
                         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
                         Switch(
-                            checked = toggle.first,
-                            onCheckedChange = { toggle.second() },
+                            checked = checked,
+                            onCheckedChange = onChange,
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = TolInk,
                                 checkedTrackColor = TolMint,
@@ -306,26 +365,42 @@ fun SettingsScreen(
                     }
                 }
 
-                Divider(color = TolInk.copy(alpha = 0.2f))
+                HorizontalDivider(color = TolInk.copy(alpha = 0.2f))
 
-                // Quiet hours
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
-                        Text("QUIET HOURS (10:00 PM to 7:00 AM)", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = TolInk)
-                        Text("No alerts during sleep hours (emergency frost or severe storms excepted)", fontSize = 9.sp, color = Color.Gray)
+                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                        Text("QUIET HOURS (22:00 to 07:00 IST)", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = TolInk)
+                        Text("Mutes routine alert pushes during sleep hours", fontSize = 9.sp, color = Color.Gray)
                     }
                     Switch(
-                        checked = quietHours,
-                        onCheckedChange = { quietHours = it },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = TolInk,
-                            checkedTrackColor = TolMint
-                        )
+                        checked = alertPrefs.quietHoursEnabled,
+                        onCheckedChange = { repository.saveAlertPreferences(alertPrefs.copy(quietHoursEnabled = it)) },
+                        colors = SwitchDefaults.colors(checkedThumbColor = TolInk, checkedTrackColor = TolMint)
                     )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                        Text("Severe weather exception", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+                        Text("Allow critical weather forecast alerts during quiet hours", fontSize = 9.sp, color = Color.Gray)
+                    }
+                    Switch(
+                        checked = alertPrefs.severeWeatherBypassQuietHours,
+                        onCheckedChange = { repository.saveAlertPreferences(alertPrefs.copy(severeWeatherBypassQuietHours = it)) },
+                        colors = SwitchDefaults.colors(checkedThumbColor = TolInk, checkedTrackColor = TolMint)
+                    )
+                }
+
+                if (!alertPushStatus.isNullOrBlank()) {
+                    Text(text = alertPushStatus ?: "", fontSize = 9.sp, color = TolInk.copy(alpha = 0.8f))
                 }
             }
         }

@@ -11,7 +11,6 @@ import {
   SEED_MSP
 } from '../server/src/reference-data.js';
 import {
-  buildDefaultAlerts,
   resolveDbConfig,
   sanitizeForPersistence
 } from '../server/src/persistence-utils.js';
@@ -169,7 +168,6 @@ async function seed() {
   };
 
   const allTreatments = { ...SEED_TREATMENTS, ...UNVERIFIED_CANDIDATE_TREATMENTS };
-  const defaultAlerts = buildDefaultAlerts('Haveri');
 
   const payload = { prices, latest, meta, logs, demoProfile };
   fs.writeFileSync(cachePath, JSON.stringify(payload, null, 2));
@@ -245,15 +243,6 @@ async function seed() {
               }
             },
             { upsert: true }
-          ),
-          mongoDb.collection<any>(MONGO_COLLECTIONS.alerts).bulkWrite(
-            defaultAlerts.map(a => ({
-              updateOne: {
-                filter: { _id: a.id },
-                update: { $set: sanitizeForPersistence(a) },
-                upsert: true
-              }
-            }))
           )
         ]);
         console.log(`[SEED OK] Synced all demo collections to MongoDB (${dbCfg.mongoDbName}).`);
@@ -308,13 +297,6 @@ async function seed() {
               { merge: true }
             )
           );
-          for (const a of defaultAlerts) {
-            ops.push(b =>
-              b.set(fbDb.collection('alerts').doc('haveri').collection('items').doc(a.id), sanitizeForPersistence(a), {
-                merge: true
-              })
-            );
-          }
           await commitChunks(ops);
           console.log('[SEED OK] Synced all demo collections to Cloud Firestore.');
         } catch (err: any) {

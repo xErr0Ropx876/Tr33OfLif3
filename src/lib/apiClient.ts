@@ -193,6 +193,43 @@ export const planApi = {
     apiRequest('/api/plan/actuals', { method: 'POST', body, idempotencyKey })
 };
 
+export const alertsApi = {
+  listAlerts: (params: {
+    district?: string;
+    type?: string;
+    unreadOnly?: boolean;
+    limit?: number;
+    offset?: number;
+    refresh?: boolean;
+  }) => {
+    const qs = new URLSearchParams();
+    if (params.district) qs.set('district', params.district);
+    if (params.type && params.type !== 'all') qs.set('type', params.type);
+    if (params.unreadOnly) qs.set('unreadOnly', 'true');
+    if (params.limit !== undefined) qs.set('limit', String(params.limit));
+    if (params.offset !== undefined) qs.set('offset', String(params.offset));
+    if (params.refresh) qs.set('refresh', 'true');
+    const q = qs.toString();
+    return apiRequest(`/api/alerts${q ? `?${q}` : ''}`);
+  },
+  refreshAlerts: (body: { district: string; lat?: number; lng?: number }) =>
+    apiRequest('/api/alerts/refresh', { method: 'POST', body }),
+  markRead: (alertId: string) =>
+    apiRequest(`/api/alerts/${encodeURIComponent(alertId)}/read`, { method: 'POST' }),
+  markAllRead: (district: string, alertIds?: string[]) =>
+    apiRequest('/api/alerts/read-all', { method: 'POST', body: { district, alertIds } }),
+  getPreferences: (district?: string) =>
+    apiRequest(`/api/alerts/preferences${district ? `?district=${encodeURIComponent(district)}` : ''}`),
+  updatePreferences: (prefs: Record<string, any>) =>
+    apiRequest('/api/alerts/preferences', { method: 'PUT', body: prefs }),
+  registerToken: (body: { token: string; district: string; optedIn: boolean; platform: 'web' | 'android' }) =>
+    apiRequest('/api/alerts/notifications/register', { method: 'POST', body }),
+  deleteToken: (token?: string) =>
+    apiRequest(`/api/alerts/notifications/token${token ? `?token=${encodeURIComponent(token)}` : ''}`, {
+      method: 'DELETE'
+    })
+};
+
 export const mandiApi = {
   getLocations: () => apiRequest('/api/mandi/locations'),
   getNearbyMarkets: (params: {

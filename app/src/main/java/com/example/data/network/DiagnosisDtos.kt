@@ -708,3 +708,90 @@ data class NotificationOptOutResponseDto(
     val deletedCount: Int = 0
 )
 
+@JsonClass(generateAdapter = true)
+data class AlertItemDto(
+    val id: String,
+    val district: String = "Haveri",
+    val type: String = "weather",
+    val severity: String = "info",
+    val titleEn: String = "",
+    val titleKn: String = "",
+    val bodyEn: String = "",
+    val bodyKn: String = "",
+    val createdAt: String = "",
+    val updatedAt: String? = null,
+    val expiresAt: String? = null,
+    val source: String? = null,
+    val sourceType: String? = null,
+    val affectedArea: String? = null,
+    val timeWindowStart: String? = null,
+    val timeWindowEnd: String? = null,
+    val freshness: String? = null,
+    val marketId: String? = null,
+    val actionType: String? = null,
+    val actionTarget: String? = null,
+    val isRead: Boolean = false
+)
+
+@JsonClass(generateAdapter = true)
+data class AlertSourceStatusDto(
+    val status: String = "unavailable",
+    val source: String = "",
+    val updatedAt: String? = null,
+    val freshness: String = "unavailable",
+    val message: String = ""
+)
+
+@JsonClass(generateAdapter = true)
+data class AlertsListResponseDto(
+    val alerts: List<AlertItemDto> = emptyList(),
+    val total: Int = 0,
+    val unreadCount: Int = 0,
+    val sourceStatus: Map<String, AlertSourceStatusDto> = emptyMap(),
+    val generatedAt: String? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class AlertRefreshRequestDto(
+    val district: String = "Haveri",
+    val lat: Double? = null,
+    val lng: Double? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class AlertReadResponseDto(
+    val status: String = "",
+    val alertId: String? = null,
+    val markedCount: Int? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class AlertReadAllRequestDto(
+    val district: String = "Haveri",
+    val alertIds: List<String> = emptyList()
+)
+
+@JsonClass(generateAdapter = true)
+data class AlertPreferencesDto(
+    val weather: Boolean = true,
+    val price: Boolean = true,
+    val disease: Boolean = true,
+    val cash: Boolean = true,
+    val insurance: Boolean = false,
+    val follow_up: Boolean = true,
+    val pushEnabled: Boolean = false,
+    val quietHoursEnabled: Boolean = true,
+    val quietHoursStart: String = "22:00",
+    val quietHoursEnd: String = "07:00",
+    val severeWeatherBypassQuietHours: Boolean = true,
+    val district: String = "Haveri"
+)
+
+@JsonClass(generateAdapter = true)
+data class AlertTokenRegisterRequestDto(
+    val token: String,
+    val district: String = "Haveri",
+    val optedIn: Boolean,
+    val platform: String = "android"
+)
+
